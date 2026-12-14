@@ -67,9 +67,9 @@ async function provision(user: { id: string; email?: string | null; phone?: stri
   if (!user.phone) throw new Error('Add a valid phone number to your profile before generating a virtual account.');
 
   const { firstName, lastName } = splitName(user.fullName, user.id.slice(0, 6));
-  const rawPhone = String(user.phone || '').replace(/\\D/g, '');
+  const rawPhone = String(user.phone || '').replace(/\D/g, '');
   const normalizedPhone = rawPhone.startsWith('234') && rawPhone.length === 13 ? `0${rawPhone.slice(3)}` : rawPhone.length === 10 ? `0${rawPhone}` : rawPhone;
-  if (!/^0\\d{10}$/.test(normalizedPhone)) throw new Error('Add a valid 11-digit Nigerian phone number to your profile before generating a virtual account.');
+  if (!/^0\d{10}$/.test(normalizedPhone)) throw new Error('Add a valid 11-digit Nigerian phone number to your profile before generating a virtual account.');
   const merchantReference = `ms-${user.id.replace(/-/g, '').slice(0, 20)}-${bank.toLowerCase()}`;
   const response = await billStackFetch<any>('generateVirtualAccount/', {
     method: 'POST',
