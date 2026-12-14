@@ -5,6 +5,7 @@ import ServiceGrid from '@/components/dashboard/service-grid';
 import { supabase } from '@/lib/supabase';
 import { Bell, Smartphone, Wifi, Tv, Zap, GraduationCap, ArrowDownRight, AlertTriangle } from 'lucide-react';
 import Link from 'next/link';
+import BillStackAccountCard from '@/components/dashboard/billstack-account-card';
 
 interface Transaction {
     id: string;
@@ -163,6 +164,9 @@ export default function DashboardPage() {
                 virtualAccount={profile?.virtualAccount}
                 loading={loadingProfile}
             />
+
+            {/* Dedicated BillStack bank account */}
+            <BillStackAccountCard mode="dashboard" />
 
             {/* Services */}
             <ServiceGrid />
