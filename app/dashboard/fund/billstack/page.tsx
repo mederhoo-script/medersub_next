@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Building2, CheckCircle2, Copy, Loader2, Plus, RefreshCw, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Building2, Copy, Loader2, Plus, RefreshCw, ShieldCheck } from 'lucide-react';
 
 type Account = {
   id: string;
