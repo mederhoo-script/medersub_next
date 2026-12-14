@@ -52,7 +52,16 @@ export async function POST(req: Request) {
     p_transaction_reference: transactionReference,
     p_account_reference: accountReference,
     p_currency: 'NGN',
-    p_payload: payload,
+    p_payload: {
+      event,
+      type: data.type,
+      reference: transactionReference,
+      merchant_reference: accountReference,
+      wiaxy_ref: data.wiaxy_ref || null,
+      amount,
+      created_at: data.created_at || null,
+      account: { account_number: notifiedAccountNumber || null, bank_name: data?.account?.bank_name || null },
+    },
   });
   if (creditError) {
     console.error('[billstack-webhook] Atomic wallet credit failed:', creditError.message);
