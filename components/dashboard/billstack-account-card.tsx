@@ -105,54 +105,45 @@ export default function BillStackAccountCard({ mode = 'fund' }: { mode?: 'fund' 
 
   const defaultAccount = accounts.find((account) => account.bank_code === defaultBank) || accounts[0];
 
-  return <section className={mode === 'dashboard' ? 'rounded-2xl border border-blue-100 bg-white p-4 shadow-sm sm:p-5' : 'space-y-4'}>
-    <div className="flex items-center justify-between gap-3">
-      <div>
-        <div className="flex items-center gap-2 text-sm font-bold text-slate-900"><ShieldCheck className="h-4 w-4 text-blue-600" /> Dedicated bank transfer</div>
-        <p className="mt-1 text-xs text-slate-500">Transfer to this account to fund your Medersub wallet automatically.</p>
-      </div>
+  return <section className={mode === 'dashboard' ? 'rounded-xl border border-blue-100 bg-white p-3 shadow-sm' : 'space-y-3'}>
+    <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center gap-1.5 text-sm font-bold text-slate-900"><ShieldCheck className="h-4 w-4 text-blue-600" /> Bank transfer</div>
       {mode === 'dashboard' && <Link href="/dashboard/fund" className="shrink-0 text-xs font-semibold text-blue-600 hover:underline">Fund wallet</Link>}
     </div>
 
-    {defaultAccount ? <div className="mt-4 rounded-xl border border-blue-100 bg-blue-50 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-bold uppercase tracking-wide text-blue-800">{defaultAccount.bank_name}</p>
-        <span className="rounded-full bg-white px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-blue-700">Default account</span>
+    {defaultAccount ? <div className={mode === 'dashboard' ? 'mt-2 flex items-center justify-between gap-2 rounded-lg bg-blue-50 px-3 py-2' : 'mt-2 flex items-center justify-between gap-3 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2'}>
+      <div className="min-w-0">
+        <p className="truncate text-[11px] font-semibold text-blue-800">{defaultAccount.bank_name} <span className="font-normal text-blue-600">· Default</span></p>
+        <p className="truncate text-xs text-slate-600">{defaultAccount.account_name}</p>
+        <p className="font-mono text-lg font-bold tracking-wide text-slate-900">{defaultAccount.account_number}</p>
       </div>
-      <p className="mt-2 text-sm font-medium text-slate-700">{defaultAccount.account_name}</p>
-      <div className="mt-2 flex items-center justify-between gap-3">
-        <p className="font-mono text-2xl font-bold tracking-wider text-slate-900">{defaultAccount.account_number}</p>
-        <button type="button" onClick={() => copy(defaultAccount)} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-blue-200 bg-white px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-50"><Copy size={14} />{copied === defaultAccount.id ? 'Copied' : 'Copy'}</button>
-      </div>
-      <p className="mt-2 text-[11px] text-slate-500">Account name and number must match when making your transfer.</p>
-    </div> : <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">Your default bank account has not been generated yet. Refresh this section or contact support if it keeps failing.</div>}
+      <button type="button" onClick={() => copy(defaultAccount)} className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-blue-200 bg-white px-2.5 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-50"><Copy size={13} />{copied === defaultAccount.id ? 'Copied' : 'Copy'}</button>
+    </div> : <div className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">Default bank account not generated yet.</div>}
 
-    {mode === 'dashboard' ? <div className="mt-3 flex items-center justify-between gap-3">
-      <p className="text-xs text-slate-500">{accounts.length} account{accounts.length === 1 ? '' : 's'} available</p>
-      <Link href="/dashboard/fund" className="text-xs font-semibold text-blue-600 hover:underline">View funding options →</Link>
-    </div> : <>
-      {accounts.filter((account) => account.id !== defaultAccount?.id).map((account) => <div key={account.id} className="rounded-xl border border-slate-200 p-4">
-        <div className="flex items-center justify-between gap-2"><p className="text-xs font-bold uppercase text-slate-600">{account.bank_name}</p><span className="text-[10px] font-semibold text-slate-500">{account.status === 'active' ? 'Active' : 'KYC pending'}</span></div>
-        <p className="mt-1 text-sm text-slate-700">{account.account_name}</p>
-        <div className="mt-2 flex items-center justify-between gap-3"><p className="font-mono text-xl font-bold tracking-wide text-slate-900">{account.account_number}</p><button type="button" onClick={() => copy(account)} className="inline-flex items-center gap-1 rounded-lg border px-3 py-2 text-xs font-semibold"><Copy size={13} />{copied === account.id ? 'Copied' : 'Copy'}</button></div>
+    {mode === 'dashboard' ? null : <>
+      {accounts.filter((account) => account.id !== defaultAccount?.id).map((account) => <div key={account.id} className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 px-3 py-2">
+        <div className="min-w-0">
+          <p className="text-[11px] font-semibold text-slate-600">{account.bank_name}</p>
+          <p className="truncate text-xs text-slate-600">{account.account_name}</p>
+          <p className="font-mono text-base font-bold text-slate-900">{account.account_number}</p>
+        </div>
+        <button type="button" onClick={() => copy(account)} className="inline-flex shrink-0 items-center gap-1 rounded-lg border px-2.5 py-2 text-xs font-semibold"><Copy size={13} />{copied === account.id ? 'Copied' : 'Copy'}</button>
       </div>)}
-      {availableBanks.length > 0 && <div className="rounded-xl border border-slate-200 bg-white p-4">
-        <div className="flex items-center gap-2"><Plus className="h-4 w-4 text-blue-600" /><h3 className="text-sm font-semibold text-slate-900">Generate another bank account</h3></div>
-        <label className="mt-3 block text-sm font-medium text-slate-700">Choose bank
-          <select value={bank} onChange={(e) => setBank(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-3">
+      {availableBanks.length > 0 && <div className="rounded-lg border border-slate-200 p-3">
+        <div className="flex items-center gap-1.5"><Plus className="h-4 w-4 text-blue-600" /><h3 className="text-sm font-semibold text-slate-900">Add another bank</h3></div>
+        <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+          <select value={bank} onChange={(e) => setBank(e.target.value)} className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
             {availableBanks.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select>
-        </label>
-        {bank === 'PALMPAY' && <label className="mt-3 block text-sm font-medium text-slate-700">BVN
-          <input value={bvn} onChange={(e) => setBvn(e.target.value.replace(/\D/g, '').slice(0, 11))} inputMode="numeric" maxLength={11} placeholder="Enter your 11-digit BVN" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-3" />
-        </label>}
-        <button type="button" onClick={generate} disabled={creating || !bank || (bank === 'PALMPAY' && bvn.length !== 11)} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-3 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
-          {creating ? <Loader2 size={16} className="animate-spin" /> : <Building2 size={16} />} Generate account
-        </button>
+          {bank === 'PALMPAY' && <input value={bvn} onChange={(e) => setBvn(e.target.value.replace(/\\D/g, '').slice(0, 11))} inputMode="numeric" maxLength={11} placeholder="11-digit BVN" className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm" />}
+          <button type="button" onClick={generate} disabled={creating || !bank || (bank === 'PALMPAY' && bvn.length !== 11)} className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
+            {creating ? <Loader2 size={15} className="animate-spin" /> : <Building2 size={15} />} Generate
+          </button>
+        </div>
       </div>}
     </>}
 
-    {message && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{message}</p>}
-    {error && <div className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}<button type="button" onClick={load} className="ml-2 inline-flex items-center gap-1 font-semibold underline"><RefreshCw size={13} />Retry</button></div>}
+    {message && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800">{message}</p>}
+    {error && <div className="rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">{error}<button type="button" onClick={load} className="ml-2 inline-flex items-center gap-1 font-semibold underline"><RefreshCw size={12} />Retry</button></div>}
   </section>;
 }
