@@ -7,6 +7,7 @@ export const dynamic = 'force-dynamic';
 const DEFAULT_CONFIG = {
   enabled: false,
   autoProvidus: true,
+  defaultBank: 'PROVIDUS',
   enabledBanks: ['PROVIDUS', '9PSB', 'SAFEHAVEN', 'BANKLY', 'PALMPAY'],
 };
 
@@ -47,6 +48,7 @@ export async function POST(req: Request) {
     const config = {
       enabled: body.enabled === true,
       autoProvidus: body.autoProvidus !== false,
+      defaultBank: ['PROVIDUS', '9PSB', 'SAFEHAVEN', 'BANKLY', 'PALMPAY'].includes(body.defaultBank) ? body.defaultBank : 'PROVIDUS',
       enabledBanks: Array.from(new Set(['PROVIDUS', ...enabledBanks])),
     };
     const { error } = await supabaseAdmin.from('system_settings').upsert({
