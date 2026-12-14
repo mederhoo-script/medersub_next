@@ -12,9 +12,11 @@ ALTER TABLE public.virtual_accounts
 
 DROP INDEX IF EXISTS public.virtual_accounts_user_provider_unique;
 
+-- Keep the existing Squad (user_id, provider, account_mode) index intact:
+-- Squad intentionally supports both personal and default accounts per user.
 CREATE UNIQUE INDEX IF NOT EXISTS virtual_accounts_non_billstack_user_provider_unique
   ON public.virtual_accounts(user_id, provider)
-  WHERE provider <> 'billstack';
+  WHERE provider <> 'billstack' AND provider <> 'squad';
 
 CREATE UNIQUE INDEX IF NOT EXISTS virtual_accounts_billstack_user_bank_unique
   ON public.virtual_accounts(user_id, provider, bank_code)
