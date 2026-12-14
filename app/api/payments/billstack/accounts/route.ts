@@ -42,26 +42,14 @@ async function loadAccounts(userId: string) {
   return data || [];
 }
 
-async function provision(user: { id: string; email?: string | null; phone?: string | null; fullName: string }, bank: BillStackBank, bvn?: string) {
+async function provision(user: { id: string; email?: string | null; phone?: string | null; fullName: string }, bank: BillStackBank, idType?: 'nin' | 'bvn', idNumber?: string) {
   const existing = await supabaseAdmin.from('virtual_accounts').select('*').eq('user_id', user.id).eq('provider', 'billstack').eq('bank_code', bank).maybeSingle();
   if (existing.error) throw new Error(existing.error.message);
 
-  if (existing.data) {
-    if (bank === 'PALMPAY' && existing.data.status !== 'active' && bvn) {
-      const kyc = await billStackFetch<any>('upgradeVirtualAccount/', {
-        method: 'POST',
-        body: JSON.stringify({ customer: user.email, bvn }),
-      });
-      if (kyc?.status !== true) throw new Error(kyc?.message || 'PalmPay BVN verification failed.');
-      const { data, error } = await supabaseAdmin.from('virtual_accounts').update({ status: 'active' }).eq('id', existing.data.id).select('*').single();
-      if (error) throw new Error(error.message);
-      return data;
-    }
-    return existing.data;
-  }
+  if (existing.data) return existing.data;
 
-  if (bank === 'PALMPAY' && (!bvn || !/^\d{11}$/.test(bvn))) {
-    throw new Error('Enter your 11-digit BVN to generate a PalmPay account. BillStack currently documents BVN verification for this step.');
+  if (bank === 'PALMPAY' && (!idType || !['nin', 'bvn'].includes(idType) || !idNumber || !/^\d{11}$/.test(idNumber))) {
+    throw new Error('Enter a valid 11-digit NIN or BVN and select its identification type to generate a PalmPay account.');
   }
   if (!user.email) throw new Error('Your account must have an email address before generating a virtual account.');
   if (!user.phone) throw new Error('Add a valid phone number to your profile before generating a virtual account.');
@@ -80,26 +68,13 @@ async function provision(user: { id: string; email?: string | null; phone?: stri
       firstName,
       lastName,
       bank,
+      ...(bank === 'PALMPAY' ? { idType, idNumber } : {}),
     }),
   });
 
   const account = response?.data?.account?.[0];
   if (!response?.status || !account?.account_number || !account?.account_name || !account?.bank_name) {
     throw new Error(response?.message || 'BillStack returned an incomplete virtual account response.');
-  }
-
-  let accountStatus = 'active';
-  if (bank === 'PALMPAY') {
-    try {
-      const kyc = await billStackFetch<any>('upgradeVirtualAccount/', {
-        method: 'POST',
-        body: JSON.stringify({ customer: user.email, bvn }),
-      });
-      if (kyc?.status !== true) throw new Error(kyc?.message || 'PalmPay BVN verification failed.');
-    } catch (error) {
-      accountStatus = 'pending_kyc';
-      console.error('[billstack] PalmPay account created but KYC upgrade is pending:', error);
-    }
   }
 
   const row = {
@@ -111,7 +86,7 @@ async function provision(user: { id: string; email?: string | null; phone?: stri
     bank_name: String(account.bank_name),
     bank_code: bank,
     currency: 'NGN',
-    status: accountStatus,
+    status: 'active',
     raw_response: response,
   };
   const { data, error } = await supabaseAdmin.from('virtual_accounts').insert(row).select('*').single();
@@ -166,12 +141,17 @@ export async function POST(req: Request) {
 
     const { data: profile, error: profileError } = await supabaseAdmin.from('profiles').select('full_name,phone').eq('id', user.id).maybeSingle();
     if (profileError) throw new Error(profileError.message);
+    const idType = String(body.idType || '').trim().toLowerCase();
+    const idNumber = String(body.idNumber || '').replace(/\D/g, '');
+    if (bank === 'PALMPAY' && (!['nin', 'bvn'].includes(idType) || !/^\d{11}$/.test(idNumber))) {
+      return NextResponse.json({ error: 'PalmPay requires either your 11-digit NIN or 11-digit BVN.' }, { status: 400 });
+    }
     const account = await provision({
       id: user.id,
       email: user.email,
       phone: profile?.phone || user.phone || null,
       fullName: profile?.full_name || user.user_metadata?.full_name || user.email || 'Medersub User',
-    }, bank, String(body.bvn || '').replace(/\D/g, ''));
+    }, bank, idType as 'nin' | 'bvn', idNumber);
 
     return NextResponse.json({ virtualAccount: account, accounts: await loadAccounts(user.id) });
   } catch (error: any) {
