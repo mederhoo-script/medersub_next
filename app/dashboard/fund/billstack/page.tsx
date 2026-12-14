@@ -133,7 +133,7 @@ export default function BillStackAccountsPage() {
       <button onClick={createAccount} disabled={creating || loading || selectedExists || (bank === 'PALMPAY' && bvn.length !== 11)} className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-3 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
         {creating ? <Loader2 size={17} className="animate-spin" /> : <Building2 size={17} />} Generate bank account
       </button>
-    </div>
+    </div>}
     {message && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{message}</p>}
     {error && <div className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}<button onClick={load} className="ml-2 inline-flex items-center gap-1 font-semibold underline"><RefreshCw size={13} /> Retry</button></div>}
   </div>;
