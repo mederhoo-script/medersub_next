@@ -130,10 +130,10 @@ BEGIN
     )
   );
 
-  INSERT INTO public.wallets (user_id, balance)
+  INSERT INTO public.wallets AS wallet_row (user_id, balance)
   VALUES (p_user_id, p_amount)
   ON CONFLICT (user_id) DO UPDATE
-    SET balance = public.wallets.balance + EXCLUDED.balance
+    SET balance = wallet_row.balance + EXCLUDED.balance
   RETURNING balance INTO next_balance;
 
   RETURN jsonb_build_object('status', 'credited', 'credited', true, 'balance', next_balance);
