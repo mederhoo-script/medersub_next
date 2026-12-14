@@ -7,6 +7,7 @@ import PhoneNumberPrompt from '@/components/dashboard/phone-number-prompt';
 import DashboardBackButton from '@/components/dashboard/dashboard-back-button';
 import AnnouncementPopup from '@/components/dashboard/announcement-popup';
 import FundingStatusChecker from '@/components/dashboard/funding-status-checker';
+import BillStackAutoProvisioner from '@/components/dashboard/billstack-auto-provisioner';
 
 export default function DashboardLayoutWrapper({ children }: { children: ReactNode }) {
     return (
@@ -28,6 +29,7 @@ export default function DashboardLayoutWrapper({ children }: { children: ReactNo
             <PhoneNumberPrompt />
             <AnnouncementPopup />
             <FundingStatusChecker />
+            <BillStackAutoProvisioner />
         </div>
     );
 }

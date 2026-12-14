@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Users, FileText, Settings, LogOut, Wallet, Send, Gift } from 'lucide-react';
+import { Home, Users, FileText, Settings, LogOut, Wallet, Send, Gift, Building2 } from 'lucide-react';
 import clsx from 'clsx';
 import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
@@ -12,6 +12,7 @@ const navItems = [
     { icon: Send, label: 'Telegram', href: '/admin/telegram-users' },
     { icon: Gift, label: 'Rewards', href: '/admin/rewards' },
     { icon: FileText, label: 'Transactions', href: '/admin/transactions' },
+    { icon: Building2, label: 'BillStack', href: '/admin/settings/billstack' },
     { icon: Settings, label: 'Settings', href: '/admin/settings' },
 ];
 

@@ -486,6 +486,10 @@ export default function FundWalletPage() {
 
     return (
         <div className="max-w-xl mx-auto space-y-8">
+            <Link href="/dashboard/fund/billstack" className="flex items-center justify-between gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 text-blue-900 hover:bg-blue-100">
+                <span><strong className="block text-sm">Dedicated bank accounts</strong><span className="text-xs text-blue-700">View your Providus account or add another bank with BillStack.</span></span>
+                <span className="shrink-0 text-sm font-semibold">Manage →</span>
+            </Link>
             {fundingResult && (
                 <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/60 px-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="funding-result-title">
                     <div className="w-full max-w-sm overflow-hidden rounded-3xl bg-white shadow-2xl">
