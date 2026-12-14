@@ -13,6 +13,8 @@ type AdminTransaction = {
     service_type?: string | null;
     status?: string | null;
     reference?: string | null;
+    provider?: string | null;
+    provider_ref?: string | null;
     created_at: string;
     profiles?: { full_name?: string | null; email?: string | null } | null;
     meta?: {
