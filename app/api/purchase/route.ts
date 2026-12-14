@@ -6,7 +6,7 @@ import { supabaseAdmin } from '@/lib/supabase-admin';
 import { calculateDataProfit, educationProfitPerPin, type PricingSettings } from '@/utils/pricing';
 import { getRewardSpendEligibility } from '@/lib/rewards';
 import { TRANSACTION_PIN_PATTERN, verifyTransactionPin } from '@/lib/transaction-pin';
-import { normalizeVtuProviderConfig, purchaseWithVtuProvider, selectVtuProvider, type VtuServiceType } from '@/lib/vtu-providers';
+import { generatedVtuReference, normalizeVtuProviderConfig, purchaseWithVtuProvider, selectVtuProvider, type VtuServiceType } from '@/lib/vtu-providers';
 import { customerFacingProviderMessage, providerResponseMessage } from '@/lib/provider-messages';
 
 type SystemSettingRow = { key: string; value: unknown };
@@ -287,7 +287,9 @@ export async function POST(req: Request) {
         if (!provider) {
             return jsonError('Invalid service type', 400);
         }
+        const providerRequestReference = provider === 'smeapi' ? generatedVtuReference(serviceType) : undefined;
         const apiResponse = await purchaseWithVtuProvider(provider, {
+            requestId: providerRequestReference,
             serviceType: serviceType as VtuServiceType,
             network,
             serviceID,
@@ -299,14 +301,51 @@ export async function POST(req: Request) {
             portedNumber,
         });
 
-        if (apiResponse.status === 'processing') {
-            return NextResponse.json({ ok: true, status: 'processing', message: providerResponseMessage(apiResponse, 'Purchase is processing. Please check the transaction status before retrying.') }, { status: 202 });
-        }
-
         if (apiResponse.status !== 'success') {
-            console.error('Provider API Failed:', apiResponse); // Log full response
-            const errorMsg = providerResponseMessage(apiResponse, 'Service temporarily unavailable. Please try again later.');
-            return jsonError(errorMsg, 502);
+            const recordedStatus = String(apiResponse.status || 'unknown').trim().toLowerCase() || 'unknown';
+            const providerReference = apiResponse.data?.reference
+                || apiResponse.reference
+                || apiResponse.data?.ref
+                || apiResponse.ref
+                || providerRequestReference
+                || `REF-${Date.now()}`;
+            const { error: historyError } = await supabaseAdmin.from('transactions').insert({
+                user_id: userId,
+                type: 'purchase',
+                amount: Number(amount),
+                charged_amount: totalCharge,
+                service_type: serviceType,
+                status: recordedStatus,
+                reference: providerReference,
+                provider,
+                provider_ref: apiResponse.data?.reference || apiResponse.reference || providerRequestReference || null,
+                meta: {
+                    service_type: serviceType,
+                    service_id: serviceID,
+                    mobile: mobileNumber,
+                    network,
+                    provider,
+                    provider_status: recordedStatus,
+                    provider_message: providerResponseMessage(apiResponse, ''),
+                    provider_response: apiResponse,
+                    ...(serviceType === 'DATA' ? {
+                        plan_name: planName || null,
+                        data_type: body.dataType || null,
+                        validity: body.validity || null,
+                        ported_number: portedNumber,
+                    } : {}),
+                    payment_source: selectedPaymentSource,
+                    markup_applied: markupToApply,
+                    profit: markupToApply,
+                },
+            });
+
+            if (historyError) {
+                console.error('Failed to record non-success provider transaction:', historyError);
+                return jsonError('Unable to save the transaction record. Please check your transaction history before retrying.', 500);
+            }
+
+            return NextResponse.json({ ok: true, status: recordedStatus, recorded: true });
         }
 
         // 3. Deduct Total Charge from selected balance
@@ -358,11 +397,13 @@ export async function POST(req: Request) {
         await supabaseAdmin.from('transactions').insert({
             user_id: userId,
             type: 'purchase',
-            service_id: serviceID,
             amount: Number(amount), // Provider cost
             charged_amount: totalCharge, // What user paid (includes profit)
+            service_type: serviceType,
             status: 'success',
-            reference: apiResponse.data?.reference || `REF-${Date.now()}`,
+            reference: apiResponse.data?.reference || apiResponse.reference || providerRequestReference || `REF-${Date.now()}`,
+            provider,
+            provider_ref: apiResponse.data?.reference || apiResponse.reference || providerRequestReference || null,
             meta: {
                 service_type: serviceType, // 'AIRTIME', 'DATA', 'EDUCATION', etc.
                 mobile: mobileNumber,
