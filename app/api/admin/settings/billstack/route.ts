@@ -45,11 +45,12 @@ export async function POST(req: Request) {
     const enabledBanks = Array.isArray(body.enabledBanks)
       ? body.enabledBanks.filter((bank: string) => ['PROVIDUS', '9PSB', 'SAFEHAVEN', 'BANKLY', 'PALMPAY'].includes(bank))
       : DEFAULT_CONFIG.enabledBanks;
+    const defaultBank = ['PROVIDUS', '9PSB', 'SAFEHAVEN', 'BANKLY', 'PALMPAY'].includes(body.defaultBank) ? body.defaultBank : 'PROVIDUS';
     const config = {
       enabled: body.enabled === true,
       autoProvidus: body.autoProvidus !== false,
-      defaultBank: ['PROVIDUS', '9PSB', 'SAFEHAVEN', 'BANKLY', 'PALMPAY'].includes(body.defaultBank) ? body.defaultBank : 'PROVIDUS',
-      enabledBanks: Array.from(new Set(['PROVIDUS', body.defaultBank || 'PROVIDUS', ...enabledBanks])),
+      defaultBank,
+      enabledBanks: Array.from(new Set(['PROVIDUS', defaultBank, ...enabledBanks])),
     };
     const { error } = await supabaseAdmin.from('system_settings').upsert({
       key: 'billstack_config',
