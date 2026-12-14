@@ -16,7 +16,6 @@ type Account = {
 const BANKS = [
   { id: '9PSB', name: '9PSB' },
   { id: 'SAFEHAVEN', name: 'SafeHaven MFB' },
-  { id: 'BANKLY', name: 'Bankly (Ampersand)' },
   { id: 'PALMPAY', name: 'PalmPay' },
 ];
 
@@ -24,7 +23,8 @@ export default function BillStackAccountsPage() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [enabledBanks, setEnabledBanks] = useState<string[]>(['PROVIDUS', '9PSB', 'SAFEHAVEN', 'BANKLY', 'PALMPAY']);
   const [bank, setBank] = useState('9PSB');
-  const [bvn, setBvn] = useState('');
+  const [idType, setIdType] = useState<'nin' | 'bvn'>('nin');
+  const [idNumber, setIdNumber] = useState('');
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState('');
@@ -60,16 +60,12 @@ export default function BillStackAccountsPage() {
       const response = await fetch('/api/payments/billstack/accounts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ bank, bvn: bank === 'PALMPAY' ? bvn : undefined }),
+        body: JSON.stringify({ bank, idType: bank === 'PALMPAY' ? idType : undefined, idNumber: bank === 'PALMPAY' ? idNumber : undefined }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Unable to generate this account.');
-      if (data.virtualAccount?.status === 'pending_kyc') {
-        setMessage('Your PalmPay account was created, but BillStack has not completed BVN verification. Enter your BVN and try again to finish verification.');
-      } else {
-        setMessage(`${data.virtualAccount?.bank_name || bank} account is ready.`);
-      }
-      setBvn('');
+      setMessage(`${data.virtualAccount?.bank_name || bank} account is ready.`);
+      setIdNumber('');
       setAccounts(data.accounts || []);
       await load();
     } catch (e: any) {
@@ -125,12 +121,20 @@ export default function BillStackAccountsPage() {
           {BANKS.filter((item) => enabledBanks.includes(item.id)).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select>
       </label>
-      {bank === 'PALMPAY' && <label className="mt-4 block text-sm font-medium text-slate-700">Your BVN
-        <input value={bvn} onChange={(e) => setBvn(e.target.value.replace(/\D/g, '').slice(0, 11))} inputMode="numeric" maxLength={11} placeholder="Enter your 11-digit BVN" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-3" />
-        <span className="mt-1 block text-xs text-slate-500">BillStack's published PalmPay KYC endpoint currently accepts BVN. Your BVN is sent securely to BillStack and is not saved in Medersub.</span>
-      </label>}
+      {bank === 'PALMPAY' && <div className="mt-4 space-y-3">
+        <label className="block text-sm font-medium text-slate-700">Identification type
+          <select value={idType} onChange={(e) => setIdType(e.target.value as 'nin' | 'bvn')} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-3">
+            <option value="nin">NIN</option>
+            <option value="bvn">BVN</option>
+          </select>
+        </label>
+        <label className="block text-sm font-medium text-slate-700">{idType.toUpperCase()} number
+          <input value={idNumber} onChange={(e) => setIdNumber(e.target.value.replace(/\D/g, '').slice(0, 11))} inputMode="numeric" maxLength={11} placeholder={`Enter your 11-digit ${idType.toUpperCase()}`} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-3" />
+          <span className="mt-1 block text-xs text-slate-500">Your {idType.toUpperCase()} is sent directly to BillStack for PalmPay account generation and is not stored in Medersub.</span>
+        </label>
+      </div>}
       {selectedExists && <p className="mt-3 text-sm text-amber-700">You already have this bank account. Choose another bank type.</p>}
-      <button onClick={createAccount} disabled={creating || loading || selectedExists || (bank === 'PALMPAY' && bvn.length !== 11)} className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-3 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
+      <button onClick={createAccount} disabled={creating || loading || selectedExists || (bank === 'PALMPAY' && idNumber.length !== 11)} className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-3 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
         {creating ? <Loader2 size={17} className="animate-spin" /> : <Building2 size={17} />} Generate bank account
       </button>
     </div>
