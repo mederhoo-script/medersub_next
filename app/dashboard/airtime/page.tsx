@@ -41,7 +41,7 @@ export default function AirtimePage() {
     const [beneficiaryOpen, setBeneficiaryOpen] = useState(false);
     const { paymentSource, setPaymentSource } = useDefaultPaymentSource();
     const [loading, setLoading] = useState(false);
-    const [status, setStatus] = useState<{ type: 'success' | 'error', msg: string } | null>(null);
+    const [status, setStatus] = useState<{ type: 'success' | 'error' | 'info', msg: string } | null>(null);
 
     useEffect(() => {
         const fetchBeneficiaries = async () => {
@@ -139,6 +139,9 @@ export default function AirtimePage() {
 
             if (data.error) {
                 setStatus({ type: 'error', msg: data.error });
+            } else if (data.status && data.status !== 'success') {
+                setStatus({ type: 'info', msg: `Provider status recorded: ${data.status}. You can review it in transaction history.` });
+                router.refresh();
             } else {
                 setStatus({ type: 'success', msg: 'Airtime purchase successful!' });
                 setAmount('');
@@ -289,7 +292,7 @@ export default function AirtimePage() {
                     </div>
 
                     {status && (
-                        <div className={`p-4 rounded-xl text-sm ${status.type === 'success' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
+                        <div className={`p-4 rounded-xl text-sm ${status.type === 'success' ? 'bg-green-50 text-green-700' : status.type === 'error' ? 'bg-red-50 text-red-700' : 'bg-slate-100 text-slate-700'}`}>
                             {status.msg}
                         </div>
                     )}
