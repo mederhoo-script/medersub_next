@@ -42,7 +42,7 @@ export default function BillStackAccountsPage() {
       const banks = data.enabledBanks || ['PROVIDUS'];
       setEnabledBanks(banks);
       const optionalBanks = BANKS.filter((item) => banks.includes(item.id));
-      if (!optionalBanks.some((item) => item.id === bank) && optionalBanks[0]) setBank(optionalBanks[0].id);
+      setBank((current) => optionalBanks.some((item) => item.id === current) ? current : optionalBanks[0]?.id || current);
     } catch (e: any) {
       setError(e.message || 'Unable to load BillStack accounts.');
     } finally {
