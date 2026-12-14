@@ -22,6 +22,11 @@ type AdminTransaction = {
         mobile?: string;
         network?: string;
         payment_source?: string;
+        provider_status?: string;
+        provider_message?: string;
+        provider_response?: unknown;
+        api_response?: unknown;
+        response?: unknown;
         [key: string]: unknown;
     } | null;
 };
@@ -255,43 +260,108 @@ export default function AdminTransactionsPage() {
             </div>
 
             {selectedReceipt && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4" role="dialog" aria-modal="true">
-                    <div className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
-                        <div className="mb-5 flex items-start justify-between border-b border-gray-100 pb-4">
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm sm:p-6"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="admin-receipt-title"
+                    onClick={(event) => { if (event.target === event.currentTarget) setSelectedReceipt(null); }}
+                >
+                    <section className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+                        <header className="flex items-start justify-between border-b border-slate-100 bg-slate-50 px-5 py-4 sm:px-7">
                             <div>
-                                <p className="text-sm font-semibold uppercase tracking-wider text-blue-600">Admin Receipt</p>
-                                <h2 className="text-xl font-bold text-gray-900">Transaction Trace Details</h2>
+                                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-blue-700">Medersub · Admin</p>
+                                <h2 id="admin-receipt-title" className="mt-1 text-xl font-bold tracking-tight text-slate-900">Transaction receipt</h2>
+                                <p className="mt-1 text-xs text-slate-500">Internal transaction record and provider trace</p>
                             </div>
-                            <button onClick={() => setSelectedReceipt(null)} className="rounded-full p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700" aria-label="Close receipt">
+                            <button onClick={() => setSelectedReceipt(null)} className="rounded-full p-2 text-slate-500 transition hover:bg-slate-200 hover:text-slate-900" aria-label="Close receipt">
                                 <X className="h-5 w-5" />
                             </button>
-                        </div>
-                        <div className="grid gap-3 text-sm">
-                            {([
-                                ['Receipt Ref', selectedReceipt.reference || 'N/A'],
-                                ...(selectedReceipt.type === 'refund' ? [
-                                    ['Original Receipt Ref', selectedReceipt.meta?.original_reference || selectedReceipt.meta?.original_tx_id || 'N/A'],
-                                ] : []),
-                                ['User', selectedReceipt.profiles?.email || selectedReceipt.user_id || 'Unknown'],
-                                ['Service', (selectedReceipt.meta?.service_type || selectedReceipt.service_type || selectedReceipt.type || 'Transaction').toString().toUpperCase()],
-                                ['Customer / Meter / IUC', selectedReceipt.meta?.mobile || 'N/A'],
-                                ['Network', selectedReceipt.meta?.network || 'N/A'],
-                                ['Provider', formatReceiptValue(selectedReceipt.meta?.provider) || 'N/A'],
-                                ...receiptPurchaseRows,
-                                ['Amount', `₦${Number(selectedReceipt.amount || 0).toLocaleString()}`],
-                                [isDataReceipt ? 'Data Plan Price' : 'Total Charged', `₦${Number(selectedReceipt.charged_amount || selectedReceipt.amount || 0).toLocaleString('en-NG', { minimumFractionDigits: 2 })}`],
-                                ['Payment Source', selectedReceipt.meta?.payment_source || 'wallet'],
-                                ['Status', selectedReceipt.status || 'pending'],
-                                ['Date', new Date(selectedReceipt.created_at).toLocaleString()],
-                            ] as [string, string][]).map(([label, value]) => (
-                                <div key={label} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] gap-4 border-b border-dashed border-gray-100 pb-2">
-                                    <span className="text-gray-500">{label}</span>
-                                    <span className="min-w-0 wrap-break-word text-right font-semibold text-gray-900">{value}</span>
+                        </header>
+
+                        <div className="overflow-y-auto px-5 py-5 sm:px-7">
+                            <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+                                <div className="flex flex-wrap items-start justify-between gap-3">
+                                    <div>
+                                        <p className="text-xs font-medium text-slate-500">Transaction amount</p>
+                                        <p className="mt-1 text-3xl font-bold tracking-tight text-slate-950">₦{Number(selectedReceipt.charged_amount ?? selectedReceipt.amount ?? 0).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                                        <p className="mt-1 break-all font-mono text-xs text-slate-500">{selectedReceipt.reference || 'No reference'}</p>
+                                    </div>
+                                    <span className={clsx(
+                                        "inline-flex items-center rounded-full px-3 py-1 text-xs font-bold capitalize",
+                                        selectedReceipt.status?.toLowerCase() === 'success' ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200' :
+                                        selectedReceipt.status?.toLowerCase() === 'pending' ? 'bg-amber-50 text-amber-700 ring-1 ring-amber-200' :
+                                        'bg-rose-50 text-rose-700 ring-1 ring-rose-200'
+                                    )}>{selectedReceipt.status || 'unknown'}</span>
                                 </div>
-                            ))}
+                                <div className="mt-4 grid grid-cols-2 gap-3 border-t border-dashed border-slate-200 pt-4">
+                                    <div>
+                                        <p className="text-[11px] uppercase tracking-wide text-slate-500">Wallet amount</p>
+                                        <p className="mt-1 text-sm font-semibold text-slate-900">₦{Number(selectedReceipt.amount ?? 0).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                                    </div>
+                                    <div>
+                                        <p className="text-[11px] uppercase tracking-wide text-slate-500">Charged amount</p>
+                                        <p className="mt-1 text-sm font-semibold text-slate-900">₦{Number(selectedReceipt.charged_amount ?? selectedReceipt.amount ?? 0).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="mt-5">
+                                <h3 className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-slate-500">Transaction information</h3>
+                                <div className="overflow-hidden rounded-xl border border-slate-200">
+                                    {([
+                                        ['Transaction ID', selectedReceipt.id],
+                                        ['Customer', selectedReceipt.profiles?.full_name || 'Unknown'],
+                                        ['Customer email', selectedReceipt.profiles?.email || 'N/A'],
+                                        ['User ID', selectedReceipt.user_id || 'N/A'],
+                                        ['Transaction type', selectedReceipt.type || 'N/A'],
+                                        ['Service', (selectedReceipt.meta?.service_type || selectedReceipt.service_type || selectedReceipt.type || 'Transaction').toString().toUpperCase()],
+                                        ['Customer / Meter / IUC', formatReceiptValue(selectedReceipt.meta?.mobile) || 'N/A'],
+                                        ['Network', formatReceiptValue(selectedReceipt.meta?.network) || 'N/A'],
+                                        ['Provider', formatReceiptValue(selectedReceipt.meta?.provider) || selectedReceipt.provider || 'N/A'],
+                                        ['Provider reference', formatReceiptValue(selectedReceipt.meta?.provider_ref || selectedReceipt.provider_ref || selectedReceipt.meta?.inlomax_id) || 'N/A'],
+                                        ...receiptPurchaseRows,
+                                        ['Payment source', formatReceiptValue(selectedReceipt.meta?.payment_source) || 'wallet'],
+                                        ['Provider status', formatReceiptValue(selectedReceipt.meta?.provider_status) || 'N/A'],
+                                        ['Provider message', formatReceiptValue(selectedReceipt.meta?.provider_message) || 'N/A'],
+                                        ['Date and time', new Date(selectedReceipt.created_at).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'medium' })],
+                                    ] as [string, string][]).map(([label, value]) => (
+                                        <div key={label} className="grid grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] gap-3 border-b border-slate-100 px-4 py-3 last:border-0">
+                                            <span className="text-xs text-slate-500">{label}</span>
+                                            <span className="min-w-0 break-words text-right text-xs font-semibold text-slate-800">{value}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {(() => {
+                                const apiResponse = selectedReceipt.meta?.provider_response ?? selectedReceipt.meta?.api_response ?? selectedReceipt.meta?.response;
+                                return (
+                                    <div className="mt-5">
+                                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                                            <div>
+                                                <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">Provider API response</h3>
+                                                <p className="mt-1 text-xs text-slate-400">Raw response captured when the provider was called</p>
+                                            </div>
+                                            <span className="rounded-md bg-slate-100 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-slate-600">Debug trace</span>
+                                        </div>
+                                        {apiResponse !== undefined && apiResponse !== null ? (
+                                            <pre className="max-h-80 overflow-auto rounded-xl border border-slate-800 bg-slate-950 p-4 text-[11px] leading-relaxed text-emerald-300"><code>{typeof apiResponse === 'string' ? apiResponse : JSON.stringify(apiResponse, null, 2)}</code></pre>
+                                        ) : (
+                                            <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-5 text-center text-xs text-slate-500">
+                                                No provider API response was stored for this transaction.
+                                            </div>
+                                        )}
+                                    </div>
+                                );
+                            })()}
+                            <p className="mt-5 text-center text-[10px] text-slate-400">Generated by Medersub · Confidential administrative record</p>
                         </div>
-                        
-                    </div>
+
+                        <footer className="flex justify-end border-t border-slate-100 bg-slate-50 px-5 py-3 sm:px-7">
+                            <button onClick={() => setSelectedReceipt(null)} className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700">Close receipt</button>
+                        </footer>
+                    </section>
                 </div>
             )}
         </div>
