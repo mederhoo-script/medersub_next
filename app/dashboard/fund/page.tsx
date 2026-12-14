@@ -598,6 +598,12 @@ export default function FundWalletPage() {
                 <div><h1 className="text-2xl  font-bold text-blue-600 tracking-tight">MEDERSUB</h1></div>
             </div>
 
+            {/* Primary funding method */}
+            <Link href="/dashboard/fund/billstack" className="group block rounded-2xl border-2 border-blue-600 bg-gradient-to-br from-blue-700 to-indigo-800 p-5 text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl">
+                <div className="flex items-center justify-between gap-3"><div><span className="inline-flex rounded-full bg-white/15 px-3 py-1 text-xs font-semibold tracking-wide">RECOMMENDED FUNDING METHOD</span><h2 className="mt-3 text-xl font-bold">Fund with Bank Transfer</h2><p className="mt-1 max-w-md text-sm text-blue-100">Use your dedicated BillStack bank account. Your wallet is credited automatically after payment is confirmed.</p></div><div className="rounded-xl bg-white/15 p-3"><CreditCard className="h-7 w-7" /></div></div>
+                <span className="mt-4 inline-flex rounded-lg bg-white px-4 py-2.5 text-sm font-bold text-blue-800 group-hover:bg-blue-50">View my bank account <span className="ml-2">→</span></span>
+            </Link>
+
             {/* Online Payment Card */}
             {(provider === 'korapay' || provider === 'squad') ? (
                 <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
