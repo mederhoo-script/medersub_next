@@ -21,7 +21,7 @@ const BANKS = [
 
 export default function BillStackAccountsPage() {
   const [accounts, setAccounts] = useState<Account[]>([]);
-  const [enabledBanks, setEnabledBanks] = useState<string[]>(['PROVIDUS', '9PSB', 'SAFEHAVEN', 'BANKLY', 'PALMPAY']);
+  const [enabledBanks, setEnabledBanks] = useState<string[]>(['PROVIDUS', '9PSB', 'SAFEHAVEN', 'PALMPAY']);
   const [bank, setBank] = useState('9PSB');
   const [idType, setIdType] = useState<'nin' | 'bvn'>('nin');
   const [idNumber, setIdNumber] = useState('');
