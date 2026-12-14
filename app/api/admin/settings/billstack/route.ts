@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 const DEFAULT_CONFIG = {
   enabled: false,
   autoProvidus: true,
-  enabledBanks: ['PROVIDUS', '9PSB', 'SAFEHAVEN', 'BANKLY', 'PALMPAY'],
+  enabledBanks: ['PROVIDUS', '9PSB', 'SAFEHAVEN', 'PALMPAY'],
 };
 
 export async function GET() {
@@ -42,7 +42,7 @@ export async function POST(req: Request) {
     }
 
     const enabledBanks = Array.isArray(body.enabledBanks)
-      ? body.enabledBanks.filter((bank: string) => ['PROVIDUS', '9PSB', 'SAFEHAVEN', 'BANKLY', 'PALMPAY'].includes(bank))
+      ? body.enabledBanks.filter((bank: string) => ['PROVIDUS', '9PSB', 'SAFEHAVEN', 'PALMPAY'].includes(bank))
       : DEFAULT_CONFIG.enabledBanks;
     const config = {
       enabled: body.enabled === true,
