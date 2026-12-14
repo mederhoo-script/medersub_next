@@ -26,6 +26,7 @@ async function getConfig() {
     enabled?: boolean;
     enabledBanks?: string[];
     autoProvidus?: boolean;
+    defaultBank?: string;
   };
 }
 
@@ -135,16 +136,17 @@ export async function GET() {
     const { data: profile, error: profileError } = await supabaseAdmin.from('profiles').select('full_name,phone').eq('id', user.id).maybeSingle();
     if (profileError) throw new Error(profileError.message);
 
-    if (config.autoProvidus !== false && (config.enabledBanks || ['PROVIDUS']).includes('PROVIDUS')) {
+    const defaultBank = normalizeBillStackBank(config.defaultBank) || 'PROVIDUS';
+    if (config.autoProvidus !== false && (config.enabledBanks || ['PROVIDUS']).includes(defaultBank)) {
       await provision({
         id: user.id,
         email: user.email,
         phone: profile?.phone || user.phone || null,
         fullName: profile?.full_name || user.user_metadata?.full_name || user.email || 'Medersub User',
-      }, 'PROVIDUS');
+      }, defaultBank);
     }
 
-    return NextResponse.json({ accounts: await loadAccounts(user.id), autoProvidus: config.autoProvidus !== false, enabledBanks: config.enabledBanks || ['PROVIDUS'] });
+    return NextResponse.json({ accounts: await loadAccounts(user.id), autoProvidus: config.autoProvidus !== false, defaultBank, enabledBanks: config.enabledBanks || ['PROVIDUS'] });
   } catch (error: any) {
     console.error('[billstack-accounts] GET failed:', error?.message || error);
     return NextResponse.json({ error: error?.message || 'Unable to load BillStack accounts.' }, { status: 500 });
