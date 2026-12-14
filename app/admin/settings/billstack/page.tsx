@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, CheckCircle2, Loader2, Save, ShieldCheck } from 'lucide-react';
 
@@ -37,7 +37,7 @@ export default function BillStackSettingsPage() {
     }));
   };
 
-  const save = async (event: React.FormEvent) => {
+  const save = async (event: FormEvent) => {
     event.preventDefault();
     setSaving(true);
     setMessage('');
