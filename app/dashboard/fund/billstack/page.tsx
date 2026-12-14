@@ -22,6 +22,7 @@ const BANKS = [
 
 export default function BillStackAccountsPage() {
   const [accounts, setAccounts] = useState<Account[]>([]);
+  const [enabledBanks, setEnabledBanks] = useState<string[]>(['PROVIDUS', '9PSB', 'SAFEHAVEN', 'BANKLY', 'PALMPAY']);
   const [bank, setBank] = useState('9PSB');
   const [bvn, setBvn] = useState('');
   const [loading, setLoading] = useState(true);
@@ -38,6 +39,7 @@ export default function BillStackAccountsPage() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Unable to load your accounts.');
       setAccounts(data.accounts || []);
+      setEnabledBanks(data.enabledBanks || ['PROVIDUS']);
     } catch (e: any) {
       setError(e.message || 'Unable to load BillStack accounts.');
     } finally {
@@ -84,6 +86,7 @@ export default function BillStackAccountsPage() {
     }
   };
 
+  const availableBanks = BANKS.filter((item) => enabledBanks.includes(item.id));
   const existing = accounts.map((item) => item.bank_code);
   const selectedExists = existing.includes(bank);
 
@@ -111,12 +114,12 @@ export default function BillStackAccountsPage() {
       </div>)}
     </div> : <div className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">No BillStack accounts have been generated yet.</div>}
 
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    {availableBanks.length > 0 && <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="flex items-center gap-2"><Plus className="h-5 w-5 text-blue-600" /><h2 className="font-semibold text-slate-900">Add another bank account</h2></div>
       <p className="mt-1 text-sm text-slate-500">Each bank type can only be generated once for your account.</p>
       <label className="mt-4 block text-sm font-medium text-slate-700">Choose bank
         <select value={bank} onChange={(e) => setBank(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-3">
-          {BANKS.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+          {BANKS.filter((item) => enabledBanks.includes(item.id)).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select>
       </label>
       {bank === 'PALMPAY' && <label className="mt-4 block text-sm font-medium text-slate-700">Your BVN
