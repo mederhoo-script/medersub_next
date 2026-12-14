@@ -14,6 +14,7 @@ type Account = {
 };
 
 const BANKS = [
+  { id: 'PROVIDUS', name: 'Providus Bank' },
   { id: '9PSB', name: '9PSB' },
   { id: 'SAFEHAVEN', name: 'SafeHaven MFB' },
   { id: 'BANKLY', name: 'Bankly (Ampersand)' },
@@ -23,6 +24,7 @@ const BANKS = [
 export default function BillStackAccountsPage() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [enabledBanks, setEnabledBanks] = useState<string[]>(['PROVIDUS', '9PSB', 'SAFEHAVEN', 'BANKLY', 'PALMPAY']);
+  const [defaultBank, setDefaultBank] = useState('PROVIDUS');
   const [bank, setBank] = useState('9PSB');
   const [bvn, setBvn] = useState('');
   const [loading, setLoading] = useState(true);
@@ -41,7 +43,9 @@ export default function BillStackAccountsPage() {
       setAccounts(data.accounts || []);
       const banks = data.enabledBanks || ['PROVIDUS'];
       setEnabledBanks(banks);
-      const optionalBanks = BANKS.filter((item) => banks.includes(item.id));
+      const selectedDefaultBank = data.defaultBank || 'PROVIDUS';
+      setDefaultBank(selectedDefaultBank);
+      const optionalBanks = BANKS.filter((item) => banks.includes(item.id) && item.id !== selectedDefaultBank);
       setBank((current) => optionalBanks.some((item) => item.id === current) ? current : optionalBanks[0]?.id || current);
     } catch (e: any) {
       setError(e.message || 'Unable to load BillStack accounts.');
@@ -89,9 +93,9 @@ export default function BillStackAccountsPage() {
     }
   };
 
-  const availableBanks = BANKS.filter((item) => enabledBanks.includes(item.id));
+  const availableBanks = BANKS.filter((item) => enabledBanks.includes(item.id) && item.id !== defaultBank && !accounts.some((account) => account.bank_code === item.id));
   const existing = accounts.map((item) => item.bank_code);
-  const selectedExists = existing.includes(bank);
+  const selectedExists = existing.includes(bank) || bank === defaultBank;
 
   return <div className="mx-auto max-w-xl space-y-6 pb-10">
     <Link href="/dashboard/fund" className="inline-flex items-center gap-2 text-sm text-blue-600 hover:underline"><ArrowLeft size={16} /> Back to wallet funding</Link>
@@ -100,8 +104,8 @@ export default function BillStackAccountsPage() {
       <p className="mt-1 text-sm text-slate-500">Transfer to any of your dedicated accounts to fund your Medersub wallet.</p>
     </div>
     <div className="rounded-2xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-900">
-      <div className="flex items-center gap-2 font-semibold"><ShieldCheck size={18} /> Your Providus account</div>
-      <p className="mt-1 text-blue-800">A Providus account is automatically reserved for every user. You can add other supported banks below.</p>
+      <div className="flex items-center gap-2 font-semibold"><ShieldCheck size={18} /> Your default funding account</div>
+      <p className="mt-1 text-blue-800">Your {BANKS.find((item) => item.id === defaultBank)?.name || defaultBank} account is automatically reserved for you. You can add other enabled banks below.</p>
     </div>
     {loading ? <div className="flex justify-center rounded-xl border bg-white p-8"><Loader2 className="animate-spin text-blue-600" /></div> : accounts.length > 0 ? <div className="space-y-3">
       {accounts.map((account) => <div key={account.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -119,7 +123,7 @@ export default function BillStackAccountsPage() {
 
     {availableBanks.length > 0 && <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="flex items-center gap-2"><Plus className="h-5 w-5 text-blue-600" /><h2 className="font-semibold text-slate-900">Add another bank account</h2></div>
-      <p className="mt-1 text-sm text-slate-500">Each bank type can only be generated once for your account.</p>
+      <p className="mt-1 text-sm text-slate-500">Your default account is already ready. You can add each other enabled bank once.</p>
       <label className="mt-4 block text-sm font-medium text-slate-700">Choose bank
         <select value={bank} onChange={(e) => setBank(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-3">
           {BANKS.filter((item) => enabledBanks.includes(item.id)).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
