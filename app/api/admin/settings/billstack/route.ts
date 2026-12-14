@@ -35,6 +35,12 @@ export async function POST(req: Request) {
       if (error) throw new Error(error.message);
     }
 
+    const { data: savedApiKey, error: keyLookupError } = await supabaseAdmin.rpc('get_billstack_secret', { p_name: 'api_key' });
+    if (keyLookupError) throw new Error(keyLookupError.message);
+    if (body.enabled === true && !savedApiKey) {
+      return NextResponse.json({ error: 'Save your BillStack API key before enabling the integration.' }, { status: 400 });
+    }
+
     const enabledBanks = Array.isArray(body.enabledBanks)
       ? body.enabledBanks.filter((bank: string) => ['PROVIDUS', '9PSB', 'SAFEHAVEN', 'BANKLY', 'PALMPAY'].includes(bank))
       : DEFAULT_CONFIG.enabledBanks;
@@ -49,7 +55,7 @@ export async function POST(req: Request) {
       updated_at: new Date().toISOString(),
     }, { onConflict: 'key' });
     if (error) throw new Error(error.message);
-    return NextResponse.json({ success: true, config, apiKeyConfigured: true });
+    return NextResponse.json({ success: true, config, apiKeyConfigured: Boolean(savedApiKey) });
   } catch (error: any) {
     return NextResponse.json({ error: error?.message || 'Unable to save BillStack settings.' }, { status: 500 });
   }
