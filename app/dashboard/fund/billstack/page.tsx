@@ -126,7 +126,7 @@ export default function BillStackAccountsPage() {
       <p className="mt-1 text-sm text-slate-500">Your default account is already ready. You can add each other enabled bank once.</p>
       <label className="mt-4 block text-sm font-medium text-slate-700">Choose bank
         <select value={bank} onChange={(e) => setBank(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-3">
-          {BANKS.filter((item) => enabledBanks.includes(item.id)).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+          {availableBanks.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
         </select>
       </label>
       {bank === 'PALMPAY' && <label className="mt-4 block text-sm font-medium text-slate-700">Your BVN
