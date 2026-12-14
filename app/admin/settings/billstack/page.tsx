@@ -13,7 +13,7 @@ const BANKS = [
 ];
 
 export default function BillStackSettingsPage() {
-  const [config, setConfig] = useState({ enabled: false, autoProvidus: true, enabledBanks: ['PROVIDUS', '9PSB', 'SAFEHAVEN', 'BANKLY', 'PALMPAY'] });
+  const [config, setConfig] = useState({ enabled: false, autoProvidus: true, defaultBank: 'PROVIDUS', enabledBanks: ['PROVIDUS', '9PSB', 'SAFEHAVEN', 'BANKLY', 'PALMPAY'] });
   const [apiKey, setApiKey] = useState('');
   const [webhookSecret, setWebhookSecret] = useState('');
   const [configured, setConfigured] = useState(false);
@@ -86,7 +86,8 @@ export default function BillStackSettingsPage() {
       <section className="space-y-4">
         <h2 className="font-semibold text-slate-900">Account generation</h2>
         <label className="flex items-center gap-3 text-sm text-slate-700"><input type="checkbox" checked={config.enabled} onChange={(e) => setConfig({ ...config, enabled: e.target.checked })} className="h-4 w-4" /> Enable BillStack virtual accounts</label>
-        <label className="flex items-center gap-3 text-sm text-slate-700"><input type="checkbox" checked={config.autoProvidus} onChange={(e) => setConfig({ ...config, autoProvidus: e.target.checked })} className="h-4 w-4" /> Automatically generate Providus for users</label>
+        <label className="block text-sm font-medium text-slate-700">Default account bank<select value={config.defaultBank || 'PROVIDUS'} onChange={(e) => setConfig({ ...config, defaultBank: e.target.value })} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5">{BANKS.map((bank) => <option key={bank.id} value={bank.id}>{bank.name}</option>)}</select><span className="mt-1 block text-xs text-slate-500">This bank is automatically generated for each user and shown as their primary funding account.</span></label>
+        <label className="flex items-center gap-3 text-sm text-slate-700"><input type="checkbox" checked={config.autoProvidus} onChange={(e) => setConfig({ ...config, autoProvidus: e.target.checked })} className="h-4 w-4" /> Automatically generate the selected default account for users</label>
         <div className="space-y-3">
           {BANKS.map((bank) => <label key={bank.id} className="flex items-start gap-3 rounded-xl border border-slate-200 p-3">
             <input type="checkbox" checked={bank.id === 'PROVIDUS' || config.enabledBanks.includes(bank.id)} disabled={bank.id === 'PROVIDUS'} onChange={(e) => toggleBank(bank.id, e.target.checked)} className="mt-1 h-4 w-4" />
@@ -97,6 +98,6 @@ export default function BillStackSettingsPage() {
       <button type="submit" disabled={saving} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60">{saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />} Save BillStack settings</button>
       {message && <p className="text-sm text-slate-700">{message}</p>}
     </form>
-    <div className="flex items-start gap-3 rounded-xl bg-blue-50 p-4 text-sm text-blue-900"><ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" /><p>Never paste credentials into chat or source code. Configure them here after the migration has been applied. Providus is reserved as the automatic default and cannot be disabled from the bank list.</p></div>
+    <div className="flex items-start gap-3 rounded-xl bg-blue-50 p-4 text-sm text-blue-900"><ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" /><p>Never paste credentials into chat or source code. Configure them here after the migration has been applied. The selected default bank is automatically provisioned for users. Other enabled banks remain available as additional accounts.</p></div>
   </div>;
 }
