@@ -49,7 +49,7 @@ export async function POST(req: Request) {
       enabled: body.enabled === true,
       autoProvidus: body.autoProvidus !== false,
       defaultBank: ['PROVIDUS', '9PSB', 'SAFEHAVEN', 'BANKLY', 'PALMPAY'].includes(body.defaultBank) ? body.defaultBank : 'PROVIDUS',
-      enabledBanks: Array.from(new Set(['PROVIDUS', ...enabledBanks])),
+      enabledBanks: Array.from(new Set(['PROVIDUS', body.defaultBank || 'PROVIDUS', ...enabledBanks])),
     };
     const { error } = await supabaseAdmin.from('system_settings').upsert({
       key: 'billstack_config',
