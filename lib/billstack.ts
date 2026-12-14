@@ -3,7 +3,7 @@ import { supabaseAdmin } from '@/lib/supabase-admin';
 
 export const BILLSTACK_API_BASE = 'https://api.billstack.co/v2/thirdparty';
 
-export type BillStackBank = 'PROVIDUS' | '9PSB' | 'SAFEHAVEN' | 'BANKLY' | 'PALMPAY';
+export type BillStackBank = 'PROVIDUS' | '9PSB' | 'SAFEHAVEN' | 'PALMPAY';
 
 export async function getBillStackSecret(name: 'api_key' | 'webhook_secret' = 'api_key') {
   const { data, error } = await supabaseAdmin.rpc('get_billstack_secret', { p_name: name });
@@ -52,5 +52,5 @@ export async function verifyBillStackWebhook(rawBody: string, timestamp: string,
 
 export function normalizeBillStackBank(value: unknown): BillStackBank | null {
   const bank = String(value || '').trim().toUpperCase();
-  return ['PROVIDUS', '9PSB', 'SAFEHAVEN', 'BANKLY', 'PALMPAY'].includes(bank) ? bank as BillStackBank : null;
+  return ['PROVIDUS', '9PSB', 'SAFEHAVEN', 'PALMPAY'].includes(bank) ? bank as BillStackBank : null;
 }
