@@ -302,7 +302,11 @@ export async function POST(req: Request) {
         });
 
         if (apiResponse.status !== 'success') {
-            const recordedStatus = String(apiResponse.status || 'unknown').trim().toLowerCase() || 'unknown';
+            // Keep the provider's exact status for diagnostics, but store only
+            // values accepted by the existing transactions.status constraint.
+            const providerStatus = String(apiResponse.status || 'unknown').trim().toLowerCase() || 'unknown';
+            const failedProviderStatuses = new Set(['fail', 'failed', 'failure', 'error', 'cancelled', 'canceled', 'expired', 'rejected']);
+            const recordedStatus = failedProviderStatuses.has(providerStatus) ? 'failed' : 'pending';
             const providerReference = apiResponse.data?.reference
                 || apiResponse.reference
                 || apiResponse.data?.ref
@@ -325,7 +329,7 @@ export async function POST(req: Request) {
                     mobile: mobileNumber,
                     network,
                     provider,
-                    provider_status: recordedStatus,
+                    provider_status: providerStatus,
                     provider_message: providerResponseMessage(apiResponse, ''),
                     provider_response: apiResponse,
                     ...(serviceType === 'DATA' ? {
@@ -345,7 +349,7 @@ export async function POST(req: Request) {
                 return jsonError('Unable to save the transaction record. Please check your transaction history before retrying.', 500);
             }
 
-            return NextResponse.json({ ok: true, status: recordedStatus, recorded: true });
+            return NextResponse.json({ ok: true, status: providerStatus, recorded: true });
         }
 
         // 3. Deduct Total Charge from selected balance
