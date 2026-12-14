@@ -162,6 +162,11 @@ export default function SettingsPage() {
         <div className="max-w-2xl">
             <h1 className="text-2xl font-bold text-gray-900 mb-6">System Settings</h1>
 
+            <Link href="/admin/settings/billstack" className="mb-6 flex items-center justify-between rounded-xl border border-blue-200 bg-blue-50 p-4 text-blue-900 hover:bg-blue-100">
+                <span><strong className="block">BillStack Virtual Accounts</strong><span className="text-sm text-blue-700">Configure API credentials, automatic Providus accounts and supported banks.</span></span>
+                <span className="text-sm font-semibold">Configure →</span>
+            </Link>
+
                          <Link
                                                     href="/dashboard"
                           className="inline-flex items-center justify-center rounded-lg bg-purple-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-purple-700"
