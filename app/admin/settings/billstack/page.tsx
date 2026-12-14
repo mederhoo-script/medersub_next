@@ -8,12 +8,11 @@ const BANKS = [
   { id: 'PROVIDUS', name: 'Providus Bank', description: 'Automatically generated for every user.' },
   { id: '9PSB', name: '9PSB', description: 'Optional additional account.' },
   { id: 'SAFEHAVEN', name: 'SafeHaven MFB', description: 'Optional additional account.' },
-  { id: 'BANKLY', name: 'Bankly (Ampersand)', description: 'Optional additional account.' },
-  { id: 'PALMPAY', name: 'PalmPay', description: 'Requires BVN using BillStack’s documented KYC endpoint.' },
+  { id: 'PALMPAY', name: 'PalmPay', description: 'Requires either NIN or BVN during account generation' },
 ];
 
 export default function BillStackSettingsPage() {
-  const [config, setConfig] = useState({ enabled: false, autoProvidus: true, enabledBanks: ['PROVIDUS', '9PSB', 'SAFEHAVEN', 'BANKLY', 'PALMPAY'] });
+  const [config, setConfig] = useState({ enabled: false, autoProvidus: true, enabledBanks: ['PROVIDUS', '9PSB', 'SAFEHAVEN', 'PALMPAY'] });
   const [apiKey, setApiKey] = useState('');
   const [webhookSecret, setWebhookSecret] = useState('');
   const [configured, setConfigured] = useState(false);
