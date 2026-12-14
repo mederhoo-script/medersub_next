@@ -4,6 +4,14 @@ import { verifyBillStackWebhook } from '@/lib/billstack';
 
 export const dynamic = 'force-dynamic';
 
+export async function GET() {
+  return NextResponse.json({ status: 'ok', provider: 'billstack', endpoint: 'webhook' }, { status: 200 });
+}
+
+export async function HEAD() {
+  return new Response(null, { status: 200 });
+}
+
 export async function POST(req: Request) {
   const rawBody = await req.text();
   const timestamp = req.headers.get('x-wiaxy-timestamp') || '';
