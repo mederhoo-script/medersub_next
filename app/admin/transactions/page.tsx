@@ -296,6 +296,18 @@ export default function AdminTransactionsPage() {
                                         'bg-rose-50 text-rose-700 ring-1 ring-rose-200'
                                     )}>{selectedReceipt.status || 'unknown'}</span>
                                 </div>
+                                {selectedReceipt.meta?.balance_before !== undefined && selectedReceipt.meta?.balance_after !== undefined && (
+                                    <div className="mt-4 grid grid-cols-2 gap-3 rounded-lg border border-blue-100 bg-blue-50/70 p-3">
+                                        <div>
+                                            <p className="text-[11px] uppercase tracking-wide text-slate-500">Balance before</p>
+                                            <p className="mt-1 text-sm font-bold text-slate-900">₦{Number(selectedReceipt.meta.balance_before).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                                        </div>
+                                        <div>
+                                            <p className="text-[11px] uppercase tracking-wide text-slate-500">Balance after</p>
+                                            <p className="mt-1 text-sm font-bold text-slate-900">₦{Number(selectedReceipt.meta.balance_after).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                                        </div>
+                                    </div>
+                                )}
                                 <div className="mt-4 grid grid-cols-2 gap-3 border-t border-dashed border-slate-200 pt-4">
                                     <div>
                                         <p className="text-[11px] uppercase tracking-wide text-slate-500">Wallet amount</p>
