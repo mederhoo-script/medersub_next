@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
-import { randomUUID } from 'crypto';
 import { supabaseAdmin } from '@/lib/supabase-admin';
 import { TRANSACTION_PIN_PATTERN, verifyTransactionPin } from '@/lib/transaction-pin';
 import { ahm7Request, getAhm7Config, priceProduct, productAvailable, type Ahm7Product } from '@/lib/ahm7';
@@ -20,7 +19,6 @@ async function authenticatedUserId() {
 const jsonError=(error:string,status:number)=>NextResponse.json({ok:false,error},{status});
 
 export async function POST(req:Request) {
-  let reservedReference:string|undefined;
   try {
     const userId=await authenticatedUserId();
     if(!userId) return jsonError('Unauthorized',401);
@@ -56,7 +54,6 @@ export async function POST(req:Request) {
     const charge=pricing.sellingNgn*quantity;
     const profit=charge-supplierCost;
     const reference=`AHM7-${idempotencyKey}`;
-    reservedReference=reference;
     const {data:order,error:reserveError}=await supabaseAdmin.rpc('reserve_ahm7_order',{
       p_reference:reference,p_user_id:userId,p_product_id:product.id,p_product_name:product.name,
       p_product_snapshot:product,p_quantity:quantity,p_supplier_unit_usdt:pricing.unitUsdt,
