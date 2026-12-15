@@ -41,7 +41,12 @@ export default function DigitalProductsPage(){
     finally{setLoading(false);}
   },[search,category]);
 
-  useEffect(()=>{\n    const initialSearch=new URLSearchParams(window.location.search).get('search');\n    if(initialSearch)setSearch(initialSearch);\n  },[]);\n\n  useEffect(()=>{load();},[load]);
+  useEffect(()=>{
+    const initialSearch=new URLSearchParams(window.location.search).get('search');
+    if(initialSearch)setSearch(initialSearch);
+  },[]);
+
+  useEffect(()=>{load();},[load]);
   const categories=useMemo(()=>['All',...Array.from(new Set(products.map(p=>p.category).filter(Boolean))).sort()], [products]);
   const canCheckout=Boolean(selected?.available&&selected.deliveryType==='instant'&&!selected.buyerInfoRequired);
   const total=selected?selected.unitPriceNgn*quantity:0;
