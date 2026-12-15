@@ -1,15 +1,16 @@
-import { Smartphone, Wifi, Tv, Zap, GraduationCap, Ticket, Receipt, Gamepad2 } from 'lucide-react';
+import { Smartphone, Wifi, Tv, Zap, GraduationCap, Ticket, Receipt, Gamepad2, ShoppingBag } from 'lucide-react';
 import Link from 'next/link';
 
 const services = [
     { icon: Smartphone, label: 'Airtime', color: 'bg-orange-100 text-orange-600', href: '/dashboard/airtime' },
     { icon: Wifi, label: 'Data', color: 'bg-green-100 text-green-600', href: '/dashboard/data' },
     { icon: Tv, label: 'TV', color: 'bg-purple-100 text-purple-600', href: '/dashboard/cable' },
+    { icon: ShoppingBag, label: 'Pro Accounts', color: 'bg-indigo-100 text-indigo-600', href: '/dashboard/digital-products?search=Pro' },
     { icon: Zap, label: 'Electricity', color: 'bg-yellow-100 text-yellow-600', href: '/dashboard/electricity' },
     { icon: Gamepad2, label: 'Betting', color: 'bg-red-100 text-red-600', href: '/dashboard/coming-soon?feature=Betting+Topup' },
     { icon: GraduationCap, label: 'Education', color: 'bg-blue-100 text-blue-600', href: '/dashboard/education' },
     { icon: Ticket, label: 'Pins', color: 'bg-pink-100 text-pink-600', href: '/dashboard/coming-soon?feature=Recharge+Pins' },
-    { icon: Receipt, label: 'More', color: 'bg-gray-100 text-gray-600', href: '/dashboard' },
+    { icon: Receipt, label: 'More', color: 'bg-gray-100 text-gray-600', href: '/dashboard/digital-products' },
 ];
 
 export default function ServiceGrid() {
