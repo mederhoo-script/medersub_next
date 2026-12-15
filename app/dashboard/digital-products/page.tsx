@@ -1,0 +1,73 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import Image from 'next/image';
+import { Search, RefreshCw, ShoppingBag, Zap, Clock3, Star, Package } from 'lucide-react';
+
+type Product = {
+  id:string;name:string;description:string;category:string;imageUrl:string|null;inStock:boolean;stock:number|null;
+  unlimited:boolean;deliveryType:string;buyerInfoRequired:boolean;buyerInfoPrompt:string;instructions:string;
+  termsAndConditions:string;minQuantity:number;maxQuantity:number;soldCount:number;ratingAverage:number;
+  reviewCount:number;popularOnWeb:boolean;hasDiscount:boolean;unitPriceNgn:number;originalPriceNgn:number;available:boolean;
+};
+
+const money=(amount:number)=>new Intl.NumberFormat('en-NG',{style:'currency',currency:'NGN',maximumFractionDigits:0}).format(amount);
+
+export default function DigitalProductsPage(){
+  const [products,setProducts]=useState<Product[]>([]);
+  const [loading,setLoading]=useState(true);
+  const [error,setError]=useState('');
+  const [search,setSearch]=useState('');
+  const [category,setCategory]=useState('All');
+  const [selected,setSelected]=useState<Product|null>(null);
+
+  const load=useCallback(async()=>{
+    setLoading(true);setError('');
+    try{
+      const params=new URLSearchParams({page:'1'});
+      if(search.trim())params.set('search',search.trim());
+      if(category!=='All')params.set('category',category);
+      const response=await fetch(`/api/digital-products?${params}`,{cache:'no-store'});
+      const data=await response.json();
+      if(!response.ok||!data.ok)throw new Error(data.error||'Could not load products.');
+      setProducts(data.products||[]);
+    }catch(e){setError(e instanceof Error?e.message:'Could not load products.');}
+    finally{setLoading(false);}
+  },[search,category]);
+
+  useEffect(()=>{load();},[load]);
+  const categories=useMemo(()=>['All',...Array.from(new Set(products.map(p=>p.category).filter(Boolean))).sort()], [products]);
+
+  return <div className="space-y-5">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div><p className="text-sm font-medium text-blue-600">MEDERSUB STORE</p><h1 className="text-2xl font-bold text-gray-900">Digital Products</h1><p className="mt-1 text-sm text-gray-500">Premium digital products, delivered to your account.</p></div>
+      <button onClick={load} className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700"><RefreshCw className={`h-4 w-4 ${loading?'animate-spin':''}`}/> Refresh</button>
+    </div>
+    <div className="flex flex-col gap-3 sm:flex-row">
+      <div className="relative flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search digital products..." className="w-full rounded-xl border border-gray-200 bg-white py-3 pl-10 pr-3 text-sm outline-none focus:border-blue-500"/></div>
+      <select value={category} onChange={e=>setCategory(e.target.value)} className="rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm">{categories.map(c=><option key={c}>{c}</option>)}</select>
+    </div>
+    {error&&<div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
+    {loading?<div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{Array.from({length:6}).map((_,i)=><div key={i} className="h-64 animate-pulse rounded-xl bg-gray-100"/>)}</div>
+    :products.length===0?<div className="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center"><Package className="mx-auto h-9 w-9 text-gray-300"/><p className="mt-3 font-semibold text-gray-800">No products found</p><p className="mt-1 text-sm text-gray-500">Try another search or check back later.</p></div>
+    :<div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{products.map(p=><button key={p.id} onClick={()=>setSelected(p)} className="overflow-hidden rounded-xl border border-gray-200 bg-white text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+      <div className="relative aspect-square bg-gray-50">{p.imageUrl?<Image src={p.imageUrl} alt={p.name} fill unoptimized className="object-cover"/>:<div className="flex h-full items-center justify-center"><ShoppingBag className="h-10 w-10 text-gray-300"/></div>}
+        {p.popularOnWeb&&<span className="absolute left-2 top-2 rounded-md bg-amber-400 px-2 py-1 text-[10px] font-bold text-gray-900">POPULAR</span>}
+        <span className={`absolute bottom-2 left-2 rounded-md px-2 py-1 text-[10px] font-semibold ${p.available?'bg-emerald-100 text-emerald-700':'bg-red-100 text-red-700'}`}>{p.available?(p.unlimited?'In stock':`${p.stock} left`):'Out of stock'}</span>
+      </div>
+      <div className="space-y-2 p-3"><p className="text-[11px] font-medium uppercase tracking-wide text-gray-400">{p.category}</p><h2 className="line-clamp-2 min-h-10 text-sm font-semibold text-gray-900">{p.name}</h2>
+        <div className="flex items-center gap-1 text-[10px] text-gray-500">{p.deliveryType==='instant'?<Zap className="h-3 w-3 text-amber-500"/>:<Clock3 className="h-3 w-3 text-blue-500"/>}{p.deliveryType==='instant'?'Instant delivery':'Manual delivery'}{p.reviewCount>0&&<span className="ml-auto inline-flex items-center gap-1"><Star className="h-3 w-3 fill-amber-400 text-amber-400"/>{p.ratingAverage.toFixed(1)}</span>}</div>
+        <div className="flex flex-wrap items-baseline gap-1"><span className="text-sm font-bold text-blue-700">{money(p.unitPriceNgn)}</span>{p.hasDiscount&&p.originalPriceNgn>p.unitPriceNgn&&<span className="text-[10px] text-gray-400 line-through">{money(p.originalPriceNgn)}</span>}</div>
+      </div>
+    </button>)}</div>}
+    {selected&&<div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-3 sm:items-center" onClick={()=>setSelected(null)}><div role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()} className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-5">
+      <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase text-blue-600">{selected.category}</p><h2 className="mt-1 text-xl font-bold text-gray-900">{selected.name}</h2></div><button onClick={()=>setSelected(null)} className="rounded-full bg-gray-100 px-3 py-1 text-sm">Close</button></div>
+      <p className="mt-3 whitespace-pre-line text-sm leading-6 text-gray-600">{selected.description}</p>
+      <div className="mt-4 rounded-xl bg-gray-50 p-4"><div className="flex justify-between"><span className="text-sm text-gray-500">Price</span><strong className="text-lg text-blue-700">{money(selected.unitPriceNgn)}</strong></div><p className="mt-2 text-xs text-gray-500">{selected.deliveryType==='instant'?'Usually delivered instantly after successful supplier processing.':'This product requires manual supplier processing.'}</p></div>
+      {selected.buyerInfoRequired&&<div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{selected.buyerInfoPrompt||'Customer information will be required at checkout.'}</div>}
+      {selected.termsAndConditions&&<div className="mt-3"><h3 className="text-sm font-semibold">Terms and conditions</h3><p className="mt-1 whitespace-pre-line text-sm text-gray-600">{selected.termsAndConditions}</p></div>}
+      {selected.instructions&&<div className="mt-3"><h3 className="text-sm font-semibold">Product instructions</h3><p className="mt-1 whitespace-pre-line text-sm text-gray-600">{selected.instructions}</p></div>}
+      <button disabled={!selected.available} onClick={()=>alert('Checkout is being connected in the next integration step.')} className="mt-5 w-full rounded-xl bg-blue-600 px-4 py-3 font-semibold text-white disabled:bg-gray-300"> {selected.available?'Continue to purchase':'Currently unavailable'} </button>
+    </div></div>}
+  </div>;
+}
