@@ -187,8 +187,8 @@ export default function DashboardPage() {
                         { label: 'Canva Pro', term: 'Canva', icon: Palette, tone: 'bg-blue-50 text-blue-700' },
                         { label: 'Microsoft 365', term: 'Microsoft', icon: Laptop, tone: 'bg-indigo-50 text-indigo-700' },
                     ].map((item) => (
-                        <Link key={item.label} href={\`/dashboard/digital-products?search=\${encodeURIComponent(item.term)}\`} className="flex min-h-20 items-center gap-2 rounded-xl border border-gray-100 bg-white p-3 shadow-sm transition-colors hover:border-blue-200 hover:bg-blue-50/40">
-                            <span className={\`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg \${item.tone}\`}><item.icon className="h-4 w-4" /></span>
+                        <Link key={item.label} href={`/dashboard/digital-products?search=${encodeURIComponent(item.term)}`} className="flex min-h-20 items-center gap-2 rounded-xl border border-gray-100 bg-white p-3 shadow-sm transition-colors hover:border-blue-200 hover:bg-blue-50/40">
+                            <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${item.tone}`}><item.icon className="h-4 w-4" /></span>
                             <span className="text-xs font-semibold text-gray-800">{item.label}</span>
                         </Link>
                     ))}
