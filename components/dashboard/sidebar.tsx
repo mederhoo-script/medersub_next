@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react';
 const navItems = [
     { icon: Home, label: 'Dashboard', href: '/dashboard' },
     { icon: ShoppingBag, label: 'Digital Products', href: '/dashboard/digital-products' },
+    { icon: History, label: 'Digital Orders', href: '/dashboard/digital-products/orders' },
     { icon: History, label: 'Transactions', href: '/dashboard/history' },
     { icon: CreditCard, label: 'Finance', href: '/dashboard/finance' },
     { icon: User, label: 'Profile', href: '/dashboard/profile' },
