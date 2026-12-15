@@ -420,7 +420,7 @@ export async function POST(req: Request) {
                 } : {}),
                 payment_source: selectedPaymentSource,
                 balance_before: currentBalance,
-                balance_after: newBalance,
+                balance_after: balanceUpdateError ? currentBalance : newBalance,
                 balance_type: selectedPaymentSource,
                 inlomax_id: apiResponse.data?.id,
                 provider_ref: apiResponse.data?.reference,
