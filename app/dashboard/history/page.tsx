@@ -73,6 +73,10 @@ const receiptRows = (tx: TransactionReceipt): ReceiptRow[] => [
     ...(tx.meta?.payment_source ? ([['Payment Source', tx.meta.payment_source]] as ReceiptRow[]) : []),
     ...(tx.meta?.network ? ([['Network / Provider', tx.meta.network]] as ReceiptRow[]) : []),
     ...(tx.meta?.mobile ? ([['Customer / Meter / IUC', tx.meta.mobile]] as ReceiptRow[]) : []),
+    ...(tx.meta?.balance_before !== undefined && tx.meta?.balance_after !== undefined ? ([
+        ['Balance Before', formatCurrency(tx.meta.balance_before as number | string)],
+        ['Balance After', formatCurrency(tx.meta.balance_after as number | string)],
+    ] as ReceiptRow[]) : []),
     ['Date', new Date(tx.created_at).toLocaleString()],
 ];
 
@@ -172,25 +176,44 @@ function HistoryPageContent() {
 
             {selectedReceipt && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4" role="dialog" aria-modal="true">
-                    <div className="max-h-[85vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
-                        <div className="mb-5 flex items-start justify-between border-b border-gray-100 pb-4">
-                            <div>
-                                <p className="text-sm font-semibold uppercase tracking-wider text-blue-600">MEDERSUB Receipt</p>
-                                <h2 className="text-xl font-bold text-gray-900">Transaction Details</h2>
-                            </div>
-                            <button onClick={() => setSelectedReceipt(null)} className="rounded-full p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700" aria-label="Close receipt">
-                                <X className="h-5 w-5" />
-                            </button>
-                        </div>
-                        <div className="space-y-3">
-                            {receiptRows(selectedReceipt).map(([label, value]) => (
-                                <div key={label} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-4 border-b border-dashed border-gray-100 pb-2 text-sm">
-                                    <span className="text-gray-500">{label}</span>
-                                    <span className="min-w-0 wrap-break-word text-right font-semibold text-gray-900 capitalize">{value}</span>
+                    <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white shadow-2xl">
+                        <div className="bg-gradient-to-br from-slate-950 via-blue-950 to-blue-800 px-6 py-6 text-white">
+                            <div className="flex items-start justify-between">
+                                <div>
+                                    <p className="text-xs font-bold uppercase tracking-[0.2em] text-blue-200">MEDERSUB</p>
+                                    <h2 className="mt-2 text-xl font-bold">Payment receipt</h2>
+                                    <p className="mt-1 text-xs text-blue-100">Official transaction record</p>
                                 </div>
-                            ))}
+                                <button onClick={() => setSelectedReceipt(null)} className="rounded-full bg-white/10 p-2 text-white hover:bg-white/20" aria-label="Close receipt">
+                                    <X className="h-5 w-5" />
+                                </button>
+                            </div>
+                            <div className="mt-6">
+                                <p className="text-xs font-medium text-blue-100">{getReceiptAmountLabel(selectedReceipt)}</p>
+                                <p className="mt-1 text-3xl font-extrabold tracking-tight">{getAmountSign(selectedReceipt)}{formatCurrency(getTransactionAmount(selectedReceipt))}</p>
+                                <span className={clsx("mt-3 inline-flex rounded-full px-3 py-1 text-xs font-bold capitalize",
+                                    selectedReceipt.status === 'success' ? 'bg-emerald-400/20 text-emerald-100' : selectedReceipt.status === 'failed' ? 'bg-rose-400/20 text-rose-100' : 'bg-amber-300/20 text-amber-100'
+                                )}>{selectedReceipt.status || 'pending'}</span>
+                            </div>
                         </div>
-                        <p className="mt-5 rounded-lg bg-gray-50 p-3 text-center text-xs text-gray-500">Keep this receipt for your records. Contact support with the receipt reference if you need help.</p>
+                        <div className="px-6 py-5">
+                            <div className="mb-4 flex items-center justify-between gap-3">
+                                <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Transaction details</span>
+                                <span className="text-xs text-slate-400">{new Date(selectedReceipt.created_at).toLocaleDateString()}</span>
+                            </div>
+                            <div className="space-y-0">
+                                {receiptRows(selectedReceipt).map(([label, value]) => (
+                                    <div key={label} className="grid grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] gap-4 border-b border-slate-100 py-3 text-sm last:border-0">
+                                        <span className="text-slate-500">{label}</span>
+                                        <span className="min-w-0 break-words text-right font-semibold text-slate-900">{value}</span>
+                                    </div>
+                                ))}
+                            </div>
+                            <div className="mt-5 rounded-xl bg-slate-50 px-4 py-3 text-center">
+                                <p className="text-xs text-slate-500">Keep this receipt for your records.</p>
+                                <p className="mt-1 text-[10px] font-semibold tracking-wide text-slate-400">MEDERSUB · SECURE INSTANT TOP-UP PLATFORM</p>
+                            </div>
+                        </div>
                     </div>
                 </div>
             )}
