@@ -25,6 +25,7 @@ export default function DigitalProductsPage(){
   const [buying,setBuying]=useState(false);
   const [purchaseError,setPurchaseError]=useState('');
   const [purchaseResult,setPurchaseResult]=useState<PurchaseResult|null>(null);
+  const [purchaseKey,setPurchaseKey]=useState('');
 
   const load=useCallback(async()=>{
     setLoading(true);setError('');
@@ -50,7 +51,7 @@ export default function DigitalProductsPage(){
     setBuying(true);setPurchaseError('');setPurchaseResult(null);
     try{
       const response=await fetch('/api/digital-products/purchase',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-        productId:selected.id,quantity,transactionPin:pin,idempotencyKey:crypto.randomUUID(),
+        productId:selected.id,quantity,transactionPin:pin,idempotencyKey:purchaseKey,
       })});
       const data=await response.json();
       if(!response.ok||!data.ok)throw new Error(data.error||'Purchase could not be completed.');
@@ -73,7 +74,7 @@ export default function DigitalProductsPage(){
     {error&&<div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
     {loading?<div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{Array.from({length:6}).map((_,i)=><div key={i} className="h-64 animate-pulse rounded-xl bg-gray-100"/>)}</div>
     :products.length===0?<div className="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center"><Package className="mx-auto h-9 w-9 text-gray-300"/><p className="mt-3 font-semibold text-gray-800">No products found</p><p className="mt-1 text-sm text-gray-500">Try another search or check back later.</p></div>
-    :<div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{products.map(p=><button key={p.id} onClick={()=>{setSelected(p);setQuantity(1);setPurchaseResult(null);setPurchaseError('');setPin('');}} className="overflow-hidden rounded-xl border border-gray-200 bg-white text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+    :<div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{products.map(p=><button key={p.id} onClick={()=>{setSelected(p);setQuantity(1);setPurchaseResult(null);setPurchaseError('');setPin('');setPurchaseKey(crypto.randomUUID());}} className="overflow-hidden rounded-xl border border-gray-200 bg-white text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
       <div className="relative aspect-square bg-gray-50">{p.imageUrl?<Image src={p.imageUrl} alt={p.name} fill unoptimized className="object-cover"/>:<div className="flex h-full items-center justify-center"><ShoppingBag className="h-10 w-10 text-gray-300"/></div>}
         {p.popularOnWeb&&<span className="absolute left-2 top-2 rounded-md bg-amber-400 px-2 py-1 text-[10px] font-bold text-gray-900">POPULAR</span>}
         <span className={`absolute bottom-2 left-2 rounded-md px-2 py-1 text-[10px] font-semibold ${p.available?'bg-emerald-100 text-emerald-700':'bg-red-100 text-red-700'}`}>{p.available?(p.unlimited?'In stock':`${p.stock} left`):'Out of stock'}</span>
