@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/admin-auth';
 import { supabaseAdmin } from '@/lib/supabase-admin';
-import { ahm7Request } from '@/lib/ahm7';
+import { ahm7Request, ahm7OrderStatus, unwrapAhm7Order } from '@/lib/ahm7';
 
 export const dynamic='force-dynamic';
 
@@ -22,14 +22,13 @@ export async function POST(_req:Request,{params}:{params:Promise<{reference:stri
   if(order.status!=='pending')return NextResponse.json({ok:true,status:order.status,order});
   if(!order.supplier_order_id)return NextResponse.json({ok:false,error:'Supplier has not returned an order ID. This order must be checked using its customer reference with AHM7 support; it will not be resubmitted automatically.'},{status:409});
   try{
-    const supplier=await ahm7Request<Record<string,unknown>>(`/orders/${encodeURIComponent(order.supplier_order_id)}`,{},true);
+    const supplierPayload=await ahm7Request<Record<string,unknown>>(`/orders/${encodeURIComponent(order.supplier_order_id)}`,{},true);
+    const supplier=unwrapAhm7Order(supplierPayload);
     const rawStatus=String(supplier.status||supplier.orderStatus||'pending').toLowerCase();
-    const successful=['success','completed','delivered'].includes(rawStatus);
-    const failed=['failed','failure','error','rejected','cancelled','canceled'].includes(rawStatus);
-    const status=successful?'success':failed?'failed':'pending';
-    const delivery=(supplier.credentials||supplier.delivery||supplier.data||null) as Record<string,unknown>|null;
+    const status=ahm7OrderStatus(rawStatus);
+    const delivery=(supplier.credentials??supplier.delivery??supplier.data??null) as unknown;
     const {data:updated,error:updateError}=await supabaseAdmin.from('ahm7_orders').update({
-      status,supplier_status:rawStatus,supplier_response:supplier,delivery_data:successful?delivery:order.delivery_data,updated_at:new Date().toISOString(),
+      status,supplier_status:rawStatus,supplier_response:supplierPayload,delivery_data:status==='success'?delivery:order.delivery_data,updated_at:new Date().toISOString(),
     }).eq('reference',order.reference).select('*').single();
     if(updateError)throw updateError;
     if(failed){
