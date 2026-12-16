@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import WalletCard from '@/components/dashboard/wallet-card';
 import ServiceGrid from '@/components/dashboard/service-grid';
 import { supabase } from '@/lib/supabase';
-import { Bell, Smartphone, Wifi, Tv, Zap, GraduationCap, ArrowDownRight, AlertTriangle, Sparkles, BrainCircuit, Palette, Laptop } from 'lucide-react';
+import { Bell, Smartphone, Wifi, Tv, Zap, GraduationCap, ArrowDownRight, AlertTriangle } from 'lucide-react';
 import Link from 'next/link';
 import BillStackAccountCard from '@/components/dashboard/billstack-account-card';
 
@@ -170,30 +170,6 @@ export default function DashboardPage() {
 
             {/* Services */}
             <ServiceGrid />
-
-            {/* Popular digital subscriptions */}
-            <section className="mt-8 space-y-3">
-                <div className="flex items-center justify-between gap-3">
-                    <div>
-                        <h2 className="font-semibold text-gray-900">Pro accounts & subscriptions</h2>
-                        <p className="text-xs text-gray-500">Find premium digital services in the store.</p>
-                    </div>
-                    <Link href="/dashboard/digital-products" className="shrink-0 text-sm font-medium text-blue-600">See all</Link>
-                </div>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                    {[
-                        { label: 'GPT Pro', term: 'GPT', icon: Sparkles, tone: 'bg-emerald-50 text-emerald-700' },
-                        { label: 'Claude Pro', term: 'Claude', icon: BrainCircuit, tone: 'bg-orange-50 text-orange-700' },
-                        { label: 'Canva Pro', term: 'Canva', icon: Palette, tone: 'bg-blue-50 text-blue-700' },
-                        { label: 'Microsoft 365', term: 'Microsoft', icon: Laptop, tone: 'bg-indigo-50 text-indigo-700' },
-                    ].map((item) => (
-                        <Link key={item.label} href={`/dashboard/digital-products?search=${encodeURIComponent(item.term)}`} className="flex min-h-20 items-center gap-2 rounded-xl border border-gray-100 bg-white p-3 shadow-sm transition-colors hover:border-blue-200 hover:bg-blue-50/40">
-                            <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${item.tone}`}><item.icon className="h-4 w-4" /></span>
-                            <span className="text-xs font-semibold text-gray-800">{item.label}</span>
-                        </Link>
-                    ))}
-                </div>
-            </section>
 
              <div className="mb-4 flex gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
                 <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
