@@ -722,58 +722,77 @@ export default function FundWalletPage() {
                         </p>
                     </div>
                 </div>
-            ) : (
-                <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-amber-950 shadow-sm">
-                    <h2 className="text-lg font-bold">Manual funding only</h2>
-                    <p className="mt-2 text-sm">Online payment is currently unavailable. Make a transfer to the manual account below and notify the admin with your payment proof.</p>
-                </div>
-            )}
+            ) : null}
 
             
 
-             {/* Manual Transfer Card */}
-            <div className="bg-green-700 rounded-4xl p-2 text-white shadow-xl relative overflow-hidden">
-                <div className="absolute top-0 right-0 -mt-4 -mr-4 w-32 h-32 bg-blue-500 rounded-full opacity-50 blur-2xl"></div>
-                <div className="relative z-10 text-center">
-                    <p className="text-blue-100 mb-2 font-medium">Manual Transfer Details</p>
-                    <p className="mx-auto mb-4 inline-flex rounded-full bg-white/20 px-4 py-1.5 text-sm font-bold text-white">0 fees on manual transfer</p>
-                    <h2 className="text-3xl font-bold mb-1">{BANK_DETAILS.accountNumber}</h2>
-                    <p className="text-blue-200 text-sm"> {BANK_DETAILS.bankName}</p>
-                    <p className="text-blue-200 text-sm mb-6"> {BANK_DETAILS.accountName}</p>
+            {/* Manual Transfer Card */}
+            <section className="relative isolate overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <div className="relative overflow-hidden bg-gradient-to-br from-slate-950 via-blue-950 to-blue-800 px-5 py-5 text-white sm:px-6">
+                    <div className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full bg-sky-400/20 blur-3xl" />
+                    <div className="pointer-events-none absolute -bottom-20 left-8 h-40 w-40 rounded-full bg-blue-400/20 blur-3xl" />
+                    <div className="relative">
+                        <div className="flex items-center justify-between gap-3">
+                            <div>
+                                <p className="text-sm font-semibold text-blue-100">Manual bank transfer</p>
+                                <p className="mt-1 text-xs text-blue-200">Fund your Medersub wallet</p>
+                            </div>
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300/30 bg-emerald-400/15 px-3 py-1.5 text-xs font-semibold text-emerald-100">
+                                <ShieldCheck className="h-3.5 w-3.5" /> Zero fees
+                            </span>
+                        </div>
 
-                    {((BANK_DETAILS.accountNumber)) && (
-                        <button
-                            onClick={() => copyToClipboard(BANK_DETAILS.accountNumber)}
-                            className="bg-white/20 hover:bg-white/30 backdrop-blur-sm border border-white/30 text-white px-6 py-2 rounded-full text-sm font-semibold flex items-center gap-2 mx-auto transition-all"
-                        >
-                            <Copy className="h-4 w-4" /> Copy Number
-                        </button>
-                    )}
+                        <div className="mt-6 rounded-xl border border-white/15 bg-white/10 p-4 backdrop-blur-sm">
+                            <p className="text-[11px] font-medium uppercase tracking-wider text-blue-200">Account number</p>
+                            <div className="mt-1 flex items-center justify-between gap-3">
+                                <p className="text-3xl font-bold tracking-[0.08em] tabular-nums sm:text-4xl">{BANK_DETAILS.accountNumber}</p>
+                                <button
+                                    type="button"
+                                    onClick={() => void copyToClipboard(BANK_DETAILS.accountNumber)}
+                                    className="inline-flex shrink-0 items-center gap-2 rounded-lg bg-white px-3 py-2.5 text-sm font-semibold text-slate-900 transition hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-white/70"
+                                    aria-label="Copy manual account number"
+                                >
+                                    {accountCopyStatus === 'copied' ? <CheckCircle2 className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
+                                    {accountCopyStatus === 'copied' ? 'Copied' : 'Copy'}
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className="mt-4 grid grid-cols-2 gap-3">
+                            <div>
+                                <p className="text-[11px] text-blue-200">Bank</p>
+                                <p className="mt-0.5 text-sm font-semibold">{BANK_DETAILS.bankName}</p>
+                            </div>
+                            <div className="min-w-0">
+                                <p className="text-[11px] text-blue-200">Account name</p>
+                                <p className="mt-0.5 break-words text-sm font-semibold">{BANK_DETAILS.accountName}</p>
+                            </div>
+                        </div>
+                    </div>
                 </div>
-                <div className="p-4 text-xs ">
-                    <p className='text-red-400 text-sm font-bold'>Tip: Bank transfers to the this account are manual and may take time. Please click the below button to notify the Admin.</p>
 
-<a
-                        href={`https://wa.me/${MANUAL_PAYMENT_WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hi, I have made a manual transfer to ${BANK_DETAILS.accountNumber}. I am sending my payment screenshot for confirmation.`)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="mt-3 inline-flex items-center gap-2 rounded-full bg-white/20 px-4 py-2 text-xs font-semibold text-red-300 hover:bg-white/30"
-                    >
-                        <MessageCircle className="h-4 w-4" />
-                        Click Here to Notify the Admin on WhatsApp
-                    </a>
-                    <p className="mt-2 text-green-100">After payment, send a screenshot of your transfer to WhatsApp for confirmation.</p>
+                <div className="p-4 sm:p-5">
+                    <div className="flex items-start gap-3">
+                        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-700">
+                            <MessageCircle className="h-4 w-4" />
+                        </div>
+                        <div className="min-w-0">
+                            <p className="text-sm font-semibold text-slate-900">How to fund your wallet</p>
+                            <p className="mt-1 text-xs leading-relaxed text-slate-600">Transfer to the account above, then send your payment receipt on WhatsApp. Your wallet will be credited after the transfer is confirmed.</p>
+                        </div>
+                    </div>
                     <a
                         href={`https://wa.me/${MANUAL_PAYMENT_WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hi, I have made a manual transfer to ${BANK_DETAILS.accountNumber}. I am sending my payment screenshot for confirmation.`)}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="mt-3 inline-flex items-center gap-2 rounded-full bg-white/20 px-4 py-2 text-xs font-semibold text-white hover:bg-white/30"
+                        className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2"
                     >
                         <MessageCircle className="h-4 w-4" />
-                        Send Screenshot on WhatsApp
+                        Send payment receipt on WhatsApp
                     </a>
+                    {accountCopyStatus === 'error' && <p role="status" className="mt-2 text-center text-xs text-rose-600">Could not copy automatically. Please select and copy the account number.</p>}
                 </div>
-            </div>
+            </section>
 
             
 
