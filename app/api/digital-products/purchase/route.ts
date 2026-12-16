@@ -59,6 +59,22 @@ export async function POST(req:Request) {
     const charge=pricing.sellingNgn*quantity;
     const profit=charge-supplierCost;
     const reference=`AHM7-${idempotencyKey}`;
+    if(manual) {
+      const {data:manualOrder,error:manualReserveError}=await supabaseAdmin.rpc('reserve_ahm7_manual_order',{
+        p_reference:reference,p_user_id:userId,p_product_id:product.id,p_product_name:product.name,
+        p_product_snapshot:product,p_quantity:quantity,p_supplier_unit_usdt:pricing.unitUsdt,
+        p_supplier_cost_ngn:supplierCost,p_exchange_rate:config.exchange_rate,
+        p_markup_percent:config.markup_percent,p_charged_amount_ngn:charge,p_profit_ngn:profit,
+        p_buyer_info:buyerInfo,
+      });
+      if(manualReserveError) {
+        if(manualReserveError.message.toLowerCase().includes('insufficient')) return jsonError('Insufficient wallet balance.',400);
+        throw manualReserveError;
+      }
+      if(manualOrder.status==='failed') return NextResponse.json({ok:true,order:{reference,status:'failed',amountNgn:manualOrder.charged_amount_ngn}});
+      if(manualOrder.status==='success') return NextResponse.json({ok:true,order:{reference,status:'success',amountNgn:manualOrder.charged_amount_ngn,delivery:manualOrder.delivery_data}});
+      return NextResponse.json({ok:true,order:{reference,status:'pending',amountNgn:manualOrder.charged_amount_ngn,message:'Payment successful. Your order is now awaiting manual fulfilment.'}});
+    }
     const {data:order,error:reserveError}=await supabaseAdmin.rpc('reserve_ahm7_order',{
       p_reference:reference,p_user_id:userId,p_product_id:product.id,p_product_name:product.name,
       p_product_snapshot:product,p_quantity:quantity,p_supplier_unit_usdt:pricing.unitUsdt,
@@ -70,15 +86,6 @@ export async function POST(req:Request) {
       throw reserveError;
     }
     if(order.status==='success'||order.status==='failed') return NextResponse.json({ok:true,order:{reference,status:order.status,amountNgn:order.charged_amount_ngn}});
-    if(order.order_type==='manual') return NextResponse.json({ok:true,order:{reference,status:'pending',amountNgn:order.charged_amount_ngn,message:'Your order is awaiting manual fulfilment.'}});
-    if(manual) {
-      const {error:updateError}=await supabaseAdmin.from('ahm7_orders').update({
-        order_type:'manual',buyer_info:buyerInfo||null,fulfillment_status:'awaiting_fulfillment',
-        supplier_status:'awaiting_admin',updated_at:new Date().toISOString(),
-      }).eq('reference',reference).eq('user_id',userId);
-      if(updateError) throw updateError;
-      return NextResponse.json({ok:true,order:{reference,status:'pending',amountNgn:charge,message:'Payment successful. Your order is now awaiting manual fulfilment.'}});
-    }
     if(order.supplier_order_id||order.supplier_response) return NextResponse.json({ok:true,order:{reference,status:'pending',amountNgn:charge,message:'Your order is being reconciled. Do not submit another purchase.'}});
 
     try {
