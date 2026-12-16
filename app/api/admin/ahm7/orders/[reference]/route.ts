@@ -31,7 +31,7 @@ export async function POST(_req:Request,{params}:{params:Promise<{reference:stri
       status,supplier_status:rawStatus,supplier_response:supplierPayload,delivery_data:status==='success'?delivery:order.delivery_data,updated_at:new Date().toISOString(),
     }).eq('reference',order.reference).select('*').single();
     if(updateError)throw updateError;
-    if(failed){
+    if(status==='failed'){
       const {error:refundError}=await supabaseAdmin.rpc('refund_ahm7_order',{p_reference:order.reference});
       if(refundError)throw refundError;
     }
