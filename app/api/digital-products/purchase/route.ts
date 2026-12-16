@@ -3,7 +3,7 @@ import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 import { supabaseAdmin } from '@/lib/supabase-admin';
 import { TRANSACTION_PIN_PATTERN, verifyTransactionPin } from '@/lib/transaction-pin';
-import { ahm7Request, getAhm7Config, priceProduct, productAvailable, type Ahm7Product } from '@/lib/ahm7';
+import { ahm7Request, ahm7OrderStatus, Ahm7ApiError, getAhm7Config, priceProduct, productAvailable, unwrapAhm7Order, type Ahm7Product } from '@/lib/ahm7';
 
 export const dynamic = 'force-dynamic';
 
@@ -68,29 +68,40 @@ export async function POST(req:Request) {
     if(order.supplier_order_id||order.supplier_response) return NextResponse.json({ok:true,order:{reference,status:'pending',amountNgn:charge,message:'Your order is being reconciled. Do not submit another purchase.'}});
 
     try {
-      const supplier=await ahm7Request<Record<string,unknown>>('/orders',{
+      const supplierPayload=await ahm7Request<Record<string,unknown>>('/orders',{
         method:'POST',
         headers:{'Idempotency-Key':reference},
         body:JSON.stringify({productId:product.id,quantity,currency:'usdt',customerRef:reference}),
       },true);
+      // AHM7 wraps the actual order in { ok: true, order: {...} }.
+      const supplier=unwrapAhm7Order(supplierPayload);
       const rawStatus=String(supplier.status||supplier.orderStatus||'pending').toLowerCase();
-      const supplierOrderId=String(supplier.orderId||supplier.id||'')||null;
-      const successful=['success','completed','delivered'].includes(rawStatus);
-      const failed=['failed','failure','error','rejected','cancelled','canceled'].includes(rawStatus);
-      const nextStatus=successful?'success':failed?'failed':'pending';
-      const delivery=(supplier.credentials||supplier.delivery||supplier.data||null) as Record<string,unknown>|null;
+      const nextStatus=ahm7OrderStatus(rawStatus);
+      const supplierOrderId=String(supplier.orderId||'')||null;
+      const delivery=(supplier.credentials??supplier.delivery??supplier.data??null) as unknown;
       const {error:updateError}=await supabaseAdmin.from('ahm7_orders').update({
         status:nextStatus,supplier_status:rawStatus,supplier_order_id:supplierOrderId,
-        supplier_response:supplier,delivery_data:successful?delivery:null,updated_at:new Date().toISOString(),
+        supplier_response:supplierPayload,delivery_data:nextStatus==='success'?delivery:null,updated_at:new Date().toISOString(),
       }).eq('reference',reference).eq('user_id',userId);
       if(updateError) throw updateError;
-      if(failed) {
+      if(nextStatus==='failed') {
         const {error:refundError}=await supabaseAdmin.rpc('refund_ahm7_order',{p_reference:reference});
         if(refundError) throw refundError;
       }
-      return NextResponse.json({ok:true,order:{reference,status:nextStatus,amountNgn:charge,delivery:successful?delivery:null,message:nextStatus==='pending'?'Supplier is processing your order.':undefined}});
+      return NextResponse.json({ok:true,order:{reference,status:nextStatus,amountNgn:charge,delivery:nextStatus==='success'?delivery:null,message:nextStatus==='pending'?'Supplier is processing your order.':undefined}});
     } catch(supplierError) {
-      // A timeout is ambiguous: keep the debit and reconcile by supplier reference instead of risking a duplicate order/refund.
+      // AHM7 explicitly confirms these failures have already been refunded to the reseller wallet.
+      if(supplierError instanceof Ahm7ApiError && supplierError.payload?.refunded === true) {
+        const {error:saveError}=await supabaseAdmin.from('ahm7_orders').update({
+          status:'pending',supplier_status:'refunded_failure',supplier_response:supplierError.payload,
+          updated_at:new Date().toISOString(),
+        }).eq('reference',reference).eq('user_id',userId);
+        if(saveError) throw saveError;
+        const {error:refundError}=await supabaseAdmin.rpc('refund_ahm7_order',{p_reference:reference});
+        if(refundError) throw refundError;
+        return NextResponse.json({ok:true,order:{reference,status:'failed',amountNgn:charge,message:'Supplier delivery failed. Your Medersub wallet has been refunded.'}});
+      }
+      // A timeout or unconfirmed supplier response is ambiguous: retain the reservation and reconcile; never create a second order.
       const message=supplierError instanceof Error?supplierError.message:'Supplier request outcome is unknown.';
       await supabaseAdmin.from('ahm7_orders').update({status:'pending',supplier_status:'unknown',supplier_response:{error:message,requires_reconciliation:true},updated_at:new Date().toISOString()}).eq('reference',reference).eq('user_id',userId);
       return NextResponse.json({ok:true,order:{reference,status:'pending',amountNgn:charge,message:'Payment reserved. Supplier confirmation is pending; please do not purchase again.'}});
