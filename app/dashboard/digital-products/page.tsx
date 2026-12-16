@@ -67,7 +67,7 @@ export default function DigitalProductsPage(){
     finally{setBuying(false);}
   };
 
-  return <div className="space-y-5">
+  return <div className="-mt-3 space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><p className="text-sm font-medium text-blue-600">MEDERSUB STORE</p><h1 className="text-2xl font-bold text-gray-900">Digital Products</h1><p className="mt-1 text-sm text-gray-500">Premium digital products, delivered to your account.</p></div>
       <button onClick={load} className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700"><RefreshCw className={`h-4 w-4 ${loading?'animate-spin':''}`}/> Refresh</button>
@@ -77,16 +77,16 @@ export default function DigitalProductsPage(){
       <select value={category} onChange={e=>setCategory(e.target.value)} className="rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm">{categories.map(c=><option key={c}>{c}</option>)}</select>
     </div>
     {error&&<div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
-    {loading?<div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{Array.from({length:6}).map((_,i)=><div key={i} className="h-64 animate-pulse rounded-xl bg-gray-100"/>)}</div>
+    {loading?<div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{Array.from({length:6}).map((_,i)=><div key={i} className="h-48 animate-pulse rounded-xl bg-gray-100"/>)}</div>
     :products.length===0?<div className="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center"><Package className="mx-auto h-9 w-9 text-gray-300"/><p className="mt-3 font-semibold text-gray-800">No products found</p><p className="mt-1 text-sm text-gray-500">Try another search or check back later.</p></div>
-    :<div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{products.map(p=><button key={p.id} onClick={()=>{setSelected(p);setQuantity(1);setPurchaseResult(null);setPurchaseError('');setPin('');setPurchaseKey(crypto.randomUUID());}} className="overflow-hidden rounded-xl border border-gray-200 bg-white text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-      <div className="relative aspect-square bg-gray-50">{p.imageUrl?<Image src={p.imageUrl} alt={p.name} fill unoptimized className="object-cover"/>:<div className="flex h-full items-center justify-center"><ShoppingBag className="h-10 w-10 text-gray-300"/></div>}
+    :<div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{products.map(p=><button key={p.id} onClick={()=>{setSelected(p);setQuantity(1);setPurchaseResult(null);setPurchaseError('');setPin('');setPurchaseKey(crypto.randomUUID());}} className="overflow-hidden rounded-xl border border-gray-200 bg-white text-left shadow-sm transition-all duration-150 active:scale-[0.97] active:bg-blue-50 hover:-translate-y-0.5 hover:shadow-md">
+      <div className="relative aspect-[5/4] bg-gray-50"><div className="absolute inset-0 flex items-center justify-center"><ShoppingBag className="h-9 w-9 text-gray-300"/></div>{p.imageUrl&&<img src={p.imageUrl} alt={p.name} loading="lazy" onError={e=>{e.currentTarget.style.display="none";}} className="absolute inset-0 h-full w-full object-contain"/>}
         {p.popularOnWeb&&<span className="absolute left-2 top-2 rounded-md bg-amber-400 px-2 py-1 text-[10px] font-bold text-gray-900">POPULAR</span>}
         <span className={`absolute bottom-2 left-2 rounded-md px-2 py-1 text-[10px] font-semibold ${p.available?'bg-emerald-100 text-emerald-700':'bg-red-100 text-red-700'}`}>{p.available?(p.unlimited?'In stock':`${p.stock} left`):'Out of stock'}</span>
       </div>
-      <div className="space-y-2 p-3"><p className="text-[11px] font-medium uppercase tracking-wide text-gray-400">{p.category}</p><h2 className="line-clamp-2 min-h-10 text-sm font-semibold text-gray-900">{p.name}</h2>
+      <div className="space-y-1.5 p-2.5"><p className="text-[11px] font-medium uppercase tracking-wide text-gray-400">{p.category}</p><h2 className="line-clamp-2 min-h-8 text-xs sm:text-sm font-semibold text-gray-900">{p.name}</h2>
         <div className="flex items-center gap-1 text-[10px] text-gray-500">{p.deliveryType==='instant'?<Zap className="h-3 w-3 text-amber-500"/>:<Clock3 className="h-3 w-3 text-blue-500"/>}{p.deliveryType==='instant'?'Instant delivery':'Manual delivery'}{p.reviewCount>0&&<span className="ml-auto inline-flex items-center gap-1"><Star className="h-3 w-3 fill-amber-400 text-amber-400"/>{p.ratingAverage.toFixed(1)}</span>}</div>
-        <div className="flex flex-wrap items-baseline gap-1"><span className="text-sm font-bold text-blue-700">{money(p.unitPriceNgn)}</span>{p.hasDiscount&&p.originalPriceNgn>p.unitPriceNgn&&<span className="text-[10px] text-gray-400 line-through">{money(p.originalPriceNgn)}</span>}</div>
+        <div className="flex flex-wrap items-baseline gap-1"><span className="text-xs sm:text-sm font-bold text-blue-700">{money(p.unitPriceNgn)}</span>{p.hasDiscount&&p.originalPriceNgn>p.unitPriceNgn&&<span className="text-[10px] text-gray-400 line-through">{money(p.originalPriceNgn)}</span>}</div>
       </div>
     </button>)}</div>}
     {selected&&<div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-3 sm:items-center" onClick={()=>!buying&&setSelected(null)}><div role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()} className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-5">
