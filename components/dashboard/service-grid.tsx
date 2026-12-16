@@ -1,4 +1,4 @@
-import { Smartphone, Wifi, Tv, Zap, GraduationCap, Ticket, ShoppingBag, Sparkles, BrainCircuit, Palette, Laptop } from 'lucide-react';
+import { Smartphone, Wifi, Tv, Zap, GraduationCap, Ticket, ShoppingBag } from 'lucide-react';
 import Link from 'next/link';
 
 const services = [
@@ -9,10 +9,11 @@ const services = [
     { icon: Zap, label: 'Electricity', color: 'bg-yellow-100 text-yellow-600', href: '/dashboard/electricity' },
     { icon: GraduationCap, label: 'Education', color: 'bg-blue-100 text-blue-600', href: '/dashboard/education' },
     { icon: Ticket, label: 'Pins', color: 'bg-pink-100 text-pink-600', href: '/dashboard/coming-soon?feature=Recharge+Pins' },
-    { icon: Sparkles, label: 'GPT Pro', color: 'bg-emerald-100 text-emerald-700', href: '/dashboard/digital-products?search=GPT' },
-    { icon: BrainCircuit, label: 'Claude Pro', color: 'bg-orange-100 text-orange-700', href: '/dashboard/digital-products?search=Claude' },
-    { icon: Palette, label: 'Canva Pro', color: 'bg-blue-100 text-blue-700', href: '/dashboard/digital-products?search=Canva' },
-    { icon: Laptop, label: 'Microsoft 365', color: 'bg-indigo-100 text-indigo-700', href: '/dashboard/digital-products?search=Microsoft' },
+    { label: 'GPT Pro', logo: 'openai', color: 'bg-emerald-50', href: '/dashboard/digital-products?search=GPT' },
+    { label: 'Claude Pro', logo: 'anthropic', color: 'bg-orange-50', href: '/dashboard/digital-products?search=Claude' },
+    { label: 'Canva Pro', logo: 'canva', color: 'bg-blue-50', href: '/dashboard/digital-products?search=Canva' },
+    { label: 'CapCut Pro', logo: 'capcut', color: 'bg-gray-100', href: '/dashboard/digital-products?search=CapCut' },
+    { label: 'Microsoft 365', logo: 'microsoft365', color: 'bg-indigo-50', href: '/dashboard/digital-products?search=Microsoft' },
 ];
 
 export default function ServiceGrid() {
@@ -21,7 +22,17 @@ export default function ServiceGrid() {
             {services.map((service) => (
                 <Link key={service.label} href={service.href} className="flex flex-col items-center gap-2 group cursor-pointer">
                     <div className={`h-12 w-12 sm:h-14 sm:w-14 rounded-full flex items-center justify-center transition-transform transform group-hover:scale-110 ${service.color}`}>
-                        <service.icon className="h-6 w-6 sm:h-7 sm:w-7" />
+                        {service.logo ? (
+                            <img
+                                src={`https://cdn.simpleicons.org/${service.logo}`}
+                                alt=""
+                                aria-hidden="true"
+                                loading="lazy"
+                                className="h-6 w-6 sm:h-7 sm:w-7 object-contain"
+                            />
+                        ) : service.icon ? (
+                            <service.icon className="h-6 w-6 sm:h-7 sm:w-7" />
+                        ) : null}
                     </div>
                     <span className="text-xs sm:text-sm font-medium text-gray-700 text-center">{service.label}</span>
                 </Link>
