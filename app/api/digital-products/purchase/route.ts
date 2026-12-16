@@ -15,7 +15,6 @@ async function authenticatedUserId() {
   const {data:{user},error}=await client.auth.getUser();
   return error || !user ? null : user.id;
 }
-
 const jsonError=(error:string,status:number)=>NextResponse.json({ok:false,error},{status});
 
 export async function POST(req:Request) {
@@ -27,10 +26,12 @@ export async function POST(req:Request) {
     const quantity=Number(body.quantity||1);
     const pin=String(body.transactionPin||'');
     const idempotencyKey=String(body.idempotencyKey||'');
+    const buyerInfo=String(body.buyerInfo||'').trim();
     if(!productId) return jsonError('Choose a product.',400);
     if(!Number.isSafeInteger(quantity)||quantity<1||quantity>100) return jsonError('Invalid quantity.',400);
     if(!TRANSACTION_PIN_PATTERN.test(pin)) return jsonError('Enter your 4-digit transaction PIN.',400);
     if(!/^[a-zA-Z0-9-]{16,80}$/.test(idempotencyKey)) return jsonError('A valid purchase reference is required. Please try again.',400);
+    if(buyerInfo.length>2000) return jsonError('Customer information is too long.',400);
 
     const {data:profile,error:profileError}=await supabaseAdmin.from('profiles').select('transaction_pin_hash,transaction_pin_changed').eq('id',userId).single();
     if(profileError||!profile) return jsonError('User profile not found.',404);
@@ -43,13 +44,17 @@ export async function POST(req:Request) {
     const product=(result.products||[]).find(item=>item.id===productId);
     if(!product) return jsonError('This product is no longer available. Refresh the catalogue.',404);
     if(!productAvailable(product)) return jsonError('This product is out of stock.',409);
-    if(product.deliveryType==='manual'||product.buyerInfoRequired) return jsonError('This product requires manual supplier handling and is not available for automated checkout yet.',409);
+    const manual=product.deliveryType==='manual'||product.buyerInfoRequired===true;
+    if(product.buyerInfoRequired&&!buyerInfo) return jsonError(product.buyerInfoPrompt||'Enter the customer information required for this product.',400);
+    if(!manual&&buyerInfo) return jsonError('Customer information is not required for this product.',400);
     const min=Math.max(1,Number(product.minQuantity||1));
     const max=Number(product.maxQuantity||0)>0?Number(product.maxQuantity):100;
     if(quantity<min||quantity>max) return jsonError(`Quantity must be between ${min} and ${max}.`,400);
     if(!product.unlimited&&Number(product.stock||0)<quantity) return jsonError('Not enough stock for this quantity.',409);
 
     const pricing=priceProduct(product,config);
+    if(!Number.isFinite(pricing.unitUsdt)||pricing.unitUsdt<=0||!Number.isFinite(pricing.sellingNgn)||pricing.sellingNgn<=0)
+      return jsonError('This product does not have a valid price.',400);
     const supplierCost=pricing.costNgn*quantity;
     const charge=pricing.sellingNgn*quantity;
     const profit=charge-supplierCost;
@@ -65,15 +70,22 @@ export async function POST(req:Request) {
       throw reserveError;
     }
     if(order.status==='success'||order.status==='failed') return NextResponse.json({ok:true,order:{reference,status:order.status,amountNgn:order.charged_amount_ngn}});
+    if(order.order_type==='manual') return NextResponse.json({ok:true,order:{reference,status:'pending',amountNgn:order.charged_amount_ngn,message:'Your order is awaiting manual fulfilment.'}});
+    if(manual) {
+      const {error:updateError}=await supabaseAdmin.from('ahm7_orders').update({
+        order_type:'manual',buyer_info:buyerInfo||null,fulfillment_status:'awaiting_fulfillment',
+        supplier_status:'awaiting_admin',updated_at:new Date().toISOString(),
+      }).eq('reference',reference).eq('user_id',userId);
+      if(updateError) throw updateError;
+      return NextResponse.json({ok:true,order:{reference,status:'pending',amountNgn:charge,message:'Payment successful. Your order is now awaiting manual fulfilment.'}});
+    }
     if(order.supplier_order_id||order.supplier_response) return NextResponse.json({ok:true,order:{reference,status:'pending',amountNgn:charge,message:'Your order is being reconciled. Do not submit another purchase.'}});
 
     try {
       const supplierPayload=await ahm7Request<Record<string,unknown>>('/orders',{
-        method:'POST',
-        headers:{'Idempotency-Key':reference},
+        method:'POST',headers:{'Idempotency-Key':reference},
         body:JSON.stringify({productId:product.id,quantity,currency:'usdt',customerRef:reference}),
       },true);
-      // AHM7 wraps the actual order in { ok: true, order: {...} }.
       const supplier=unwrapAhm7Order(supplierPayload);
       const rawStatus=String(supplier.status||supplier.orderStatus||'pending').toLowerCase();
       const nextStatus=ahm7OrderStatus(rawStatus);
@@ -81,7 +93,8 @@ export async function POST(req:Request) {
       const delivery=(supplier.credentials??supplier.delivery??supplier.data??null) as unknown;
       const {error:updateError}=await supabaseAdmin.from('ahm7_orders').update({
         status:nextStatus,supplier_status:rawStatus,supplier_order_id:supplierOrderId,
-        supplier_response:supplierPayload,delivery_data:nextStatus==='success'?delivery:null,updated_at:new Date().toISOString(),
+        supplier_response:supplierPayload,delivery_data:nextStatus==='success'?delivery:null,
+        fulfillment_status:'not_required',updated_at:new Date().toISOString(),
       }).eq('reference',reference).eq('user_id',userId);
       if(updateError) throw updateError;
       if(nextStatus==='failed') {
@@ -90,7 +103,6 @@ export async function POST(req:Request) {
       }
       return NextResponse.json({ok:true,order:{reference,status:nextStatus,amountNgn:charge,delivery:nextStatus==='success'?delivery:null,message:nextStatus==='pending'?'Supplier is processing your order.':undefined}});
     } catch(supplierError) {
-      // AHM7 explicitly confirms these failures have already been refunded to the reseller wallet.
       if(supplierError instanceof Ahm7ApiError && supplierError.payload?.refunded === true) {
         const {error:saveError}=await supabaseAdmin.from('ahm7_orders').update({
           status:'pending',supplier_status:'refunded_failure',supplier_response:supplierError.payload,
@@ -101,7 +113,6 @@ export async function POST(req:Request) {
         if(refundError) throw refundError;
         return NextResponse.json({ok:true,order:{reference,status:'failed',amountNgn:charge,message:'Supplier delivery failed. Your Medersub wallet has been refunded.'}});
       }
-      // A timeout or unconfirmed supplier response is ambiguous: retain the reservation and reconcile; never create a second order.
       const message=supplierError instanceof Error?supplierError.message:'Supplier request outcome is unknown.';
       await supabaseAdmin.from('ahm7_orders').update({status:'pending',supplier_status:'unknown',supplier_response:{error:message,requires_reconciliation:true},updated_at:new Date().toISOString()}).eq('reference',reference).eq('user_id',userId);
       return NextResponse.json({ok:true,order:{reference,status:'pending',amountNgn:charge,message:'Payment reserved. Supplier confirmation is pending; please do not purchase again.'}});
