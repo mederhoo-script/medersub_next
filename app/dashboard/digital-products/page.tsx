@@ -76,14 +76,14 @@ export default function DigitalProductsPage(){
     finally{setBuying(false);}
   };
 
-  return <div className="mx-auto w-full min-w-0 max-w-5xl space-y-2 pb-4">
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <div className="space-y-0"><p className="text-xs font-semibold leading-4 text-blue-600">MEDERSUB STORE</p><h1 className="text-xl font-bold leading-6 text-gray-900">Digital Products</h1><p className="text-xs leading-4 text-gray-500">Premium digital products, delivered to your account.</p></div>
-      <button onClick={load} className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-gray-700"><RefreshCw className={`h-4 w-4 ${loading?'animate-spin':''}`}/> Refresh</button>
+  return <div className="mx-auto w-full min-w-0 max-w-5xl space-y-1 pb-2">
+    <div className="flex flex-wrap items-center justify-between gap-1.5">
+      <div className="space-y-0"><p className="text-[10px] font-semibold leading-3 text-blue-600">MEDERSUB STORE</p><h1 className="text-lg font-bold leading-5 text-gray-900">Digital Products</h1><p className="text-[11px] leading-3 text-gray-500">Premium digital products, delivered to your account.</p></div>
+      <button onClick={load} className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-2 py-1 text-xs font-medium text-gray-700"><RefreshCw className={`h-3.5 w-3.5 ${loading?'animate-spin':''}`}/> Refresh</button>
     </div>
-    <div className="flex flex-col gap-2 sm:flex-row">
-      <div className="relative flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search digital products..." className="w-full rounded-xl border border-gray-200 bg-white py-2.5 pl-10 pr-3 text-sm outline-none focus:border-blue-500"/></div>
-      <select value={category} onChange={e=>setCategory(e.target.value)} className="rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm">{categories.map(c=><option key={c}>{c}</option>)}</select>
+    <div className="flex flex-col gap-1.5 sm:flex-row">
+      <div className="relative flex-1"><Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400"/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search digital products..." className="w-full rounded-lg border border-gray-200 bg-white py-1.5 pl-8 pr-2.5 text-xs outline-none focus:border-blue-500"/></div>
+      <select value={category} onChange={e=>setCategory(e.target.value)} className="rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs">{categories.map(c=><option key={c}>{c}</option>)}</select>
     </div>
     {error&&<div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
     {loading?<div className="grid grid-cols-2 items-stretch gap-3 sm:grid-cols-3">{Array.from({length:6}).map((_,i)=><div key={i} className="h-48 animate-pulse rounded-xl bg-gray-100"/>)}</div>
