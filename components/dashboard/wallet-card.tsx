@@ -25,7 +25,7 @@ export default function WalletCard({
     };
 
     return (
-        <div className="bg-blue-600 rounded-2xl p-6 text-white shadow-lg shadow-blue-200 mb-8 relative overflow-hidden">
+        <div className="bg-blue-600 rounded-2xl p-6 text-white shadow-lg shadow-blue-200 mb-1 relative overflow-hidden">
             {/* Background Pattern */}
             <div className="absolute top-0 right-0 -mt-4 -mr-4 w-32 h-32 bg-blue-500 rounded-full opacity-50 blur-2xl"></div>
             <div className="absolute bottom-0 left-0 -mb-4 -ml-4 w-24 h-24 bg-blue-400 rounded-full opacity-30 blur-xl"></div>
