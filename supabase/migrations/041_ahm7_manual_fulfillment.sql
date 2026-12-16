@@ -14,7 +14,7 @@ CREATE OR REPLACE FUNCTION public.reserve_ahm7_manual_order(
   p_supplier_cost_ngn numeric, p_exchange_rate numeric, p_markup_percent numeric,
   p_charged_amount_ngn numeric, p_profit_ngn numeric, p_buyer_info text
 ) RETURNS public.ahm7_orders
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $manual_reserve$
 DECLARE v_wallet public.wallets%ROWTYPE; v_order public.ahm7_orders%ROWTYPE;
 BEGIN
   SELECT * INTO v_wallet FROM public.wallets WHERE user_id=p_user_id FOR UPDATE;
@@ -39,7 +39,7 @@ BEGIN
     'manual',NULLIF(trim(p_buyer_info),''),'awaiting_fulfillment','awaiting_admin'
   ) RETURNING * INTO v_order;
   RETURN v_order;
-END; $;
+END; $manual_reserve$;
 REVOKE ALL ON FUNCTION public.reserve_ahm7_manual_order(text,uuid,text,text,jsonb,integer,numeric,numeric,numeric,numeric,numeric,numeric,text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.reserve_ahm7_manual_order(text,uuid,text,text,jsonb,integer,numeric,numeric,numeric,numeric,numeric,numeric,text) TO service_role;
 
