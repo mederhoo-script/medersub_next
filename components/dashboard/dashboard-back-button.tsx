@@ -7,7 +7,7 @@ export default function DashboardBackButton() {
   const pathname = usePathname();
   const router = useRouter();
 
-  const routesWithOwnBackButton = ['/dashboard/airtime', '/dashboard/cable', '/dashboard/coming-soon', '/dashboard/data', '/dashboard/education', '/dashboard/electricity', '/dashboard/fund', '/dashboard/history'];
+  const routesWithOwnBackButton = ['/dashboard/airtime', '/dashboard/cable', '/dashboard/coming-soon', '/dashboard/data', '/dashboard/education', '/dashboard/electricity', '/dashboard/fund', '/dashboard/history', '/dashboard/digital-products'];
   if (!pathname || pathname === '/dashboard' || !pathname.startsWith('/dashboard/') || routesWithOwnBackButton.includes(pathname)) return null;
 
   const goBack = () => {
