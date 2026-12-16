@@ -41,6 +41,13 @@ export async function getAhm7Key(): Promise<string | null> {
   return typeof data === 'string' && data ? data : null;
 }
 
+export class Ahm7ApiError extends Error {
+  constructor(message: string, public readonly status: number, public readonly payload: any) {
+    super(message);
+    this.name = 'Ahm7ApiError';
+  }
+}
+
 export async function ahm7Request<T>(path: string, init: RequestInit = {}, authenticated = false): Promise<T> {
   const headers = new Headers(init.headers);
   headers.set('Accept','application/json');
@@ -54,11 +61,22 @@ export async function ahm7Request<T>(path: string, init: RequestInit = {}, authe
     ...init, headers, cache: 'no-store', signal: AbortSignal.timeout(15000),
   });
   const payload = await response.json().catch(() => null);
-  if (!response.ok) {
+  if (!response.ok || payload?.ok === false) {
     const message = payload?.message || payload?.error || `AHM7 request failed (${response.status})`;
-    throw new Error(String(message));
+    throw new Ahm7ApiError(String(message), response.status, payload);
   }
   return payload as T;
+}
+
+export function unwrapAhm7Order(payload: any): Record<string, any> {
+  return payload?.order && typeof payload.order === 'object' ? payload.order : payload;
+}
+
+export function ahm7OrderStatus(value: unknown): 'success' | 'failed' | 'pending' {
+  const status = String(value || '').toLowerCase();
+  if (['approved', 'success', 'completed', 'delivered'].includes(status)) return 'success';
+  if (['failed', 'failure', 'error', 'rejected', 'cancelled', 'canceled'].includes(status)) return 'failed';
+  return 'pending';
 }
 
 export function priceProduct(product: Ahm7Product, config: Ahm7Config) {
