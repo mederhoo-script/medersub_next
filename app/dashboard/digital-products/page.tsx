@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { Search, RefreshCw, ShoppingBag, Zap, Clock3, Star, Package, Loader2, CheckCircle2 } from 'lucide-react';
 
 type Product = {
@@ -80,7 +81,7 @@ export default function DigitalProductsPage(){
   return <div className="mx-auto w-full min-w-0 max-w-5xl space-y-1 pb-2">
     <div className="flex flex-wrap items-center justify-between gap-1.5">
       <div className="space-y-0"><p className="text-[10px] font-semibold leading-3 text-blue-600">MEDERSUB STORE</p><h1 className="text-lg font-bold leading-5 text-gray-900">Digital Products</h1><p className="text-[11px] leading-3 text-gray-500">Premium digital products, delivered to your account.</p></div>
-      <button onClick={load} className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-2 py-1 text-xs font-medium text-gray-700"><RefreshCw className={`h-3.5 w-3.5 ${loading?'animate-spin':''}`}/> Refresh</button>
+      <Link href="/dashboard/digital-products/orders" className="rounded-lg border border-gray-200 bg-white px-2 py-1 text-xs font-medium text-gray-700">My orders</Link><button onClick={load} className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-2 py-1 text-xs font-medium text-gray-700"><RefreshCw className={`h-3.5 w-3.5 ${loading?'animate-spin':''}`}/> Refresh</button>
     </div>
     <div className="flex flex-col gap-1.5 sm:flex-row">
       <div className="relative flex-1"><Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400"/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search digital products..." className="w-full rounded-lg border border-gray-200 bg-white py-1.5 pl-8 pr-2.5 text-xs outline-none focus:border-blue-500"/></div>
