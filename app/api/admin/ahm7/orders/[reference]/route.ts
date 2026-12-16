@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/admin-auth';
 import { supabaseAdmin } from '@/lib/supabase-admin';
-import { ahm7Request, ahm7OrderStatus, unwrapAhm7Order } from '@/lib/ahm7';
+import { ahm7Request, ahm7OrderStatus, Ahm7ApiError, unwrapAhm7Order } from '@/lib/ahm7';
 
 export const dynamic='force-dynamic';
 
@@ -49,6 +49,15 @@ export async function POST(_req:Request,{params}:{params:Promise<{reference:stri
     }
     return NextResponse.json({ok:true,status,order:updated});
   }catch(error){
+    if(error instanceof Ahm7ApiError && error.payload?.refunded === true){
+      const {error:saveError}=await supabaseAdmin.from('ahm7_orders').update({
+        status:'pending',supplier_status:'refunded_failure',supplier_response:error.payload,updated_at:new Date().toISOString(),
+      }).eq('reference',order.reference);
+      if(saveError)return NextResponse.json({ok:false,error:'Supplier refunded the order, but Medersub could not update the order record. Please retry reconciliation.'},{status:500});
+      const {error:refundError}=await supabaseAdmin.rpc('refund_ahm7_order',{p_reference:order.reference});
+      if(refundError)return NextResponse.json({ok:false,error:'Supplier refunded the order, but the customer refund needs reconciliation.'},{status:500});
+      return NextResponse.json({ok:true,status:'failed',message:'Supplier failure confirmed and customer wallet refunded.'});
+    }
     return NextResponse.json({ok:false,error:error instanceof Error?error.message:'Supplier status check failed.'},{status:502});
   }
 }
