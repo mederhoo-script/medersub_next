@@ -20,9 +20,21 @@ export async function POST(_req:Request,{params}:{params:Promise<{reference:stri
   const {data:order,error}=await supabaseAdmin.from('ahm7_orders').select('*').eq('reference',decodeURIComponent(reference)).maybeSingle();
   if(error||!order)return NextResponse.json({ok:false,error:'Order not found.'},{status:404});
   if(order.status!=='pending')return NextResponse.json({ok:true,status:order.status,order});
-  if(!order.supplier_order_id)return NextResponse.json({ok:false,error:'Supplier has not returned an order ID. This order must be checked using its customer reference with AHM7 support; it will not be resubmitted automatically.'},{status:409});
   try{
-    const supplierPayload=await ahm7Request<Record<string,unknown>>(`/orders/${encodeURIComponent(order.supplier_order_id)}`,{},true);
+    // If the original request timed out before returning an order ID, replay the same
+    // idempotency key. AHM7 documents that this returns the original order without charging twice.
+    const supplierPayload=order.supplier_order_id
+      ? await ahm7Request<Record<string,unknown>>(`/orders/${encodeURIComponent(order.supplier_order_id)}`,{},true)
+      : await ahm7Request<Record<string,unknown>>('/orders',{
+          method:'POST',
+          headers:{'Idempotency-Key':order.reference},
+          body:JSON.stringify({
+            productId:order.product_id,
+            quantity:order.quantity,
+            currency:'usdt',
+            customerRef:order.reference,
+          }),
+        },true);
     const supplier=unwrapAhm7Order(supplierPayload);
     const rawStatus=String(supplier.status||supplier.orderStatus||'pending').toLowerCase();
     const status=ahm7OrderStatus(rawStatus);
