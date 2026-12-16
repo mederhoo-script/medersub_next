@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { Loader2, Save, Wifi } from 'lucide-react';
 
 type Config={enabled:boolean;exchange_rate:number;markup_percent:number;key_configured:boolean};
@@ -18,7 +19,7 @@ export default function Ahm7AdminPage(){
   const save=async(e:React.FormEvent)=>{e.preventDefault();setSaving(true);setMessage('');try{const r=await fetch('/api/admin/ahm7',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...config,api_key:apiKey})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Save failed');setConfig(c=>({...c,key_configured:d.key_configured}));setApiKey('');setMessage('AHM7 settings saved securely.');}catch(e){setMessage(e instanceof Error?e.message:'Unable to save.');}finally{setSaving(false);}};
   const test=async()=>{setTesting(true);setMessage('');try{const r=await fetch('/api/admin/ahm7',{method:'PUT'});const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.error||'Connection failed');setWallet(Number(d.wallet?.balances?.crypto||0));setMessage('AHM7 API connection successful.');}catch(e){setMessage(e instanceof Error?e.message:'Connection failed.');}finally{setTesting(false);}};
   if(loading)return <div className="p-10 text-center"><Loader2 className="mx-auto animate-spin"/></div>;
-  return <div className="max-w-2xl space-y-5"><div><p className="text-sm font-semibold text-blue-600">SUPPLIER INTEGRATION</p><h1 className="text-2xl font-bold text-gray-900">AHM7 Digital Products</h1><p className="mt-1 text-sm text-gray-500">Configure supplier access and customer NGN pricing.</p></div>
+  return <div className="max-w-2xl space-y-5"><div><p className="text-sm font-semibold text-blue-600">SUPPLIER INTEGRATION</p><h1 className="text-2xl font-bold text-gray-900">AHM7 Digital Products</h1><p className="mt-1 text-sm text-gray-500">Configure supplier access and customer NGN pricing.</p><Link href="/admin/ahm7/orders" className="mt-2 inline-flex rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-blue-700">View orders & manual fulfilment</Link></div>
     <form onSubmit={save} className="space-y-5 rounded-2xl border border-gray-200 bg-white p-5">
       <label className="flex items-center justify-between"><span><strong className="block text-sm text-gray-900">Enable digital products</strong><span className="text-xs text-gray-500">Make the AHM7 catalogue visible to customers.</span></span><input type="checkbox" checked={config.enabled} onChange={e=>setConfig({...config,enabled:e.target.checked})} className="h-5 w-5"/></label>
       <div><label className="mb-1 block text-sm font-medium text-gray-700">AHM7 API key</label><input type="password" autoComplete="new-password" value={apiKey} onChange={e=>setApiKey(e.target.value)} placeholder={config.key_configured?'Saved securely — enter only to replace':'Paste your ahm7_live_ API key'} className="w-full rounded-lg border border-gray-200 px-3 py-3"/><p className="mt-1 text-xs text-gray-500">{config.key_configured?'A key is saved in Supabase Vault. It is never returned to the browser.':'The API key is stored server-side in Supabase Vault.'}</p></div>
