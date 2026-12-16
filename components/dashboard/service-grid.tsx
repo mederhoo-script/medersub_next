@@ -1,4 +1,4 @@
-import { Smartphone, Wifi, Tv, Zap, GraduationCap, Ticket, ShoppingBag } from 'lucide-react';
+import { Smartphone, Wifi, Tv, Zap, GraduationCap, ShoppingBag } from 'lucide-react';
 import Link from 'next/link';
 
 const services = [
@@ -8,7 +8,7 @@ const services = [
     { label: 'CapCut Pro', logo: 'capcut', color: 'bg-gray-100', href: '/dashboard/digital-products?search=CapCut' },
     { icon: Zap, label: 'Electricity', color: 'bg-yellow-100 text-yellow-600', href: '/dashboard/electricity' },
     { icon: GraduationCap, label: 'Education', color: 'bg-blue-100 text-blue-600', href: '/dashboard/education' },
-    { icon: Ticket, label: 'Pins', color: 'bg-pink-100 text-pink-600', href: '/dashboard/coming-soon?feature=Recharge+Pins' },
+    { label: 'Gemini', logo: 'googlegemini', color: 'bg-blue-50', href: '/dashboard/digital-products?search=Gemini' },
     { label: 'GPT Pro', logo: 'openai', color: 'bg-emerald-50', href: '/dashboard/digital-products?search=GPT' },
     { label: 'Claude Pro', logo: 'anthropic', color: 'bg-orange-50', href: '/dashboard/digital-products?search=Claude' },
     { label: 'Canva Pro', logo: 'canva', color: 'bg-blue-50', href: '/dashboard/digital-products?search=Canva' },
