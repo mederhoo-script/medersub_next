@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import Image from 'next/image';
 import { Search, RefreshCw, ShoppingBag, Zap, Clock3, Star, Package, Loader2, CheckCircle2 } from 'lucide-react';
 
 type Product = {
