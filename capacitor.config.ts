@@ -6,7 +6,8 @@ const config: CapacitorConfig = {
   webDir: 'out',
   bundledWebRuntime: false,
   server: {
-    url: 'https://medersub.vercel.app',
+    url: 'https://medersub.vercel.app/dashboard',
+    errorPath: 'offline.html',
     cleartext: false,
   },
 };
