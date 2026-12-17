@@ -33,7 +33,7 @@ export default function Home(){
   <View style={[S.row,{marginBottom:22,alignItems:'center'}]}>
    <View style={{flex:1}}><Brand small/><Text style={{color:C.muted,fontSize:12,fontWeight:'600',marginTop:5}}>Your secure everyday wallet</Text></View>
    <Pressable accessibilityRole="button" accessibilityLabel="Open notifications" onPress={()=>router.push('/notifications')} style={{width:44,height:44,borderRadius:15,backgroundColor:C.card,borderWidth:1,borderColor:C.border,alignItems:'center',justifyContent:'center',marginRight:9}}>
-    <Text style={{fontSize:22,color:C.navy}}>♧</Text>
+    <Text style={{fontSize:22,color:C.navy}}>🔔</Text>
    </Pressable>
    <Pressable accessibilityRole="button" accessibilityLabel="Open account" onPress={()=>router.push('/(tabs)/account')} style={{width:44,height:44,borderRadius:15,backgroundColor:C.purpleSoft,borderWidth:1,borderColor:'#E2D9FF',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:17,fontWeight:'900',color:C.purple}}>{firstName.slice(0,1).toUpperCase()}</Text></Pressable>
   </View>
