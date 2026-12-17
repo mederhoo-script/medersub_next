@@ -16,28 +16,29 @@ export default function Home(){
   const cacheKey='dashboard-home:'+user.id;
   const cachedRaw=await appStorage.getItem(cacheKey);
   let cached:any=null;try{cached=cachedRaw?JSON.parse(cachedRaw):null;}catch{cached=null;}
-  const [{data:p,error:profileError},{data:t,error:txError}] = await Promise.all([
-   supabase.from('profiles').select('id,full_name,email,phone,reward_balance_ngn,wallets(balance)').eq('id',user.id).maybeSingle(),
-   supabase.from('transactions').select('*').eq('user_id',user.id).order('created_at',{ascending:false}).limit(5)
+  const [{data:p,error:profileError},{data:t,error:txError},{data:wallet,error:walletError}] = await Promise.all([
+   supabase.from('profiles').select('id,full_name,email,phone,reward_balance_ngn').eq('id',user.id).maybeSingle(),
+   supabase.from('transactions').select('*').eq('user_id',user.id).order('created_at',{ascending:false}).limit(5),
+   supabase.from('wallets').select('balance').eq('user_id',user.id).maybeSingle()
   ]);
-  if(profileError||txError){
-   if(cached){setProfile(cached.profile);setTx(cached.transactions||[]);setAccounts(cached.accounts||[]);}
-   return;
-  }
-  const nextProfile=p||{full_name:user.user_metadata?.full_name,email:user.email,wallets:[]};
+  const nextProfile={
+   ...(p||cached?.profile||{full_name:user.user_metadata?.full_name,email:user.email}),
+   wallets:walletError?(cached?.profile?.wallets||[]):wallet?[wallet]:[]
+  };
+  const nextTransactions=txError?(cached?.transactions||[]):((t||[]) as Tx[]);
   let nextAccounts:any[]=[];
   try{const result=await apiGet<{accounts?:any[]}>('/api/payments/billstack/accounts');nextAccounts=result.accounts||[];}catch{nextAccounts=cached?.accounts||[];}
-  setProfile(nextProfile);setTx((t||[]) as Tx[]);setAccounts(nextAccounts);
-  try{await appStorage.setItem(cacheKey,JSON.stringify({profile:nextProfile,transactions:(t||[]).slice(0,5),accounts:nextAccounts}));}catch{}
+  setProfile(nextProfile);setTx(nextTransactions);setAccounts(nextAccounts);
+  try{await appStorage.setItem(cacheKey,JSON.stringify({profile:nextProfile,transactions:nextTransactions.slice(0,5),accounts:nextAccounts}));}catch{}
  },[]);
  useEffect(()=>{load().finally(()=>setLoading(false));},[load]);
  const refresh=async()=>{setRefreshing(true);await load();setRefreshing(false);};
- const balance=Number(profile?.wallets?.[0]?.balance||0);
+ const balance=profile?.wallets?.[0]?.balance;
  return <Page refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh}/>}>
  <View style={[S.row,{marginBottom:24}]}><View><Brand small/><Text style={[S.subheading,{marginTop:5}]}>Hello, {profile?.full_name?.split(' ')[0]||'there'} 👋</Text></View><Pressable onPress={()=>router.push('/(tabs)/account')} style={{width:42,height:42,borderRadius:21,backgroundColor:C.blueSoft,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:18,color:C.blue,fontWeight:'900'}}>◎</Text></Pressable></View>
  {loading?<ActivityIndicator color={C.blue} size="large"/>:<>
  <View style={{backgroundColor:C.navy,borderRadius:22,padding:22,marginBottom:20}}>
-  <Text style={{color:'#C8D2F0',fontSize:12,fontWeight:'700'}}>WALLET BALANCE</Text><Text style={{color:'#fff',fontSize:31,fontWeight:'900',marginTop:9}}>{naira(balance)}</Text>
+  <Text style={{color:'#C8D2F0',fontSize:12,fontWeight:'700'}}>WALLET BALANCE</Text><Text style={{color:'#fff',fontSize:31,fontWeight:'900',marginTop:9}}>{balance===undefined?'Balance unavailable':naira(balance)}</Text>
   <View style={{flexDirection:'row',gap:10,marginTop:20}}><Pressable onPress={()=>router.push('/fund')} style={{backgroundColor:C.blue,borderRadius:11,paddingHorizontal:17,paddingVertical:11}}><Text style={{color:'#fff',fontWeight:'800'}}>＋ Fund wallet</Text></Pressable><Pressable onPress={()=>router.push('/(tabs)/history')} style={{borderWidth:1,borderColor:'#58658A',borderRadius:11,paddingHorizontal:17,paddingVertical:11}}><Text style={{color:'#fff',fontWeight:'700'}}>History</Text></Pressable></View>
  </View>
  <SectionTitle title="Quick services" sub="Top up and pay bills in seconds."/>
