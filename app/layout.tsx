@@ -6,12 +6,13 @@ import { MessageCircle } from 'lucide-react';
 // Using system font checks in CSS/Tailwind instead.
 
 export const viewport: Viewport = {
-  themeColor: "#059669",
+  themeColor: "#F20B70",
 };
 
 export const metadata: Metadata = {
-  title: "MEDERSUB VTU",
+  title: "MEDERSUB",
   description: "Secure Instant Top-up Platform",
+  icons: { icon: "/assets/medersub-icon.svg", apple: "/assets/medersub-icon.svg" },
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
