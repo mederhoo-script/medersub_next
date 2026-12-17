@@ -49,7 +49,7 @@ export default function ServicePurchase(){
   if(!Number.isFinite(numericAmount)||numericAmount<=0){Alert.alert('Invalid amount','Enter a valid amount.');return;}
   setShowPin(true);
  };
- const confirmPurchase=async()=>{
+ const confirmPurchase=async(biometricToken?:string)=>{
   if(!/^\d{4}$/.test(pin)){Alert.alert('PIN required','Enter your 4-digit transaction PIN.');return;}
   setBusy(true);setStatus(null);
   try{
