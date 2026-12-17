@@ -26,12 +26,9 @@ npx expo start
 ```
 
 ## Android APK
-```sh
-npx expo prebuild --platform android
-cd android
-./gradlew assembleRelease
-```
-The APK is generated at `android/app/build/outputs/apk/release/app-release.apk`.
+GitHub Actions builds a release APK on `main` changes under `mobile/` and uses the existing MederSub signing secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`). The Expo app keeps the existing Android application ID `com.medersub.app` and increments the app version to `1.1.0` / version code `2` so it can update the previous signed MederSub app.
+
+The workflow uploads `medersub.apk` as an Actions artifact and publishes a tagged GitHub release. It does not modify the website's existing root `android/` or Capacitor project.
 
 ## Authentication integration
 Supabase sessions are persisted in native AsyncStorage. Internal Next.js API routes currently authenticate using Supabase SSR cookies. The mobile API client converts the current native Supabase session to the matching project-scoped SSR cookie for requests; it does not change server routes. This must be verified against deployed routes during integration testing.
