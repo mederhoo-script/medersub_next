@@ -30,10 +30,11 @@ export default function ServicePurchase(){
  const choices=type==='AIRTIME'?networks: type==='CABLE'?Array.from(new Set<string>((catalog?.cablePlans||[]).map((p:Item)=>String(p.cable||'').toUpperCase()))).map((n:string)=>({id:n,name:n,serviceID:''})):type==='ELECTRICITY'?plans.map((p:Item)=>({id:p.disco,name:p.disco,serviceID:p.serviceID})):type==='EDUCATION'?plans.map((p:Item)=>({id:p.serviceID,name:p.type||p.name||p.exam||p.service||p.serviceName,serviceID:p.serviceID})):networks;
  const selectedChoice=choices.find((n:any)=>String(n.id).toUpperCase()===selectedNetwork)||choices[0];
  const isSocialPlan=(p:Item)=>/social/i.test(String(p.dataType||'')+' '+String(p.dataPlan||''));
- const sizeInMb=(value:string)=>{const match=value.toLowerCase().match(/(\\d+(?:\\.\\d+)?)\\s*(mb|gb|g|m)/);if(!match)return 0;const n=Number(match[1]);return match[2]==='gb'||match[2]==='g'?n*1024:n;};
+ const sizeInMb=(value:string)=>{const match=value.toLowerCase().match(/(\d+(?:\.\d+)?)\s*(mb|gb|g|m)/);if(!match)return 0;const n=Number(match[1]);return match[2]==='gb'||match[2]==='g'?n*1024:n;};
  const hotPlans=plans.filter((p:Item)=>{if(isSocialPlan(p)||moneyNumber(p.amount)>=800)return false;const size=sizeInMb(String(p.dataPlan||''));return size>=500&&size<=3072;});
  const dataCategories=['HOT',...Array.from(new Set(plans.map((p:Item)=>String(p.dataType||'').trim()).filter(Boolean))),...(plans.some(isSocialPlan)&&!plans.some((p:Item)=>String(p.dataType||'').toUpperCase()==='SOCIAL BUNDLES')?['SOCIAL BUNDLES']:[])];
  const visibleDataPlans=dataCategory==='HOT'?(hotPlans.length?hotPlans:plans):dataCategory.toUpperCase()==='SOCIAL BUNDLES'?plans.filter(isSocialPlan):plans.filter((p:Item)=>String(p.dataType||'').trim()===dataCategory);
+ useEffect(()=>{if(!dataCategories.includes(dataCategory))setDataCategory('HOT');},[dataCategories.join('|'),dataCategory]);
 
  useEffect(()=>{if(choices.length&&!choices.some((n:any)=>String(n.id).toUpperCase()===selectedNetwork)){setSelectedNetwork(String(choices[0].id).toUpperCase());setSelected(null);}},[choices,selectedNetwork]);
  useEffect(()=>{if(type==='DATA'){setSelected(visibleDataPlans[0]||null);}else if(type==='CABLE'){setSelected(plans[0]||null);}else if(type==='EDUCATION'){setSelected(plans.find((p:Item)=>String(p.serviceID).toUpperCase()===selectedNetwork)||plans[0]||null);}else if(type==='ELECTRICITY'){setSelected(plans.find((p:Item)=>String(p.disco).toUpperCase()===selectedNetwork)||plans[0]||null);}},[plans,type,selectedNetwork,dataCategory]);
