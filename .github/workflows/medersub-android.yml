@@ -50,6 +50,24 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Align Expo native dependencies
         run: npx expo install --fix
+      - name: Prepare square native app images from the approved logo
+        run: |
+          python3 -m pip install --quiet Pillow
+          python3 - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          source = Image.open("assets/logo-original.png").convert("RGBA")
+          def centered(max_size, background):
+              canvas = Image.new("RGBA", (1024, 1024), background)
+              logo = source.copy()
+              logo.thumbnail(max_size, Image.Resampling.LANCZOS)
+              canvas.alpha_composite(logo, ((1024 - logo.width) // 2, (1024 - logo.height) // 2))
+              return canvas
+          icon = centered((850, 620), (247, 248, 252, 255)).convert("RGB")
+          icon.save("assets/icon.png", format="PNG", optimize=True)
+          centered((700, 510), (0, 0, 0, 0)).save("assets/splash.png", format="PNG", optimize=True)
+          centered((650, 470), (0, 0, 0, 0)).save("assets/adaptive-icon.png", format="PNG", optimize=True)
+          PY
       - name: Commit resolved mobile dependency lockfile
         if: github.ref == 'refs/heads/main'
         run: |
@@ -57,9 +75,9 @@ jobs:
           if [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add package.json package-lock.json
+            git add package.json package-lock.json assets/icon.png assets/splash.png assets/adaptive-icon.png
             if ! git diff --cached --quiet; then
-              git commit -m "Lock MederSub mobile dependencies"
+              git commit -m "Prepare native app assets and lock mobile dependencies"
               git push origin HEAD:main
             fi
           else
