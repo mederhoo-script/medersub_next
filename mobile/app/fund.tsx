@@ -1,12 +1,13 @@
 import { useEffect,useState } from 'react';
 import { Alert,Pressable,Text,View } from 'react-native';
 import { apiGet,apiPost } from '@/lib/api';
+import { appStorage } from '@/lib/storage';
 import { Button,Field,Notice,Page,SectionTitle } from '@/components/ui';
 import { C,S } from '@/theme';
 type Account={id:string;account_number:string;account_name:string;bank_name:string;status:string;bank_code:string};
 export default function Fund(){
  const [accounts,setAccounts]=useState<Account[]>([]);const [banks,setBanks]=useState<string[]>([]);const [selected,setSelected]=useState('PROVIDUS');const [bvn,setBvn]=useState('');const [loading,setLoading]=useState(true);const [busy,setBusy]=useState(false);const [error,setError]=useState('');
- const load=async()=>{setLoading(true);try{const data=await apiGet<any>('/api/payments/billstack/accounts');setAccounts(data.accounts||[]);setBanks(data.enabledBanks||['PROVIDUS']);setSelected(data.defaultBank||data.enabledBanks?.[0]||'PROVIDUS');setError('');}catch(e){setError(e instanceof Error?e.message:'Unable to load bank accounts.');}finally{setLoading(false);}};
+ const load=async()=>{setLoading(true);try{const data=await apiGet<any>('/api/payments/billstack/accounts');setAccounts(data.accounts||[]);setBanks(data.enabledBanks||['PROVIDUS']);setSelected(data.defaultBank||data.enabledBanks?.[0]||'PROVIDUS');setError('');await appStorage.setItem('funding-accounts',JSON.stringify(data));}catch(e){const cached=await appStorage.getItem('funding-accounts');if(cached){const data=JSON.parse(cached);setAccounts(data.accounts||[]);setBanks(data.enabledBanks||[]);setSelected(data.defaultBank||data.enabledBanks?.[0]||'PROVIDUS');setError('Showing saved account details. Connect to the internet to refresh.');}else setError(e instanceof Error?e.message:'Unable to load bank accounts.');}finally{setLoading(false);}};
  useEffect(()=>{load();},[]);
  const generate=async()=>{if(selected==='PALMPAY'&&!/^\d{11}$/.test(bvn)){Alert.alert('BVN required','Enter your 11-digit BVN for PalmPay.');return;}setBusy(true);try{await apiPost('/api/payments/billstack/accounts',{bank:selected,bvn:selected==='PALMPAY'?bvn:undefined});setBvn('');await load();}catch(e){Alert.alert('Account generation failed',e instanceof Error?e.message:'Try again.');}finally{setBusy(false);}};
  return <Page><SectionTitle title="Fund wallet" sub="Transfer to your dedicated bank account. Your wallet is credited automatically when payment is confirmed."/>
