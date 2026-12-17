@@ -31,6 +31,9 @@ export default function ServicePurchase(){
  const selectedChoice=choices.find((n:any)=>String(n.id).toUpperCase()===selectedNetwork)||choices[0];
  useEffect(()=>{if(choices.length&&!choices.some((n:any)=>String(n.id).toUpperCase()===selectedNetwork)){setSelectedNetwork(String(choices[0].id).toUpperCase());setSelected(null);}},[choices,selectedNetwork]);
  useEffect(()=>{if(type==='DATA'||type==='CABLE'){setSelected(plans[0]||null);}else if(type==='EDUCATION'){setSelected(plans.find((p:Item)=>String(p.serviceID).toUpperCase()===selectedNetwork)||plans[0]||null);}else if(type==='ELECTRICITY'){setSelected(plans.find((p:Item)=>String(p.disco).toUpperCase()===selectedNetwork)||plans[0]||null);}},[plans,type,selectedNetwork]);
+ const quantityCount=Math.max(1,Number(quantity)||1);
+ const baseAmount=type==='AIRTIME'||type==='ELECTRICITY'?Number(amount):moneyNumber(selected?.amount)*(type==='EDUCATION'?quantityCount:1);
+ const estimatedTotal=type==='AIRTIME'?baseAmount*(1-(selectedNetwork==='MTN'||selectedNetwork==='AIRTEL'?0.01:0.02)):type==='ELECTRICITY'?baseAmount*0.995:type==='DATA'?baseAmount+calculateDataProfit(String(selected?.dataPlan||''),pricing,selectedNetwork):type==='CABLE'?baseAmount+globalMarkup(pricing):baseAmount+educationProfitPerPin(pricing)*quantityCount;
  const verify=async()=>{
   if(!phone.trim()){Alert.alert('Enter details',type==='CABLE'?'Enter your smartcard / IUC number.':'Enter your meter number.');return;}
   if(!selected){Alert.alert('Select a service','Choose the provider first.');return;}
