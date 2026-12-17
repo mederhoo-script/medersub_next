@@ -8,7 +8,7 @@ import { naira, dateTime, titleCase } from '@/lib/format';
 import { Brand, Page } from '@/components/ui';
 import { C, S } from '@/theme';
 
-type Tx={id:string;type?:string;status?:string;amount?:number|string;created_at:string;reference?:string;meta?:Record<string,any>};
+type Tx={id:string;type?:string;status?:string;amount?:number|string;charged_amount?:number|string;created_at:string;reference?:string;meta?:Record<string,any>};
 const services=[['DIGITAL','Digital store','▦'],['AIRTIME','Airtime','◉'],['DATA','Data bundles','▤'],['CABLE','Cable TV','▣'],['ELECTRICITY','Electricity','ϟ'],['EDUCATION','Exam pins','✎']];
 export default function Home(){
  const [profile,setProfile]=useState<any>(null);const [tx,setTx]=useState<Tx[]>([]);const [accounts,setAccounts]=useState<any[]>([]);const [loading,setLoading]=useState(true);const [refreshing,setRefreshing]=useState(false);
