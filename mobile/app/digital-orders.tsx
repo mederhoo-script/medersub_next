@@ -1,0 +1,13 @@
+import { useCallback,useEffect,useState } from 'react';
+import { ActivityIndicator,Pressable,Text,View } from 'react-native';
+import { router } from 'expo-router';
+import { apiGet } from '@/lib/api';
+import { naira,dateTime } from '@/lib/format';
+import { Button,Notice,Page,SectionTitle } from '@/components/ui';
+import { C,S } from '@/theme';
+export default function DigitalOrders(){
+ const [orders,setOrders]=useState<any[]>([]);const [loading,setLoading]=useState(true);const [error,setError]=useState('');
+ const load=useCallback(async()=>{setLoading(true);setError('');try{const data=await apiGet<any>('/api/digital-products/orders');if(!data.ok)throw new Error(data.error||'Unable to load orders.');setOrders(data.orders||[]);}catch(e){setError(e instanceof Error?e.message:'Unable to load orders.');}finally{setLoading(false);}},[]);
+ useEffect(()=>{load();},[load]);
+ return <Page><Pressable onPress={()=>router.push('/digital-products')}><Text style={{color:C.blue,fontWeight:'800',marginBottom:10}}>‹ Digital store</Text></Pressable><SectionTitle title="My digital orders" sub="Track orders and view delivered products."/><Button title="Refresh orders" onPress={load} loading={loading} secondary/>{error?<Notice message={error} type="error"/>:null}{loading?<ActivityIndicator color={C.blue} style={{marginTop:25}}/>:orders.length===0?<Notice message="You have no digital product orders yet."/>:orders.map((o,i)=><View key={o.reference||i} style={[S.card,{marginTop:10}]}><View style={S.row}><Text style={{fontWeight:'900',color:C.text,flex:1}}>{o.product_name}</Text><Text style={{fontWeight:'900',color:C.text}}>{naira(o.charged_amount_ngn)}</Text></View><Text style={[S.subheading,{marginTop:5}]}>{o.reference} · Qty {o.quantity}</Text><View style={[S.row,{marginTop:9}]}><Text style={S.subheading}>{dateTime(o.created_at)}</Text><Text style={{fontSize:11,fontWeight:'900',color:o.status==='success'?C.green:o.status==='failed'?C.red:C.amber}}>{String(o.status||'pending').toUpperCase()}</Text></View>{o.status==='success'&&o.delivery_data?<View style={{marginTop:12,backgroundColor:C.bg,padding:12,borderRadius:10}}><Text style={{fontSize:11,fontWeight:'900',color:C.muted,marginBottom:6}}>DELIVERY DETAILS</Text><Text selectable style={{color:C.text,fontSize:12,lineHeight:19}}>{typeof o.delivery_data==='string'?o.delivery_data:JSON.stringify(o.delivery_data,null,2)}</Text></View>:null}{o.status==='pending'?<Notice message={o.order_type==='manual'?(o.fulfillment_status==='processing'?'Your order is being processed.':'Your order is waiting for fulfilment.'):'Supplier confirmation is still pending. Do not purchase again.'}/>:null}</View>)}</Page>;
+}
