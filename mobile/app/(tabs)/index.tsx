@@ -12,7 +12,7 @@ type Tx={id:string;type?:string;status?:string;amount?:number|string;created_at:
 export default function Home(){
  const [profile,setProfile]=useState<any>(null);const [tx,setTx]=useState<Tx[]>([]);const [accounts,setAccounts]=useState<any[]>([]);const [loading,setLoading]=useState(true);const [refreshing,setRefreshing]=useState(false);
  const load=useCallback(async()=>{
-  const {data:{user}}=await supabase.auth.getUser();if(!user){router.replace('/(auth)/login');return;}
+  const {data:{session}}=await supabase.auth.getSession();const user=session?.user;if(!user){router.replace('/(auth)/login');return;}
   const cacheKey='dashboard-home:'+user.id;
   const cachedRaw=await appStorage.getItem(cacheKey);
   let cached:any=null;try{cached=cachedRaw?JSON.parse(cachedRaw):null;}catch{cached=null;}
