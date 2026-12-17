@@ -150,7 +150,7 @@ export default function DashboardPage() {
                     <h1 className="text-xl font-bold text-gray-900">Hello, {profile?.full_name?.split(' ')[0] || 'User'} 👋</h1>
                     <p className="text-sm text-gray-500">What would you like to do today?</p>
                 </div>
-                <h1 className="text-2xl font-bold text-blue-600 tracking-tight">MEDERSUB</h1>
+                <img src="/assets/medersub-logo.svg" alt="MederSub" className="h-10 w-auto max-w-[116px] object-contain" />
                 <button className="p-2 rounded-full bg-white text-gray-600 border border-gray-200 hover:bg-gray-50 transition-colors relative">
                     <Bell className="h-5 w-5" />
                     <span className="absolute top-2 right-2 h-2 w-2 bg-red-500 rounded-full border border-white"></span>
