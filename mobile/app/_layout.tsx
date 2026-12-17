@@ -7,7 +7,7 @@ import { startAuthLifecycle } from '@/lib/auth-lifecycle';
 
 void SplashScreen.preventAutoHideAsync();
 
-const headerOptions={headerShown:true,headerStyle:{backgroundColor:C.card},headerTintColor:C.purple,headerTitleStyle:{fontWeight:'900' as const,color:C.text},headerShadowVisible:false,headerBackTitleVisible:false};
+const headerOptions={headerShown:true,headerStyle:{backgroundColor:C.card},headerTintColor:C.purple,headerTitleStyle:{fontWeight:'900' as const,color:C.text},headerShadowVisible:false ,headerBackTitle:''};
 
 export default function RootLayout() {
   useEffect(()=>{startAuthLifecycle();},[]);
