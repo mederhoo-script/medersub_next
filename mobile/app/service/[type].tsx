@@ -51,7 +51,7 @@ export default function ServicePurchase(){
   setShowPin(true);
  };
  const confirmPurchase=async(biometricToken?:string)=>{
-  if(!/^\d{4}$/.test(pin)){Alert.alert('PIN required','Enter your 4-digit transaction PIN.');return;}
+  if(!biometricToken&&!/^\d{4}$/.test(pin)){Alert.alert('PIN required','Enter your 4-digit transaction PIN.');return;}
   setBusy(true);setStatus(null);
   try{
    const {data:{user}}=await supabase.auth.getUser();if(!user)throw new Error('Your session has expired. Sign in again.');
