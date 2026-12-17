@@ -26,7 +26,7 @@ export default function Register() {
   return <Page><KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':undefined}>
     <View style={{paddingTop:20,paddingBottom:22}}><Brand/><Text style={{fontSize:25,fontWeight:'900',color:C.text,marginTop:28}}>Create account</Text><Text style={[S.subheading,{marginTop:6}]}>Get started with MederSub.</Text></View>
     <View style={S.card}><Field label="Full name" value={name} onChangeText={setName} placeholder="Your full name" autoComplete="name"/><Field label="Phone / WhatsApp number" value={phone} onChangeText={setPhone} placeholder="08012345678" keyboardType="phone-pad"/><Field label="Email address" value={email} onChangeText={setEmail} placeholder="you@example.com" keyboardType="email-address" autoCapitalize="none"/><Field label="Password" value={password} onChangeText={setPassword} placeholder="At least 6 characters" secureTextEntry/><Field label="Confirm password" value={confirm} onChangeText={setConfirm} placeholder="Re-enter password" secureTextEntry/>
-      {message?<Notice message={message} type="success}/>:null}<Button title="Create account" onPress={submit} loading={busy}/>
+      {message?<Notice message={message} type="success"/>:null}<Button title="Create account" onPress={submit} loading={busy}/>
     </View><View style={{alignItems:'center',marginTop:20}}><Text style={{color:C.muted}}>Already registered? <Link href="/(auth)/login" style={{color:C.blue,fontWeight:'800'}}>Sign in</Link></Text></View>
   </KeyboardAvoidingView></Page>;
 }
