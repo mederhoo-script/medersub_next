@@ -33,7 +33,7 @@ export default function Home(){
   <View style={[S.row,{marginBottom:22,alignItems:'center'}]}>
    <View style={{flex:1}}><Brand small/><Text style={{color:C.muted,fontSize:13,marginTop:5}}>Good day, {firstName}</Text></View>
    <Pressable accessibilityLabel="Open notifications" onPress={()=>router.push('/notifications')} style={{width:44,height:44,borderRadius:15,backgroundColor:C.card,borderWidth:1,borderColor:C.border,alignItems:'center',justifyContent:'center',marginRight:9}}>
-    <Text style={{fontSize:21,color:C.text}}>♧</Text><View style={{position:'absolute',right:9,top:8,width:7,height:7,borderRadius:4,backgroundColor:C.purple,borderWidth:1,borderColor:'#fff'}}/>
+    <Text style={{fontSize:20,color:C.text}}>🔔</Text><View style={{position:'absolute',right:9,top:8,width:7,height:7,borderRadius:4,backgroundColor:C.purple,borderWidth:1,borderColor:'#fff'}}/>
    </Pressable>
    <Pressable accessibilityLabel="Open account" onPress={()=>router.push('/(tabs)/account')} style={{width:44,height:44,borderRadius:15,backgroundColor:C.purpleSoft,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:16,fontWeight:'900',color:C.purple}}>{firstName.slice(0,1).toUpperCase()}</Text></Pressable>
   </View>
