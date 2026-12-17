@@ -10,7 +10,7 @@ void SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
   useEffect(()=>{startAuthLifecycle();},[]);
   return <>
-    <StatusBar style="dark" backgroundColor={C.bg} />
+    <StatusBar style="dark" />
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg }, animation: 'slide_from_right' }}>
       <Stack.Screen name="(auth)" />
       <Stack.Screen name="(tabs)" />
