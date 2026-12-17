@@ -1,20 +1,9 @@
 name: Build signed MEDERSUB APK
 
+# Legacy Capacitor build retained for manual recovery only.
+# The maintained native app is built by medersub-android.yml.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'android/**'
-      - 'app/**'
-      - 'capacitor.config.ts'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'public/capacitor-index.html'
-      - 'public/offline.html'
-      - 'public/assets/medersub-*'
-      - 'public/manifest.json'
-      - '.github/workflows/android-apk.yml'
 
 concurrency:
   group: medersub-android-release
@@ -94,4 +83,4 @@ jobs:
           name: MEDERSUB Android build ${{ github.run_number }}
           body: Signed MEDERSUB Android application package.
           files: android/app/build/outputs/apk/release/medersub.apk
-          make_latest: true
+          make_latest: false
