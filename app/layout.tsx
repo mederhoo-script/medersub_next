@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { MessageCircle } from 'lucide-react';
+import PwaRegistration from '@/components/pwa-registration';
 
-// Removed Google Fonts to prevent network timeouts/warnings in restricted environments.
-// Using system font checks in CSS/Tailwind instead.
+// Removed Google Fonts and global third-party scripts to keep initial page
+// parsing and authentication hydration independent of external networks.
 
 export const viewport: Viewport = {
   themeColor: "#F20B70",
@@ -33,20 +34,13 @@ export default function RootLayout({
     <html
       lang="en"
       style={{
-        // Provide default Telegram viewport CSS variables so server-rendered
-        // HTML matches the initial client render and avoids hydration mismatches.
         ['--tg-viewport-height' as any]: '100vh',
         ['--tg-viewport-stable-height' as any]: '100vh',
       } as React.CSSProperties}
     >
-      <head>
-        <script src="https://telegram.org/js/telegram-web-app.js"></script>
-        {/* <script src="https://5gvci.com/act/files/tag.min.js?z=10718066" data-cfasync="false" async></script>
-      <script src="https://quge5.com/88/tag.min.js" data-zone="218951" async data-cfasync="false"></script>*/}
-      </head>
       <body className="antialiased font-sans">
+        <PwaRegistration />
         {children}
-        {/* WhatsApp Contact Button - Floating Overlay Button */}
         <a
           href="https://wa.me/2348034295030"
           target="_blank"
