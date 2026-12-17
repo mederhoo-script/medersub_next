@@ -9,7 +9,7 @@ import { C,S } from '@/theme';
 const receiptFields=(row:any)=>({
  id:row.id,type:row.type,status:row.status,amount:row.amount,charged_amount:row.charged_amount,
  service_type:row.service_type,reference:row.reference,provider:row.provider,provider_ref:row.provider_ref,
- created_at:row.created_at,meta:row.meta||{}
+ created_at:row.created_at,meta:{service_type:row.meta?.service_type,mobile:row.meta?.mobile,mobileNumber:row.meta?.mobileNumber,recipient:row.meta?.recipient,network:row.meta?.network,plan_name:row.meta?.plan_name,data_plan:row.meta?.data_plan,payment_source:row.meta?.payment_source,balance_before:row.meta?.balance_before,balance_after:row.meta?.balance_after,provider_status:row.meta?.provider_status,provider_message:row.meta?.provider_message,inlomax_id:row.meta?.inlomax_id,provider_ref:row.meta?.provider_ref}
 });
 const detailRows=(row:any)=>[
  ['Service',titleCase(row.meta?.service_type||row.service_type||row.type||'Transaction')],
