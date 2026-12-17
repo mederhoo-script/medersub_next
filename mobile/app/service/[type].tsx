@@ -1,0 +1,91 @@
+import { useEffect,useMemo,useState } from 'react';
+import { ActivityIndicator, Alert, Modal, Pressable, Text, View } from 'react-native';
+import { useLocalSearchParams,router } from 'expo-router';
+import { supabase } from '@/lib/supabase';
+import { apiGet,apiPost } from '@/lib/api';
+import { naira } from '@/lib/format';
+import { Button,Field,Notice,Page,SectionTitle } from '@/components/ui';
+import { C,S } from '@/theme';
+
+type Item=Record<string,any>;
+const networks=[{name:'MTN',id:'MTN',serviceID:'1'},{name:'Airtel',id:'AIRTEL',serviceID:'2'},{name:'Glo',id:'GLO',serviceID:'3'},{name:'9mobile',id:'T2MOBILE',serviceID:'4'}];
+const serviceNames:Record<string,string>={AIRTIME:'Airtime top-up',DATA:'Data bundles',CABLE:'Cable TV',ELECTRICITY:'Electricity',EDUCATION:'Education pins'};
+export default function ServicePurchase(){
+ const {type:rawType}=useLocalSearchParams<{type:string}>();const type=String(rawType||'AIRTIME').toUpperCase();
+ const [catalog,setCatalog]=useState<any>(null);const [loading,setLoading]=useState(true);const [selectedNetwork,setSelectedNetwork]=useState('MTN');const [selected,setSelected]=useState<Item|null>(null);const [phone,setPhone]=useState('');const [amount,setAmount]=useState('');const [quantity,setQuantity]=useState('1');const [meterType,setMeterType]=useState(1);const [verified,setVerified]=useState<any>(null);const [busy,setBusy]=useState(false);const [status,setStatus]=useState<{text:string;kind:'success'|'error'|'info'}|null>(null);const [showPin,setShowPin]=useState(false);const [pin,setPin]=useState('');
+ const [customerName,setCustomerName]=useState('');
+ useEffect(()=>{let active=true;apiGet<any>('/api/services').then(data=>{if(active){setCatalog(data?.data||{});}}).catch(e=>{if(active)setStatus({text:e.message,kind:'error'});}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[]);
+ const plans:Item[]=useMemo(()=>{
+  if(type==='DATA')return (catalog?.dataPlans||[]).filter((p:Item)=>String(p.network||'').toUpperCase()===selectedNetwork);
+  if(type==='CABLE')return (catalog?.cablePlans||[]).filter((p:Item)=>String(p.cable||'').toUpperCase()===selectedNetwork);
+  if(type==='ELECTRICITY')return catalog?.electricity||[];
+  if(type==='EDUCATION')return catalog?.education||[];
+  return [];
+ },[catalog,type,selectedNetwork]);
+ const choices=type==='AIRTIME'?networks: type==='CABLE'?Array.from(new Set((catalog?.cablePlans||[]).map((p:Item)=>String(p.cable||'').toUpperCase()))).map((n:string)=>({id:n,name:n,serviceID:''})):type==='ELECTRICITY'?plans.map((p:Item)=>({id:p.disco,name:p.disco,serviceID:p.serviceID})):type==='EDUCATION'?plans.map((p:Item)=>({id:p.serviceID,name:p.name||p.exam||p.service||p.serviceName,serviceID:p.serviceID})):networks;
+ const selectedChoice=choices.find((n:any)=>String(n.id).toUpperCase()===selectedNetwork)||choices[0];
+ useEffect(()=>{if(choices.length&&!choices.some((n:any)=>String(n.id).toUpperCase()===selectedNetwork)){setSelectedNetwork(String(choices[0].id).toUpperCase());setSelected(null);}},[choices,selectedNetwork]);
+ useEffect(()=>{if(type==='DATA'||type==='CABLE'||type==='EDUCATION'){setSelected(plans[0]||null);}else if(type==='ELECTRICITY'){setSelected(plans.find((p:Item)=>String(p.disco).toUpperCase()===selectedNetwork)||plans[0]||null);}},[plans,type,selectedNetwork]);
+ const verify=async()=>{
+  if(!phone.trim()){Alert.alert('Enter details',type==='CABLE'?'Enter your smartcard / IUC number.':'Enter your meter number.');return;}
+  if(!selected){Alert.alert('Select a service','Choose the provider first.');return;}
+  setBusy(true);setStatus(null);
+  try{
+   const result=type==='CABLE'?await apiPost<any>('/api/cable/verify',{serviceID:String(plans[0]?.serviceID||selected.serviceID||'1'),iucNum:phone.trim()}):await apiPost<any>('/api/electricity/verify',{serviceID:selected.serviceID,meterNum:phone.trim(),meterType});
+   if(!result.success)throw new Error(result.error||'Validation failed.');
+   const name=result.data?.customerName||result.data?.customer_name||'Customer';
+   setCustomerName(name);setVerified(result.data);setStatus({text:'Verified: '+name,kind:'success'});
+  }catch(e){setVerified(null);setStatus({text:e instanceof Error?e.message:'Unable to verify details.',kind:'error'});}
+  finally{setBusy(false);}
+ };
+ const startPurchase=async()=>{
+  if(type==='AIRTIME'&&!/^\d{10,11}$/.test(phone.replace(/\D/g,''))){Alert.alert('Invalid phone number','Enter a valid Nigerian phone number.');return;}
+  if(type==='DATA'&&!selected){Alert.alert('Select a data plan','Choose a plan before continuing.');return;}
+  if((type==='CABLE'||type==='ELECTRICITY')&&!verified){Alert.alert('Verification required','Verify the customer or meter details before purchasing.');return;}
+  if(type==='CABLE'&&!selected){Alert.alert('Select a package','Choose a cable package.');return;}
+  if(type==='EDUCATION'&&!selected){Alert.alert('Select a pin','Choose an examination PIN.');return;}
+  const numericAmount=type==='AIRTIME'?Number(amount):type==='DATA'||type==='CABLE'||type==='EDUCATION'?Number(selected?.amount||0)*(type==='EDUCATION'?Math.max(1,Number(quantity)||1):1):Number(amount);
+  if(!Number.isFinite(numericAmount)||numericAmount<=0){Alert.alert('Invalid amount','Enter a valid amount.');return;}
+  setShowPin(true);
+ };
+ const confirmPurchase=async()=>{
+  if(!/^\d{4}$/.test(pin)){Alert.alert('PIN required','Enter your 4-digit transaction PIN.');return;}
+  setBusy(true);setStatus(null);
+  try{
+   const {data:{user}}=await supabase.auth.getUser();if(!user)throw new Error('Your session has expired. Sign in again.');
+   const serviceID=type==='AIRTIME'?networks.find(n=>n.id===selectedNetwork)?.serviceID:type==='ELECTRICITY'?selected?.serviceID:selected?.serviceID;
+   const body:Record<string,unknown>={userId:user.id,serviceType:type,amount:type==='AIRTIME'?Number(amount):type==='EDUCATION'?Number(selected?.amount||0)*Math.max(1,Number(quantity)||1):type==='ELECTRICITY'?Number(amount):Number(selected?.amount||0),mobileNumber:type==='EDUCATION'?'':phone.trim(),serviceID,transactionPin:pin,paymentSource:'wallet'};
+   if(type==='AIRTIME')body.network=selectedNetwork;
+   if(type==='DATA'){body.network=selectedNetwork;body.planName=selected?.dataPlan;body.providerServiceID=selected?.providerServiceID;body.dataType=selected?.dataType;body.validity=selected?.validity;}
+   if(type==='CABLE'){body.network=selectedNetwork;body.planName=selected?.cablePlan;}
+   if(type==='ELECTRICITY'){body.network=selected?.disco;body.meterType;}
+   if(type==='EDUCATION')body.quantity=Math.max(1,Number(quantity)||1);
+   const result=await apiPost<any>('/api/purchase',body);
+   setShowPin(false);setPin('');
+   if(result.status&&result.status!=='success'){
+    setStatus({text:'Provider status: '+result.status+'. The transaction has been recorded for review; check your transaction history.',kind:'info'});
+   }else if(result.ok===true||result.success===true){
+    const extras=Array.isArray(result.pins)&&result.pins.length? '\n'+result.pins.map((p:any)=>typeof p==='string'?p:JSON.stringify(p)).join('\n'):'';
+    setStatus({text:(result.message||'Purchase completed successfully.')+extras,kind:'success'});
+    setVerified(null);
+   }else throw new Error(result.error||'The purchase could not be confirmed.');
+  }catch(e){setShowPin(false);setStatus({text:e instanceof Error?e.message:'Purchase failed. Check your transaction history before retrying.',kind:'error'});}
+  finally{setBusy(false);}
+ };
+ const choose=(id:string)=>{setSelectedNetwork(id.toUpperCase());setSelected(null);setVerified(null);setCustomerName('');};
+ if(!serviceNames[type])return <Page><Notice message="This service is not available." type="error"/></Page>;
+ return <Page><SectionTitle title={serviceNames[type]} sub="Confirm the details carefully before making a payment."/>
+ {loading?<ActivityIndicator size="large" color={C.blue}/>:<>
+ {choices.length>0?<><Text style={S.label}>{type==='AIRTIME'||type==='DATA'?'Network':type==='CABLE'?'TV provider':type==='ELECTRICITY'?'Electricity provider':'Examination'}</Text><View style={{flexDirection:'row',flexWrap:'wrap',gap:8,marginBottom:15}}>{choices.map((choice:any)=><Pressable key={choice.id} onPress={()=>choose(String(choice.id))} style={{paddingHorizontal:13,paddingVertical:11,borderRadius:11,borderWidth:1,borderColor:selectedNetwork===String(choice.id).toUpperCase()?C.blue:C.border,backgroundColor:selectedNetwork===String(choice.id).toUpperCase()?C.blueSoft:'#fff'}}><Text style={{fontWeight:'800',color:selectedNetwork===String(choice.id).toUpperCase()?C.blue:C.text}}>{choice.name||choice.id}</Text></Pressable>)}</View></>:null}
+ {type==='AIRTIME'?<><Field label="Phone number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="08012345678"/><Field label="Amount (₦)" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="Enter amount"/></>:null}
+ {type==='DATA'?<><Field label="Recipient phone number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="08012345678"/><Text style={S.label}>Select data plan</Text><View style={{gap:8,marginBottom:15}}>{plans.map((p,i)=><Pressable key={String(p.serviceID)+i} onPress={()=>setSelected(p)} style={{padding:14,borderRadius:12,borderWidth:1,borderColor:selected===p?C.blue:C.border,backgroundColor:selected===p?C.blueSoft:'#fff'}}><View style={S.row}><Text style={{fontWeight:'800',color:C.text,flex:1}}>{p.dataPlan||p.name||'Data plan'}</Text><Text style={{fontWeight:'900',color:C.blue}}>{naira(p.amount)}</Text></View><Text style={[S.subheading,{marginTop:4}]}>{p.dataType||''} {p.validity||''}</Text></Pressable>)}</View></>:null}
+ {type==='CABLE'?<><Field label="Smartcard / IUC number" value={phone} onChangeText={v=>{setPhone(v);setVerified(null);}} keyboardType="number-pad" placeholder="Enter decoder number"/><Button title="Verify decoder" onPress={verify} loading={busy} secondary/><Text style={[S.label,{marginTop:17}]}>Select subscription</Text><View style={{gap:8,marginBottom:15}}>{plans.map((p,i)=><Pressable key={String(p.serviceID)+i} onPress={()=>setSelected(p)} style={{padding:14,borderRadius:12,borderWidth:1,borderColor:selected===p?C.blue:C.border,backgroundColor:selected===p?C.blueSoft:'#fff'}}><View style={S.row}><Text style={{fontWeight:'800',color:C.text,flex:1}}>{p.cablePlan||p.name||p.planName}</Text><Text style={{fontWeight:'900',color:C.blue}}>{naira(p.amount)}</Text></View></Pressable>)}</View></>:null}
+ {type==='ELECTRICITY'?<><View style={{flexDirection:'row',gap:8,marginBottom:14}}>{[{id:1,name:'Prepaid'},{id:2,name:'Postpaid'}].map(m=><Pressable key={m.id} onPress={()=>{setMeterType(m.id);setVerified(null);}} style={{padding:12,borderRadius:10,borderWidth:1,borderColor:meterType===m.id?C.blue:C.border,backgroundColor:meterType===m.id?C.blueSoft:'#fff'}}><Text style={{fontWeight:'800',color:meterType===m.id?C.blue:C.text}}>{m.name}</Text></Pressable>)}</View><Field label="Meter number" value={phone} onChangeText={v=>{setPhone(v);setVerified(null);}} keyboardType="number-pad" placeholder="Enter meter number"/><Field label="Amount (₦)" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="Minimum amount depends on provider"/><Button title="Verify meter" onPress={verify} loading={busy} secondary/></>:null}
+ {type==='EDUCATION'?<><Text style={S.label}>Select examination PIN</Text><View style={{gap:8,marginBottom:15}}>{plans.map((p,i)=><Pressable key={String(p.serviceID)+i} onPress={()=>setSelected(p)} style={{padding:14,borderRadius:12,borderWidth:1,borderColor:selected===p?C.blue:C.border,backgroundColor:selected===p?C.blueSoft:'#fff'}}><View style={S.row}><Text style={{fontWeight:'800',color:C.text,flex:1}}>{p.name||p.exam||p.serviceName||'Education PIN'}</Text><Text style={{fontWeight:'900',color:C.blue}}>{naira(p.amount)}</Text></View></Pressable>)}</View><Field label="Quantity" value={quantity} onChangeText={v=>setQuantity(v.replace(/\D/g,'').slice(0,3))} keyboardType="number-pad"/></>:null}
+ {status?<Notice message={status.text} type={status.kind}/>:null}
+ {type==='CABLE'||type==='ELECTRICITY'?verified?<Notice message={'Verified customer: '+customerName+'. Review the details before payment.'} type="success"/>:null:null}
+ <View style={[S.card,{marginTop:10}]}>{type==='AIRTIME'?<Text style={{color:C.muted,fontSize:12}}>Network: {selectedNetwork}</Text>:null}<View style={[S.row,{marginBottom:8}]}><Text style={{color:C.muted}}>Amount</Text><Text style={{fontSize:18,fontWeight:'900',color:C.text}}>{naira(type==='AIRTIME'?amount:type==='ELECTRICITY'?amount:Number(selected?.amount||0)*(type==='EDUCATION'?Math.max(1,Number(quantity)||1):1))}</Text></View><Button title="Continue to payment" onPress={startPurchase} disabled={busy||loading||!catalog}/></View>
+ </>}
+ <Modal visible={showPin} transparent animationType="fade" onRequestClose={()=>setShowPin(false)}><View style={{flex:1,backgroundColor:'#0008',justifyContent:'center',padding:22}}><View style={[S.card,{padding:22}]}><Text style={{fontSize:20,fontWeight:'900',color:C.text}}>Confirm purchase</Text><Text style={[S.subheading,{marginTop:5,marginBottom:18}]}>Enter your 4-digit transaction PIN to authorize this payment.</Text><Field label="Transaction PIN" value={pin} onChangeText={v=>setPin(v.replace(/\D/g,'').slice(0,4))} keyboardType="number-pad" secureTextEntry maxLength={4}/><Button title="Confirm payment" onPress={confirmPurchase} loading={busy}/><Button title="Cancel" onPress={()=>{setShowPin(false);setPin('');}} secondary/></View></View></Modal>
+ </Page>;
+}
