@@ -33,6 +33,29 @@ jobs:
         run: npx --yes eas-cli@latest init --account mederhoo --non-interactive
       - name: Configure EAS Update
         run: npx --yes eas-cli@latest update:configure --non-interactive
+      - name: Configure production update channel for the custom APK pipeline
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const appPath = 'app.json';
+          const app = JSON.parse(fs.readFileSync(appPath, 'utf8'));
+          app.expo.updates = {
+            ...(app.expo.updates || {}),
+            enabled: true,
+            checkAutomatically: 'ON_LOAD',
+            fallbackToCacheTimeout: 0,
+            requestHeaders: {
+              ...(app.expo.updates?.requestHeaders || {}),
+              'expo-channel-name': 'production'
+            }
+          };
+          fs.writeFileSync(appPath, JSON.stringify(app, null, 2) + '\\n');
+          const easPath = 'eas.json';
+          const eas = JSON.parse(fs.readFileSync(easPath, 'utf8'));
+          eas.build.preview = { ...(eas.build.preview || {}), channel: 'preview' };
+          eas.build.production = { ...(eas.build.production || {}), channel: 'production' };
+          fs.writeFileSync(easPath, JSON.stringify(eas, null, 2) + '\\n');
+          NODE
       - name: Install SDK-compatible Expo Updates
         run: npx expo install expo-updates
       - name: Verify configuration
@@ -43,7 +66,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add mobile/app.json mobile/package.json mobile/package-lock.json
+          git add mobile/app.json mobile/eas.json mobile/package.json mobile/package-lock.json
           if ! git diff --cached --quiet; then
             git commit -m "Configure MederSub Expo automatic updates"
             git push origin HEAD:main
