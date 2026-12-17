@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback,useEffect,useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { supabase } from '@/lib/supabase';
@@ -22,7 +22,8 @@ export default function Home(){
  useEffect(()=>{load().finally(()=>setLoading(false));},[load]);
  const refresh=async()=>{setRefreshing(true);await load();setRefreshing(false);};
  const balance=Number(profile?.wallets?.[0]?.balance||0);
- return <Page><RefreshControl refreshing={refreshing} onRefresh={refresh}/><View style={[S.row,{marginBottom:24}]}><View><Brand small/><Text style={[S.subheading,{marginTop:5}]}>Hello, {profile?.full_name?.split(' ')[0]||'there'} 👋</Text></View><Pressable onPress={()=>router.push('/(tabs)/account')} style={{width:42,height:42,borderRadius:21,backgroundColor:C.blueSoft,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:18,color:C.blue,fontWeight:'900'}}>◎</Text></Pressable></View>
+ return <Page refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh}/>}>
+ <View style={[S.row,{marginBottom:24}]}><View><Brand small/><Text style={[S.subheading,{marginTop:5}]}>Hello, {profile?.full_name?.split(' ')[0]||'there'} 👋</Text></View><Pressable onPress={()=>router.push('/(tabs)/account')} style={{width:42,height:42,borderRadius:21,backgroundColor:C.blueSoft,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:18,color:C.blue,fontWeight:'900'}}>◎</Text></Pressable></View>
  {loading?<ActivityIndicator color={C.blue} size="large"/>:<>
  <View style={{backgroundColor:C.navy,borderRadius:22,padding:22,marginBottom:20}}>
   <Text style={{color:'#C8D2F0',fontSize:12,fontWeight:'700'}}>WALLET BALANCE</Text><Text style={{color:'#fff',fontSize:31,fontWeight:'900',marginTop:9}}>{naira(balance)}</Text>
