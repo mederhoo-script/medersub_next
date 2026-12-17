@@ -29,7 +29,7 @@ export default function Home(){
  useFocusEffect(useCallback(()=>{load().finally(()=>setLoading(false));},[load]));
  const refresh=async()=>{setRefreshing(true);await load();setRefreshing(false);};
  const balance=profile?.wallets?.[0]?.balance;const firstName=profile?.full_name?.trim()?.split(/\s+/)[0]||'there';const activeAccount=accounts.find(a=>a.status==='active');
- const shareAccount=()=>activeAccount?Share.share({message:'MederSub transfer account\\nBank: '+(activeAccount.bank_name||'')+'\\nAccount name: '+(activeAccount.account_name||'')+'\\nAccount number: '+(activeAccount.account_number||'')}):undefined;
+ const shareAccount=()=>activeAccount?Share.share({message:'MederSub transfer account\nBank: '+(activeAccount.bank_name||'')+'\nAccount name: '+(activeAccount.account_name||'')+'\nAccount number: '+(activeAccount.account_number||'')}):undefined;
  return <Page refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.purple}/>}>
   <View style={[S.row,{marginBottom:22,alignItems:'center'}]}>
    <View style={{flex:1}}><Brand small/><Text style={{color:C.muted,fontSize:12,fontWeight:'600',marginTop:5}}>Your secure everyday wallet</Text></View>
