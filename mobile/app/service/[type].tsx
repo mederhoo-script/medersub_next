@@ -1,5 +1,6 @@
 import { useEffect,useMemo,useState } from 'react';
 import { ActivityIndicator, Alert, Modal, Pressable, Text, View } from 'react-native';
+import * as LocalAuthentication from 'expo-local-authentication';
 import { useLocalSearchParams,router } from 'expo-router';
 import { supabase } from '@/lib/supabase';
 import { apiGet,apiPost } from '@/lib/api';
@@ -54,7 +55,7 @@ export default function ServicePurchase(){
   try{
    const {data:{user}}=await supabase.auth.getUser();if(!user)throw new Error('Your session has expired. Sign in again.');
    const serviceID=type==='AIRTIME'?networks.find(n=>n.id===selectedNetwork)?.serviceID:type==='ELECTRICITY'?selected?.serviceID:selected?.serviceID;
-   const body:Record<string,unknown>={userId:user.id,serviceType:type,amount:type==='AIRTIME'?Number(amount):type==='EDUCATION'?Number(selected?.amount||0)*Math.max(1,Number(quantity)||1):type==='ELECTRICITY'?Number(amount):Number(selected?.amount||0),mobileNumber:type==='EDUCATION'?'':phone.trim(),serviceID,transactionPin:pin,paymentSource:'wallet'};
+   const body:Record<string,unknown>={userId:user.id,serviceType:type,amount:type==='AIRTIME'?Number(amount):type==='EDUCATION'?Number(selected?.amount||0)*Math.max(1,Number(quantity)||1):type==='ELECTRICITY'?Number(amount):Number(selected?.amount||0),mobileNumber:type==='EDUCATION'?'':phone.trim(),serviceID,...(biometricToken?{biometricToken}:{transactionPin:pin}),paymentSource:'wallet'};
    if(type==='AIRTIME')body.network=selectedNetwork;
    if(type==='DATA'){body.network=selectedNetwork;body.planName=selected?.dataPlan;body.providerServiceID=selected?.providerServiceID;body.dataType=selected?.dataType;body.validity=selected?.validity;}
    if(type==='CABLE'){body.network=selectedNetwork;body.planName=selected?.cablePlan;}
@@ -72,6 +73,17 @@ export default function ServicePurchase(){
   }catch(e){setShowPin(false);setStatus({text:e instanceof Error?e.message:'Purchase failed. Check your transaction history before retrying.',kind:'error'});}
   finally{setBusy(false);}
  };
+ const confirmBiometric=async()=>{
+  setBusy(true);
+  try{
+   const [hardware,enrolled]=await Promise.all([LocalAuthentication.hasHardwareAsync(),LocalAuthentication.isEnrolledAsync()]);
+   if(!hardware||!enrolled)throw new Error('Set up fingerprint or Face ID on this device first, or use your transaction PIN.');
+   const auth=await LocalAuthentication.authenticateAsync({promptMessage:'Approve MederSub purchase',cancelLabel:'Use PIN',disableDeviceFallback:true});
+   if(!auth.success){setBusy(false);return;}
+   const approval=await apiPost<{token:string}>('/api/account/biometric',{action:'purchase-native'});
+   await confirmPurchase(approval.token);
+  }catch(e){setBusy(false);Alert.alert('Biometric approval unavailable',e instanceof Error?e.message:'Use your transaction PIN instead.');}
+ }; 
  const choose=(id:string)=>{setSelectedNetwork(id.toUpperCase());setSelected(null);setVerified(null);setCustomerName('');};
  if(!serviceNames[type])return <Page><Notice message="This service is not available." type="error"/></Page>;
  return <Page><SectionTitle title={serviceNames[type]} sub="Confirm the details carefully before making a payment."/>
@@ -86,6 +98,6 @@ export default function ServicePurchase(){
  {type==='CABLE'||type==='ELECTRICITY'?verified?<Notice message={'Verified customer: '+customerName+'. Review the details before payment.'} type="success"/>:null:null}
  <View style={[S.card,{marginTop:10}]}>{type==='AIRTIME'?<Text style={{color:C.muted,fontSize:12}}>Network: {selectedNetwork}</Text>:null}<View style={[S.row,{marginBottom:8}]}><Text style={{color:C.muted}}>Amount</Text><Text style={{fontSize:18,fontWeight:'900',color:C.text}}>{naira(type==='AIRTIME'?amount:type==='ELECTRICITY'?amount:Number(selected?.amount||0)*(type==='EDUCATION'?Math.max(1,Number(quantity)||1):1))}</Text></View><Button title="Continue to payment" onPress={startPurchase} disabled={busy||loading||!catalog}/></View>
  </>}
- <Modal visible={showPin} transparent animationType="fade" onRequestClose={()=>setShowPin(false)}><View style={{flex:1,backgroundColor:'#0008',justifyContent:'center',padding:22}}><View style={[S.card,{padding:22}]}><Text style={{fontSize:20,fontWeight:'900',color:C.text}}>Confirm purchase</Text><Text style={[S.subheading,{marginTop:5,marginBottom:18}]}>Enter your 4-digit transaction PIN to authorize this payment.</Text><Field label="Transaction PIN" value={pin} onChangeText={v=>setPin(v.replace(/\D/g,'').slice(0,4))} keyboardType="number-pad" secureTextEntry maxLength={4}/><Button title="Confirm payment" onPress={confirmPurchase} loading={busy}/><Button title="Cancel" onPress={()=>{setShowPin(false);setPin('');}} secondary/></View></View></Modal>
+ <Modal visible={showPin} transparent animationType="fade" onRequestClose={()=>setShowPin(false)}><View style={{flex:1,backgroundColor:'#0008',justifyContent:'center',padding:22}}><View style={[S.card,{padding:22}]}><Text style={{fontSize:20,fontWeight:'900',color:C.text}}>Confirm purchase</Text><Text style={[S.subheading,{marginTop:5,marginBottom:10}]}>Approve securely with biometrics or your transaction PIN.</Text><Button title="Use fingerprint / Face ID" onPress={confirmBiometric} loading={busy} secondary/><Text style={{textAlign:'center',color:C.muted,fontSize:12,marginTop:13,marginBottom:10}}>OR ENTER YOUR PIN</Text><Field label="Transaction PIN" value={pin} onChangeText={v=>setPin(v.replace(/\D/g,'').slice(0,4))} keyboardType="number-pad" secureTextEntry maxLength={4}/><Button title="Confirm payment" onPress={confirmPurchase} loading={busy}/><Button title="Cancel" onPress={()=>{setShowPin(false);setPin('');}} secondary/></View></View></Modal>
  </Page>;
 }
