@@ -1,0 +1,52 @@
+name: Configure MederSub Expo Updates
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: medersub-expo-update-setup
+  cancel-in-progress: false
+
+jobs:
+  configure:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.16.0
+      - name: Verify Expo token
+        run: test -n "$EXPO_TOKEN" || (echo "Missing EXPO_TOKEN repository secret." && exit 1)
+      - name: Install project dependencies
+        run: npm install --no-audit --no-fund
+      - name: Create or link Expo project
+        run: npx --yes eas-cli@latest init --account mederhoo --non-interactive
+      - name: Configure EAS Update
+        run: npx --yes eas-cli@latest update:configure --non-interactive
+      - name: Install SDK-compatible Expo Updates
+        run: npx expo install expo-updates
+      - name: Verify configuration
+        run: |
+          npx expo-doctor
+          node -e "const c=require('./app.json').expo; if(!c.extra?.eas?.projectId || !c.updates?.url || !c.runtimeVersion) process.exit(1); console.log('EAS project:', c.extra.eas.projectId); console.log('Runtime:', JSON.stringify(c.runtimeVersion));"
+      - name: Commit Expo Update configuration
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add mobile/app.json mobile/package.json mobile/package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Configure MederSub Expo automatic updates"
+            git push origin HEAD:main
+          else
+            echo "Expo Update configuration is already committed."
+          fi
