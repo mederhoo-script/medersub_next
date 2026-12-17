@@ -2,8 +2,8 @@ import React from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, TextInputProps, View } from 'react-native';
 import { C, S } from '@/theme';
 
-export function Page({children, scroll=true}: {children: React.ReactNode; scroll?: boolean}) {
-  return scroll ? <ScrollView style={S.screen} contentContainerStyle={S.content} keyboardShouldPersistTaps="handled">{children}</ScrollView> : <View style={S.screen}>{children}</View>;
+export function Page({children, scroll=true, refreshControl}: {children: React.ReactNode; scroll?: boolean; refreshControl?: React.ReactElement}) {
+  return scroll ? <ScrollView style={S.screen} contentContainerStyle={S.content} keyboardShouldPersistTaps="handled" refreshControl={refreshControl}>{children}</ScrollView> : <View style={S.screen}>{children}</View>;
 }
 export function Brand({small=false}: {small?: boolean}) {
   return <Text style={{fontSize:small?22:30,fontWeight:'900',letterSpacing:-1,color:C.navy}}>Meder<Text style={{color:C.pink}}>Sub</Text></Text>;
