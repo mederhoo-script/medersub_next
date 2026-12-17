@@ -18,6 +18,7 @@ export default function RootLayout() {
       <Stack.Screen name="digital-products" options={{ headerShown: true, title: "Digital products", headerStyle: { backgroundColor: C.card }, headerTintColor: C.text, headerTitleStyle: { fontWeight: "800" } }} />
       <Stack.Screen name="digital-orders" options={{ headerShown: true, title: "Digital orders", headerStyle: { backgroundColor: C.card }, headerTintColor: C.text, headerTitleStyle: { fontWeight: "800" } }} />
       <Stack.Screen name="fund" options={{ headerShown: true, title: 'Fund wallet', headerStyle: { backgroundColor: C.card }, headerTintColor: C.text, headerTitleStyle: { fontWeight: '800' } }} />
+      <Stack.Screen name="auth/callback" options={{ headerShown: false }} />
       <Stack.Screen name="reset-password" options={{ headerShown: false }} />
     </Stack>
   </>;
