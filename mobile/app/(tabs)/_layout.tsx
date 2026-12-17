@@ -2,7 +2,7 @@ import { Tabs } from 'expo-router';
 import { Text } from 'react-native';
 import { C } from '@/theme';
 
-const tab=(glyph:string)=>({color}:{color:string})=><Text style={{color,fontSize:19,fontWeight:'800'}}>{glyph}</Text>;
+const tab=(glyph:string)=>({color}:{color:any})=><Text style={{color,fontSize:19,fontWeight:'800'}}>{glyph}</Text>;
 export default function TabsLayout(){
  return <Tabs screenOptions={{headerShown:false,tabBarActiveTintColor:C.blue,tabBarInactiveTintColor:C.muted,tabBarStyle:{height:66,paddingTop:8,paddingBottom:9,borderTopColor:C.border,backgroundColor:C.card},tabBarLabelStyle:{fontSize:11,fontWeight:'700'}}}>
   <Tabs.Screen name="index" options={{title:'Home',tabBarIcon:tab('⌂')}}/>
