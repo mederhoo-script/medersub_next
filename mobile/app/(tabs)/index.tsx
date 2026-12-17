@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, RefreshControl, Text, View } from 'react-
 import { router } from 'expo-router';
 import { supabase } from '@/lib/supabase';
 import { apiGet } from '@/lib/api';
+import { appStorage } from '@/lib/storage';
 import { naira, dateTime, titleCase } from '@/lib/format';
 import { Brand, Page, SectionTitle } from '@/components/ui';
 import { C, S } from '@/theme';
@@ -12,12 +13,22 @@ export default function Home(){
  const [profile,setProfile]=useState<any>(null);const [tx,setTx]=useState<Tx[]>([]);const [accounts,setAccounts]=useState<any[]>([]);const [loading,setLoading]=useState(true);const [refreshing,setRefreshing]=useState(false);
  const load=useCallback(async()=>{
   const {data:{user}}=await supabase.auth.getUser();if(!user){router.replace('/(auth)/login');return;}
-  const [{data:p},{data:t}] = await Promise.all([
+  const cacheKey='dashboard-home:'+user.id;
+  const cachedRaw=await appStorage.getItem(cacheKey);
+  const cached=cachedRaw?JSON.parse(cachedRaw):null;
+  const [{data:p,error:profileError},{data:t,error:txError}] = await Promise.all([
    supabase.from('profiles').select('id,full_name,email,phone,reward_balance_ngn,wallets(balance)').eq('id',user.id).maybeSingle(),
    supabase.from('transactions').select('*').eq('user_id',user.id).order('created_at',{ascending:false}).limit(5)
   ]);
-  setProfile(p||{full_name:user.user_metadata?.full_name,email:user.email,wallets:[]});setTx((t||[]) as Tx[]);
-  try{const result=await apiGet<{accounts?:any[]}>('/api/payments/billstack/accounts');setAccounts(result.accounts||[]);}catch{}
+  if(profileError||txError){
+   if(cached){setProfile(cached.profile);setTx(cached.transactions||[]);setAccounts(cached.accounts||[]);}
+   return;
+  }
+  const nextProfile=p||{full_name:user.user_metadata?.full_name,email:user.email,wallets:[]};
+  let nextAccounts:any[]=[];
+  try{const result=await apiGet<{accounts?:any[]}>('/api/payments/billstack/accounts');nextAccounts=result.accounts||[];}catch{nextAccounts=cached?.accounts||[];}
+  setProfile(nextProfile);setTx((t||[]) as Tx[]);setAccounts(nextAccounts);
+  await appStorage.setItem(cacheKey,JSON.stringify({profile:nextProfile,transactions:t||[],accounts:nextAccounts}));
  },[]);
  useEffect(()=>{load().finally(()=>setLoading(false));},[load]);
  const refresh=async()=>{setRefreshing(true);await load();setRefreshing(false);};
