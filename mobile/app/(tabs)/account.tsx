@@ -1,0 +1,19 @@
+import { useEffect,useState } from 'react';
+import { Alert, Pressable, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { supabase } from '@/lib/supabase';
+import { apiGet,apiPost } from '@/lib/api';
+import { Button,Field,Page,SectionTitle,Notice } from '@/components/ui';
+import { C,S } from '@/theme';
+export default function Account(){
+ const [user,setUser]=useState<any>(null);const [pinStatus,setPinStatus]=useState<any>(null);const [showPin,setShowPin]=useState(false);const [currentPin,setCurrentPin]=useState('');const [pin,setPin]=useState('');const [confirm,setConfirm]=useState('');const [busy,setBusy]=useState(false);const [message,setMessage]=useState('');
+ useEffect(()=>{supabase.auth.getUser().then(({data})=>setUser(data.user));apiGet('/api/account/transaction-pin').then(setPinStatus).catch(()=>setPinStatus(null));},[]);
+ const savePin=async()=>{if(pin.length!==4||pin!==confirm){Alert.alert('Check your PIN','Enter matching 4-digit PINs.');return;}setBusy(true);try{const result=await apiPost<any>('/api/account/transaction-pin',{pin,confirmPin:confirm,...(pinStatus?.hasTransactionPin?{currentPin}:{})});setPinStatus(result);setMessage('Your transaction PIN has been updated.');setShowPin(false);setPin('');setConfirm('');setCurrentPin('');}catch(e){Alert.alert('Unable to update PIN',e instanceof Error?e.message:'Try again.');}finally{setBusy(false);}};
+ const logout=async()=>{await supabase.auth.signOut();router.replace('/(auth)/login');};
+ return <Page><SectionTitle title="Account" sub="Manage your profile and security."/><View style={[S.card,{marginBottom:14}]}><Text style={{fontSize:18,fontWeight:'900',color:C.text}}>{user?.user_metadata?.full_name||'MederSub user'}</Text><Text style={[S.subheading,{marginTop:5}]}>{user?.email||''}</Text><Text style={[S.subheading,{marginTop:3}]}>{user?.phone||user?.user_metadata?.phone||''}</Text></View>
+ <View style={[S.card,{marginBottom:14}]}><Text style={{fontSize:16,fontWeight:'900',color:C.text}}>Security</Text><View style={[S.row,{marginTop:14}]}><View style={{flex:1}}><Text style={{fontWeight:'800',color:C.text}}>Transaction PIN</Text><Text style={[S.subheading,{marginTop:3}]}>{pinStatus?.mustChangeTransactionPin?'Change your default PIN before purchases':pinStatus?.hasTransactionPin?'Active':'Not set'}</Text></View><Pressable onPress={()=>setShowPin(!showPin)}><Text style={{color:C.blue,fontWeight:'800'}}>{showPin?'Cancel':pinStatus?.hasTransactionPin?'Change':'Set up'}</Text></Pressable></View>
+ {showPin?<View style={{marginTop:15}}>{pinStatus?.hasTransactionPin?<Field label="Current PIN" value={currentPin} onChangeText={v=>setCurrentPin(v.replace(/\D/g,'').slice(0,4))} keyboardType="number-pad" secureTextEntry maxLength={4}/>:null}<Field label="New 4-digit PIN" value={pin} onChangeText={v=>setPin(v.replace(/\D/g,'').slice(0,4))} keyboardType="number-pad" secureTextEntry maxLength={4}/><Field label="Confirm new PIN" value={confirm} onChangeText={v=>setConfirm(v.replace(/\D/g,'').slice(0,4))} keyboardType="number-pad" secureTextEntry maxLength={4}/><Button title="Save transaction PIN" onPress={savePin} loading={busy}/></View>:null}{message?<Notice message={message} type="success"/>:null}</View>
+ <View style={[S.card,{marginBottom:14}]}><Text style={{fontWeight:'900',fontSize:16,color:C.text}}>Password</Text><Text style={[S.subheading,{marginTop:5,marginBottom:12}]}>Change your account password securely.</Text><Button title="Send password reset email" secondary onPress={async()=>{if(!user?.email)return;const {error}=await supabase.auth.resetPasswordForEmail(user.email,{redirectTo:'medersub://reset-password'});Alert.alert(error?'Unable to send':'Check your email',error?.message||'A password reset link has been sent.');}}/></View>
+ <Button title="Sign out" onPress={logout} secondary/>
+ </Page>;
+}
