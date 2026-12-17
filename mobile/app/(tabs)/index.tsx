@@ -1,6 +1,6 @@
 import { useCallback,useState } from 'react';
 import { useFocusEffect, router } from 'expo-router';
-import { ActivityIndicator, Pressable, RefreshControl, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, Share, Text, View } from 'react-native';
 import { supabase } from '@/lib/supabase';
 import { apiGet } from '@/lib/api';
 import { appStorage } from '@/lib/storage';
@@ -29,6 +29,7 @@ export default function Home(){
  useFocusEffect(useCallback(()=>{load().finally(()=>setLoading(false));},[load]));
  const refresh=async()=>{setRefreshing(true);await load();setRefreshing(false);};
  const balance=profile?.wallets?.[0]?.balance;const firstName=profile?.full_name?.trim()?.split(/\s+/)[0]||'there';const activeAccount=accounts.find(a=>a.status==='active');
+ const shareAccount=()=>activeAccount?Share.share({message:'MederSub transfer account\\nBank: '+(activeAccount.bank_name||'')+'\\nAccount name: '+(activeAccount.account_name||'')+'\\nAccount number: '+(activeAccount.account_number||'')}):undefined;
  return <Page refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.purple}/>}>
   <View style={[S.row,{marginBottom:22,alignItems:'center'}]}>
    <View style={{flex:1}}><Brand small/><Text style={{color:C.muted,fontSize:12,fontWeight:'600',marginTop:5}}>Your secure everyday wallet</Text></View>
@@ -62,8 +63,14 @@ export default function Home(){
     <View style={[S.row,{marginTop:10}]}><Text style={{fontSize:13,fontWeight:'800',color:C.text}}>{label}</Text><Text style={{fontSize:19,color:C.muted}}>›</Text></View>
    </Pressable>)}
   </View>
-  {activeAccount?<Pressable onPress={()=>router.push('/fund')} style={[S.card,{marginBottom:22,borderRadius:17,padding:16}]}><View style={S.row}><Text style={{fontWeight:'800',color:C.text}}>Your transfer account</Text><Text style={{fontSize:11,color:C.green,fontWeight:'800'}}>ACTIVE</Text></View><Text style={{fontSize:21,fontWeight:'900',color:C.purple,marginTop:8,letterSpacing:0.5}}>{activeAccount.account_number}</Text><Text style={[S.subheading,{marginTop:3}]}>{activeAccount.bank_name} · {activeAccount.account_name}</Text></Pressable>:null}
+  {activeAccount?<View style={[S.card,{marginBottom:22,borderRadius:18,padding:17}]}>
+   <View style={S.row}><View><Text style={{fontWeight:'900',color:C.text,fontSize:15}}>Transfer account</Text><Text style={[S.subheading,{marginTop:3}]}>Fund your wallet by bank transfer</Text></View><View style={{paddingHorizontal:10,paddingVertical:6,borderRadius:20,backgroundColor:C.greenSoft}}><Text style={{fontSize:10,color:C.green,fontWeight:'900'}}>ACTIVE</Text></View></View>
+   <Text style={{fontSize:24,fontWeight:'900',color:C.purple,marginTop:15,letterSpacing:0.6}}>{activeAccount.account_number}</Text>
+   <Text style={{fontSize:12,fontWeight:'700',color:C.text,marginTop:4}}>{activeAccount.bank_name}</Text>
+   <Text style={[S.subheading,{marginTop:2}]}>{activeAccount.account_name}</Text>
+   <Pressable accessibilityRole="button" onPress={shareAccount} style={{marginTop:14,backgroundColor:C.purpleSoft,borderRadius:11,paddingVertical:11,alignItems:'center'}}><Text style={{color:C.purple,fontWeight:'900',fontSize:12}}>Share account details</Text></Pressable>
+  </View>:null}
   <View style={[S.row,{marginBottom:12}]}><View><Text style={{fontSize:18,fontWeight:'900',color:C.text}}>Recent activity</Text><Text style={[S.subheading,{marginTop:3}]}>Your latest wallet transactions</Text></View><Pressable onPress={()=>router.push('/(tabs)/history')}><Text style={{color:C.purple,fontWeight:'800'}}>See all  ›</Text></Pressable></View>
-  {loading?<ActivityIndicator color={C.purple} style={{marginVertical:24}}/>:<View style={[S.card,{paddingVertical:5,borderRadius:17}]}>{tx.length===0?<Text style={[S.subheading,{padding:13}]}>Your recent transactions will appear here.</Text>:tx.map((item,i)=><View key={item.id||i} style={{paddingVertical:13,borderBottomWidth:i===tx.length-1?0:1,borderBottomColor:C.border}}><View style={S.row}><Text style={{fontWeight:'800',color:C.text,flex:1}}>{titleCase(item.meta?.service_type||item.type||'Transaction')}</Text><Text style={{fontWeight:'900',color:C.text}}>{naira(Math.abs(Number(item.amount||0)))}</Text></View><View style={[S.row,{marginTop:6}]}><Text style={S.subheading}>{dateTime(item.created_at)}</Text><Text style={{fontSize:10,fontWeight:'900',letterSpacing:.4,color:item.status==='success'?C.green:item.status==='failed'?C.red:C.amber}}>{String(item.status||'pending').toUpperCase()}</Text></View></View>)}</View>}
+  {loading?<ActivityIndicator color={C.purple} style={{marginVertical:24}}/>:<View style={[S.card,{paddingVertical:5,borderRadius:17}]}>{tx.length===0?<Text style={[S.subheading,{padding:13}]}>Your recent transactions will appear here.</Text>:tx.map((item,i)=><Pressable accessibilityRole="button" accessibilityLabel="Open transaction history" onPress={()=>router.push('/(tabs)/history')} key={item.id||i} style={{paddingVertical:13,borderBottomWidth:i===tx.length-1?0:1,borderBottomColor:C.border}}><View style={S.row}><Text style={{fontWeight:'800',color:C.text,flex:1}}>{titleCase(item.meta?.service_type||item.type||'Transaction')}</Text><Text style={{fontWeight:'900',color:C.text}}>{naira(Math.abs(Number(item.charged_amount??item.amount??0)))}</Text></View><View style={[S.row,{marginTop:6}]}><Text style={S.subheading}>{dateTime(item.created_at)}</Text><Text style={{fontSize:10,fontWeight:'900',letterSpacing:.4,color:String(item.status).toLowerCase()==='success'?C.green:String(item.status).toLowerCase()==='failed'?C.red:C.amber}}>{String(item.status||'pending').toUpperCase()}</Text></View></Pressable>)}</View>}
  </Page>;
 }
