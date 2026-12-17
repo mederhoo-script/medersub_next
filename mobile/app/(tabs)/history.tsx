@@ -1,12 +1,13 @@
 import { useCallback,useEffect,useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { supabase } from '@/lib/supabase';
+import { appStorage } from '@/lib/storage';
 import { naira,dateTime,titleCase } from '@/lib/format';
 import { Page,SectionTitle,Button } from '@/components/ui';
 import { C,S } from '@/theme';
 export default function History(){
  const [rows,setRows]=useState<any[]>([]);const [busy,setBusy]=useState(true);const [refreshing,setRefreshing]=useState(false);const [receipt,setReceipt]=useState<any>(null);
- const load=useCallback(async()=>{const {data:{user}}=await supabase.auth.getUser();if(!user)return;const {data,error}=await supabase.from('transactions').select('*').eq('user_id',user.id).order('created_at',{ascending:false}).limit(100);if(!error)setRows(data||[]);},[]);
+ const load=useCallback(async()=>{const {data:{user}}=await supabase.auth.getUser();if(!user)return;const key='transactions:'+user.id;const cachedRaw=await appStorage.getItem(key);const cached=cachedRaw?JSON.parse(cachedRaw):[];const {data,error}=await supabase.from('transactions').select('*').eq('user_id',user.id).order('created_at',{ascending:false}).limit(100);if(error){setRows(cached);return;}setRows(data||[]);await appStorage.setItem(key,JSON.stringify(data||[]));},[]);
  useEffect(()=>{load().finally(()=>setBusy(false));},[load]);
  const refresh=async()=>{setRefreshing(true);await load();setRefreshing(false);};
  return <View style={S.screen}><ScrollView contentContainerStyle={{padding:20,paddingBottom:36}} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh}/>}>
