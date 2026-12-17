@@ -1,4 +1,5 @@
-import { useCallback,useEffect,useState } from 'react';
+import { useCallback,useState } from 'react';
+import { useFocusEffect } from 'expo-router';
 import { ActivityIndicator, Pressable, RefreshControl, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { supabase } from '@/lib/supabase';
@@ -16,7 +17,7 @@ export default function Home(){
   const cacheKey='dashboard-home:'+user.id;
   const cachedRaw=await appStorage.getItem(cacheKey);
   let cached:any=null;try{cached=cachedRaw?JSON.parse(cachedRaw):null;}catch{cached=null;}
-  const [{data:p,error:profileError},{data:t,error:txError},{data:wallet,error:walletError}] = await Promise.all([
+  const [{data:p},{data:t,error:txError},{data:wallet,error:walletError}] = await Promise.all([
    supabase.from('profiles').select('id,full_name,email,phone,reward_balance_ngn').eq('id',user.id).maybeSingle(),
    supabase.from('transactions').select('*').eq('user_id',user.id).order('created_at',{ascending:false}).limit(5),
    supabase.from('wallets').select('balance').eq('user_id',user.id).maybeSingle()
@@ -31,7 +32,7 @@ export default function Home(){
   setProfile(nextProfile);setTx(nextTransactions);setAccounts(nextAccounts);
   try{await appStorage.setItem(cacheKey,JSON.stringify({profile:nextProfile,transactions:nextTransactions.slice(0,5),accounts:nextAccounts}));}catch{}
  },[]);
- useEffect(()=>{load().finally(()=>setLoading(false));},[load]);
+ useFocusEffect(useCallback(()=>{load().finally(()=>setLoading(false));},[load]));
  const refresh=async()=>{setRefreshing(true);await load();setRefreshing(false);};
  const balance=profile?.wallets?.[0]?.balance;
  return <Page refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh}/>}>
