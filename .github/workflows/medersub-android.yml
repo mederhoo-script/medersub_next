@@ -78,7 +78,7 @@ jobs:
             git add package.json package-lock.json assets/icon.png assets/splash.png assets/adaptive-icon.png
             if ! git diff --cached --quiet; then
               git commit -m "Prepare native app assets and lock mobile dependencies"
-              git push origin HEAD:main
+              git push origin HEAD:main || echo "Lockfile/assets are ready in this build but automatic push was blocked by repository permissions."
             fi
           else
             echo "A newer main commit exists; skipping automatic lockfile commit."
