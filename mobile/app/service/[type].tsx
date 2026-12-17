@@ -30,7 +30,7 @@ export default function ServicePurchase(){
  const choices=type==='AIRTIME'?networks: type==='CABLE'?Array.from(new Set((catalog?.cablePlans||[]).map((p:Item)=>String(p.cable||'').toUpperCase()))).map((n:string)=>({id:n,name:n,serviceID:''})):type==='ELECTRICITY'?plans.map((p:Item)=>({id:p.disco,name:p.disco,serviceID:p.serviceID})):type==='EDUCATION'?plans.map((p:Item)=>({id:p.serviceID,name:p.type||p.name||p.exam||p.service||p.serviceName,serviceID:p.serviceID})):networks;
  const selectedChoice=choices.find((n:any)=>String(n.id).toUpperCase()===selectedNetwork)||choices[0];
  useEffect(()=>{if(choices.length&&!choices.some((n:any)=>String(n.id).toUpperCase()===selectedNetwork)){setSelectedNetwork(String(choices[0].id).toUpperCase());setSelected(null);}},[choices,selectedNetwork]);
- useEffect(()=>{if(type==='DATA'||type==='CABLE'||type==='EDUCATION'){setSelected(plans[0]||null);}else if(type==='ELECTRICITY'){setSelected(plans.find((p:Item)=>String(p.disco).toUpperCase()===selectedNetwork)||plans[0]||null);}},[plans,type,selectedNetwork]);
+ useEffect(()=>{if(type==='DATA'||type==='CABLE'){setSelected(plans[0]||null);}else if(type==='EDUCATION'){setSelected(plans.find((p:Item)=>String(p.serviceID).toUpperCase()===selectedNetwork)||plans[0]||null);}else if(type==='ELECTRICITY'){setSelected(plans.find((p:Item)=>String(p.disco).toUpperCase()===selectedNetwork)||plans[0]||null);}},[plans,type,selectedNetwork]);
  const verify=async()=>{
   if(!phone.trim()){Alert.alert('Enter details',type==='CABLE'?'Enter your smartcard / IUC number.':'Enter your meter number.');return;}
   if(!selected){Alert.alert('Select a service','Choose the provider first.');return;}
