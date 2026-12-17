@@ -84,7 +84,7 @@ export default function ServicePurchase(){
    if(result.status&&String(result.status).toLowerCase()!=='success'){
     const providerStatus=String(result.status).toLowerCase();
     setPurchaseOutcome(['pending','processing','queued'].includes(providerStatus)?'pending':'failed');
-    setStatus({text:'Provider status: '+result.status+'. This is not a confirmed success. Check transaction history and do not submit the purchase again.',kind:'info'});
+    setStatus({text:result.message||('Provider status: '+result.status+'. This is not a confirmed success. Check transaction history and do not submit the purchase again.'),kind:'info'});
    }else if(result.ok===true||result.success===true){
     setPurchaseOutcome('success');
     const extras=Array.isArray(result.pins)&&result.pins.length? '\n'+result.pins.map((p:any)=>typeof p==='string'?p:JSON.stringify(p)).join('\n'):'';
