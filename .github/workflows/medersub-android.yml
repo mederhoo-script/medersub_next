@@ -124,7 +124,7 @@ jobs:
         run: |
           ./gradlew assembleRelease --no-daemon
           cp app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/medersub.apk
-          apksigner verify --verbose app/build/outputs/apk/release/medersub.apk
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose app/build/outputs/apk/release/medersub.apk
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
