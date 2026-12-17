@@ -16,6 +16,10 @@ on:
       - 'public/manifest.json'
       - '.github/workflows/android-apk.yml'
 
+concurrency:
+  group: medersub-android-release
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
