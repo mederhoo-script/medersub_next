@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 export const C = {
-  navy: '#101B3D', blue: '#2864E8', blueSoft: '#EAF0FF', pink: '#E83E8C',
+  navy: '#24164D', blue: '#7047E8', blueSoft: '#F0EBFF', purple: '#7047E8', purpleSoft: '#F0EBFF', blueAccent: '#2875E8', pink: '#2875E8',
   bg: '#F5F7FB', card: '#FFFFFF', text: '#17213B', muted: '#77819A',
   border: '#E7EAF1', green: '#16865B', greenSoft: '#E7F7EF',
   red: '#C83D4D', redSoft: '#FDECEF', amber: '#A56B12', amberSoft: '#FFF5DF'
