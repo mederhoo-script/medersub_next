@@ -48,8 +48,6 @@ jobs:
           test -n "$ANDROID_KEY_PASSWORD" || (echo "Missing ANDROID_KEY_PASSWORD." && exit 1)
       - name: Install dependencies
         run: npm install --no-audit --no-fund
-      - name: Align Expo native dependencies
-        run: npx expo install --fix
       - name: Prepare square native app images from the approved logo
         run: |
           python3 -m pip install --quiet Pillow
