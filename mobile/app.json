@@ -35,9 +35,6 @@
           "faceIDPermission": "Allow MederSub to use Face ID to approve transactions."
         }
       ]
-    ],
-    "experiments": {
-      "typedRoutes": true
-    }
+    ]
   }
 }
