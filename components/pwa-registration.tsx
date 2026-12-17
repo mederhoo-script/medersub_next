@@ -3,10 +3,11 @@
 import { useEffect } from 'react';
 
 const MIGRATION_KEY = 'medersub-pwa-migration-v2';
+let migrationCompletedInMemory = false;
 
 export default function PwaRegistration() {
   useEffect(() => {
-    if (!('serviceWorker' in navigator)) return;
+    if (process.env.NODE_ENV !== 'production' || !('serviceWorker' in navigator)) return;
 
     let cancelled = false;
 
@@ -14,11 +15,11 @@ export default function PwaRegistration() {
       if (cancelled || !navigator.onLine) return;
 
       try {
-        let shouldMigrate = false;
+        let shouldMigrate = !migrationCompletedInMemory;
         try {
           shouldMigrate = window.localStorage.getItem(MIGRATION_KEY) !== 'complete';
         } catch {
-          // If storage is unavailable, avoid repeatedly deleting registrations.
+          // Fall back to an in-memory guard when browser storage is restricted.
         }
 
         if (shouldMigrate) {
@@ -41,6 +42,7 @@ export default function PwaRegistration() {
         });
         await registration.update().catch(() => undefined);
 
+        migrationCompletedInMemory = true;
         if (shouldMigrate) {
           try {
             window.localStorage.setItem(MIGRATION_KEY, 'complete');
