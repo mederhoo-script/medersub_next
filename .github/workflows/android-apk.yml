@@ -72,11 +72,14 @@ jobs:
           chmod +x ./gradlew
           ./gradlew --no-daemon assembleRelease
 
+      - name: Prepare branded APK filename
+        run: cp android/app/build/outputs/apk/release/app-release.apk android/app/build/outputs/apk/release/medersub.apk
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: medersub-release-apk
-          path: android/app/build/outputs/apk/release/app-release.apk
+          path: android/app/build/outputs/apk/release/medersub.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -86,5 +89,5 @@ jobs:
           tag_name: android-build-${{ github.run_number }}
           name: MEDERSUB Android build ${{ github.run_number }}
           body: Signed MEDERSUB Android application package.
-          files: android/app/build/outputs/apk/release/app-release.apk
+          files: android/app/build/outputs/apk/release/medersub.apk
           make_latest: true
