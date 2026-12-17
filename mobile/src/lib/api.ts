@@ -13,7 +13,10 @@ async function authCookie(){
   if(refreshed.error||!refreshed.data.session)throw new ApiError('Your session expired. Please sign in again.',401);
   session=refreshed.data.session;
  }
- return `sb-${projectRef}-auth-token=base64-${Base64.encode(JSON.stringify(session),true)}`;
+ const key=`sb-${projectRef}-auth-token`;const encoded=`base64-${Base64.encode(JSON.stringify(session),true)}`;
+ if(encoded.length<=3000)return `${key}=${encoded}`;
+ const chunks=encoded.match(/.{1,3000}/g)||[];
+ return chunks.map((chunk,index)=>`${key}.${index}=${chunk}`).join('; ');
 }
 export async function api<T>(path:string,init:RequestInit={}):Promise<T>{
  const cookie=await authCookie();const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),25000);
