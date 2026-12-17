@@ -41,17 +41,17 @@ export default function Home(){
    <Text style={{fontSize:23,fontWeight:'900',color:C.text,letterSpacing:-0.5}}>Welcome back, {firstName}</Text>
    <Text style={[S.subheading,{marginTop:4}]}>What would you like to do today?</Text>
   </View>
-  <View style={{backgroundColor:C.navy,borderRadius:24,padding:20,marginBottom:24,overflow:'hidden'}}>
+  <View style={{backgroundColor:C.navy,borderRadius:25,padding:21,marginBottom:25,overflow:'hidden'}}>
    <View style={{position:'absolute',right:-32,top:-48,width:150,height:150,borderRadius:75,borderWidth:24,borderColor:'#FFFFFF0D'}}/>
    <View style={{position:'absolute',right:55,bottom:-70,width:140,height:140,borderRadius:70,backgroundColor:'#7047E822'}}/>
    <View style={[S.row,{marginBottom:17}]}>
     <View><Text style={{color:'#D9D1F7',fontSize:11,fontWeight:'800',letterSpacing:1.1}}>WALLET OVERVIEW</Text><Text style={{color:'#FFFFFFA8',fontSize:12,marginTop:5}}>Available balance</Text></View>
     <View style={{paddingHorizontal:11,paddingVertical:7,borderRadius:20,backgroundColor:'#FFFFFF17',flexDirection:'row',alignItems:'center',gap:6}}><View style={{width:6,height:6,borderRadius:3,backgroundColor:'#67D9A5'}}/><Text style={{color:'#F1EDFF',fontSize:10,fontWeight:'800'}}>SECURE WALLET</Text></View>
    </View>
-   <Text style={{color:'#fff',fontSize:31,fontWeight:'900',letterSpacing:-0.8,marginBottom:18}}>{balance===undefined?'Balance unavailable':naira(balance)}</Text>
+   <Text style={{color:'#fff',fontSize:32,fontWeight:'900',letterSpacing:-1,marginBottom:19}}>{balance===undefined?'Balance unavailable':naira(balance)}</Text>
    <View style={{height:1,backgroundColor:'#FFFFFF25',marginBottom:16}}/>
    <View style={[S.row,{gap:10}]}>
-    <Pressable accessibilityRole="button" onPress={()=>router.push('/fund')} style={{flex:1,backgroundColor:C.blueAccent,borderRadius:13,paddingVertical:13,alignItems:'center',justifyContent:'center'}}><Text style={{color:'#fff',fontWeight:'900',fontSize:13}}>＋  Add money</Text></Pressable>
+    <Pressable accessibilityRole="button" onPress={()=>router.push('/fund')} style={{flex:1,backgroundColor:C.blueAccent,borderRadius:13,paddingVertical:14,alignItems:'center',justifyContent:'center'}}><Text style={{color:'#fff',fontWeight:'900',fontSize:13}}>＋  Add money</Text></Pressable>
     <Pressable accessibilityRole="button" onPress={()=>router.push('/(tabs)/history')} style={{flex:1,borderWidth:1,borderColor:'#FFFFFF55',borderRadius:13,paddingVertical:13,alignItems:'center',justifyContent:'center'}}><Text style={{color:'#fff',fontWeight:'800',fontSize:13}}>View activity</Text></Pressable>
    </View>
   </View>
