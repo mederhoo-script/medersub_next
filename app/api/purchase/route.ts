@@ -397,25 +397,30 @@ export async function POST(req: Request) {
         }
 
         if (balanceUpdateError) {
-            console.error('CRITICAL: Failed to deduct balance', userId, totalCharge, balanceUpdateError);
+            console.error('CRITICAL: Provider confirmed purchase but wallet deduction failed', userId, totalCharge, balanceUpdateError);
         }
 
-        // 4. Record Transaction
-        await supabaseAdmin.from('transactions').insert({
+        // Record the provider result before returning anything to the client.
+        // A provider success is not a completed platform transaction until the
+        // user's selected balance has also been debited successfully.
+        const transactionStatus = balanceUpdateError ? 'pending' : 'success';
+        const transactionInsert = await supabaseAdmin.from('transactions').insert({
             user_id: userId,
             type: 'purchase',
-            amount: Number(amount), // Provider cost
-            charged_amount: totalCharge, // What user paid (includes profit)
+            amount: Number(amount),
+            charged_amount: totalCharge,
             service_type: serviceType,
-            status: 'success',
+            status: transactionStatus,
             reference: apiResponse.data?.reference || apiResponse.reference || providerRequestReference || `REF-${Date.now()}`,
             provider,
             provider_ref: apiResponse.data?.reference || apiResponse.reference || providerRequestReference || null,
             meta: {
-                service_type: serviceType, // 'AIRTIME', 'DATA', 'EDUCATION', etc.
+                service_type: serviceType,
                 mobile: mobileNumber,
-                network: network,
+                network,
                 provider,
+                provider_status: String(apiResponse.status || 'success').toLowerCase(),
+                provider_message: providerResponseMessage(apiResponse, ''),
                 ...(serviceType === 'DATA' ? {
                     plan_name: planName || null,
                     data_type: body.dataType || null,
@@ -425,16 +430,46 @@ export async function POST(req: Request) {
                 balance_before: currentBalance,
                 balance_after: balanceUpdateError ? currentBalance : newBalance,
                 balance_type: selectedPaymentSource,
-                inlomax_id: apiResponse.data?.id,
-                provider_ref: apiResponse.data?.reference,
+                settlement_error: balanceUpdateError?.message || null,
+                inlomax_id: apiResponse.data?.id || null,
+                provider_ref: apiResponse.data?.reference || apiResponse.reference || providerRequestReference || null,
                 markup_applied: markupToApply,
                 profit: markupToApply,
                 ...(serviceType === 'EDUCATION' && apiResponse.data?.pins ? { pins: apiResponse.data.pins } : {})
             }
         });
 
+        if (transactionInsert.error) {
+            console.error('CRITICAL: Provider purchase completed but transaction history insert failed', {
+                userId, totalCharge, provider, providerReference: apiResponse.data?.reference || apiResponse.reference,
+                error: transactionInsert.error,
+            });
+            // Never tell the client this is a completed purchase when its
+            // durable transaction record could not be written.
+            return jsonSuccess({
+                success: false,
+                status: 'pending',
+                recorded: false,
+                message: 'The provider returned a successful response, but MederSub could not save the receipt. Do not retry this purchase. Contact support and quote the provider reference.',
+                providerReference: apiResponse.data?.reference || apiResponse.reference || providerRequestReference || null,
+            });
+        }
+
+        if (balanceUpdateError) {
+            return jsonSuccess({
+                success: false,
+                status: 'pending',
+                recorded: true,
+                newBalance: currentBalance,
+                message: 'The provider returned a successful response, but your wallet debit needs review. This purchase is recorded for reconciliation. Do not submit it again.',
+                providerReference: apiResponse.data?.reference || apiResponse.reference || providerRequestReference || null,
+            });
+        }
+
         return jsonSuccess({
             success: true,
+            status: 'success',
+            recorded: true,
             newBalance,
             message: apiResponse.message,
             ...(serviceType === 'EDUCATION' && apiResponse.data?.pins ? { pins: apiResponse.data.pins } : {})
