@@ -10,11 +10,6 @@
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "icon": "./assets/icon.png",
-    "splash": {
-      "image": "./assets/splash.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#F7F8FC"
-    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.medersub.app"
@@ -36,7 +31,15 @@
           "faceIDPermission": "Allow MederSub to use Face ID to approve transactions."
         }
       ],
-      "expo-splash-screen"
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#F7F8FC",
+          "image": "./assets/splash.png",
+          "imageWidth": 220,
+          "resizeMode": "contain"
+        }
+      ]
     ]
   }
 }
