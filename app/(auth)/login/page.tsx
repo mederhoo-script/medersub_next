@@ -1,7 +1,6 @@
 'use client';
-import { useSyncExternalStore, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { Lock, Mail, Loader2, Eye, EyeOff } from 'lucide-react';
 import dynamic from 'next/dynamic';
@@ -9,13 +8,9 @@ import dynamic from 'next/dynamic';
 const TelegramButton = dynamic(() => import('@/components/auth/telegram-button'), { ssr: false });
 const TelegramMiniAppLogin = dynamic(() => import('@/components/auth/telegram-miniapp-login'), { ssr: false });
 
-// useSyncExternalStore snapshot functions defined outside the component so their
-// references are stable across renders (required by the hook's contract).
-function noOpSubscribe() { return () => {} }
-function getTelegramSnapshot() {
-    return !!((window as { Telegram?: { WebApp?: { initData?: string } } }).Telegram?.WebApp?.initData);
-}
-function getServerSnapshot() { return false }
+type TelegramWindow = Window & {
+    Telegram?: { WebApp?: { initData?: string } };
+};
 
 export default function LoginPage() {
     const [email, setEmail] = useState('');
@@ -23,38 +18,70 @@ export default function LoginPage() {
     const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    // useSyncExternalStore: returns false on the server, then re-checks on the
-    // client after hydration — safe, no setState-in-effect, no hydration mismatch.
-    const isTelegram = useSyncExternalStore(noOpSubscribe, getTelegramSnapshot, getServerSnapshot);
-    const router = useRouter();
+    const [isTelegram, setIsTelegram] = useState(false);
 
-    const handleLogin = async (e: React.FormEvent) => {
-        e.preventDefault();
+    // Telegram's SDK is loaded asynchronously on this page only. It no longer
+    // blocks parsing/hydration for every route in the application.
+    useEffect(() => {
+        const telegramWindow = window as TelegramWindow;
+        if (telegramWindow.Telegram?.WebApp?.initData) {
+            setIsTelegram(true);
+            return;
+        }
+
+        const script = document.createElement('script');
+        script.src = 'https://telegram.org/js/telegram-web-app.js';
+        script.async = true;
+        script.onload = () => {
+            if ((window as TelegramWindow).Telegram?.WebApp?.initData) {
+                setIsTelegram(true);
+            }
+        };
+        document.head.appendChild(script);
+
+        return () => {
+            script.onload = null;
+        };
+    }, []);
+
+    const handleLogin = async (event: React.FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        if (loading) return;
+
         setLoading(true);
         setError(null);
 
         try {
-            const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-            if (error) {
-                setError(error.message.toLowerCase().includes('invalid login credentials')
+            const { data, error: authError } = await supabase.auth.signInWithPassword({
+                email: email.trim().toLowerCase(),
+                password,
+            });
+
+            if (authError) {
+                setError(authError.message.toLowerCase().includes('invalid login credentials')
                     ? 'Incorrect email or password. Please try again.'
-                    : 'Unable to sign in with those details. Please try again.');
+                    : authError.message || 'Unable to sign in. Please try again.');
                 return;
             }
 
-            console.log('Login Success! User:', data.user?.email);
-            console.log('Session:', data.session ? 'Active' : 'Missing');
-            router.refresh();
-            router.push('/dashboard');
-        } catch {
-            setError('Unable to sign in right now. Check your connection and try again.');
+            if (!data.session || !data.user) {
+                setError('Sign-in did not create a session. Please try again.');
+                return;
+            }
+
+            // A full navigation ensures the newly written Supabase cookies are
+            // sent on the first protected request (including iOS Safari).
+            window.location.assign('/dashboard');
+        } catch (err) {
+            console.error('[Auth] Login failed:', err);
+            setError(err instanceof Error
+                ? err.message
+                : 'Unable to sign in right now. Check your connection and try again.');
         } finally {
             setLoading(false);
         }
     };
 
-    // Inside Telegram Mini App: show a loading screen and let TelegramMiniAppLogin
-    // silently authenticate and redirect to /dashboard. Never show the email/password form.
     if (isTelegram) {
         return (
             <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 gap-4">
@@ -63,7 +90,6 @@ export default function LoginPage() {
         );
     }
 
-    // Normal browser — show the standard login form.
     return (
         <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4 sm:px-6 lg:px-8">
             <div className="max-w-md w-full space-y-8 bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
@@ -79,11 +105,12 @@ export default function LoginPage() {
                             </div>
                             <input
                                 type="email"
+                                autoComplete="email"
                                 required
                                 className="appearance-none rounded-lg relative block w-full pl-10 px-3 py-3 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm"
                                 placeholder="Email address"
                                 value={email}
-                                onChange={(e) => setEmail(e.target.value)}
+                                onChange={(event) => setEmail(event.target.value)}
                             />
                         </div>
                         <div className="relative">
@@ -91,28 +118,26 @@ export default function LoginPage() {
                                 <Lock className="h-5 w-5 text-gray-400" />
                             </div>
                             <input
-                                type={showPassword ? "text" : "password"}
+                                type={showPassword ? 'text' : 'password'}
+                                autoComplete="current-password"
                                 required
                                 className="appearance-none rounded-lg relative block w-full pl-10 pr-10 py-3 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm"
                                 placeholder="Password"
                                 value={password}
-                                onChange={(e) => setPassword(e.target.value)}
+                                onChange={(event) => setPassword(event.target.value)}
                             />
                             <button
                                 type="button"
                                 onClick={() => setShowPassword(!showPassword)}
                                 className="absolute inset-y-0 right-0 pr-3 flex items-center"
+                                aria-label={showPassword ? 'Hide password' : 'Show password'}
                             >
-                                {showPassword ? (
-                                    <EyeOff className="h-5 w-5 text-gray-400 hover:text-gray-600" />
-                                ) : (
-                                    <Eye className="h-5 w-5 text-gray-400 hover:text-gray-600" />
-                                )}
+                                {showPassword ? <EyeOff className="h-5 w-5 text-gray-400 hover:text-gray-600" /> : <Eye className="h-5 w-5 text-gray-400 hover:text-gray-600" />}
                             </button>
                         </div>
                     </div>
 
-                    {error && <div className="text-red-500 text-sm text-center">{error}</div>}
+                    {error && <div role="alert" aria-live="polite" className="text-red-600 text-sm text-center">{error}</div>}
 
                     <div className="flex items-center justify-end">
                         <div className="text-sm">
@@ -132,16 +157,12 @@ export default function LoginPage() {
                         </button>
                     </div>
 
-                    <div>
-                        <TelegramButton />
-                    </div>
+                    <div><TelegramButton /></div>
                 </form>
                 <div className="text-center text-sm">
                     <p className="text-gray-600">
                         Don&apos;t have an account?{' '}
-                        <Link href="/register" className="font-medium text-blue-600 hover:text-blue-500">
-                            Sign up
-                        </Link>
+                        <Link href="/register" className="font-medium text-blue-600 hover:text-blue-500">Sign up</Link>
                     </p>
                 </div>
             </div>
