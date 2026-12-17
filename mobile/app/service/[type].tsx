@@ -57,7 +57,7 @@ export default function ServicePurchase(){
   if(!biometricToken&&!/^\d{4}$/.test(pin)){Alert.alert('PIN required','Enter your 4-digit transaction PIN.');return;}
   setBusy(true);setStatus(null);
   try{
-   const {data:{session}}=await supabase.auth.getSession();if(!user)throw new Error('Your session has expired. Sign in again.');
+   const {data:{session}}=await supabase.auth.getSession();const user=session?.user;if(!user)throw new Error('Your session has expired. Sign in again.');
    const serviceID=type==='AIRTIME'?networks.find(n=>n.id===selectedNetwork)?.serviceID:type==='ELECTRICITY'?selected?.serviceID:selected?.serviceID;
    const body:Record<string,unknown>={userId:user.id,serviceType:type,amount:type==='AIRTIME'?Number(amount):type==='EDUCATION'?moneyNumber(selected?.amount)*Math.max(1,Number(quantity)||1):type==='ELECTRICITY'?Number(amount):moneyNumber(selected?.amount),mobileNumber:type==='EDUCATION'?'':phone.trim(),serviceID,...(biometricToken?{biometricToken}:{transactionPin:pin}),paymentSource};
    if(type==='AIRTIME'){body.network=selectedNetwork;body.portedNumber=portedNumber;}
