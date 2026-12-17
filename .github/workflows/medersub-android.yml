@@ -9,7 +9,11 @@ on:
       - ".github/workflows/medersub-android.yml"
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: medersub-android-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-android:
@@ -37,6 +41,21 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Align Expo native dependencies
         run: npx expo install --fix
+      - name: Commit resolved mobile dependency lockfile
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git fetch origin main --depth=1
+          if [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package.json package-lock.json
+            if ! git diff --cached --quiet; then
+              git commit -m "Lock MederSub mobile dependencies"
+              git push origin HEAD:main
+            fi
+          else
+            echo "A newer main commit exists; skipping automatic lockfile commit."
+          fi
       - name: Check Expo project
         run: |
           npx expo-doctor
