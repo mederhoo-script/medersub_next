@@ -9,6 +9,7 @@ import { Button,Field,Notice,Page,SectionTitle } from '@/components/ui';
 import { C,S } from '@/theme';
 
 type Item=Record<string,any>;
+const moneyNumber=(value:unknown)=>Number(String(value??0).replace(/,/g,''))||0;
 const networks=[{name:'MTN',id:'MTN',serviceID:'1'},{name:'Airtel',id:'AIRTEL',serviceID:'2'},{name:'Glo',id:'GLO',serviceID:'3'},{name:'9mobile',id:'T2MOBILE',serviceID:'4'}];
 const serviceNames:Record<string,string>={AIRTIME:'Airtime top-up',DATA:'Data bundles',CABLE:'Cable TV',ELECTRICITY:'Electricity',EDUCATION:'Education pins'};
 export default function ServicePurchase(){
@@ -24,7 +25,7 @@ export default function ServicePurchase(){
   if(type==='EDUCATION')return catalog?.education||[];
   return [];
  },[catalog,type,selectedNetwork]);
- const choices=type==='AIRTIME'?networks: type==='CABLE'?Array.from(new Set((catalog?.cablePlans||[]).map((p:Item)=>String(p.cable||'').toUpperCase()))).map((n:string)=>({id:n,name:n,serviceID:''})):type==='ELECTRICITY'?plans.map((p:Item)=>({id:p.disco,name:p.disco,serviceID:p.serviceID})):type==='EDUCATION'?plans.map((p:Item)=>({id:p.serviceID,name:p.name||p.exam||p.service||p.serviceName,serviceID:p.serviceID})):networks;
+ const choices=type==='AIRTIME'?networks: type==='CABLE'?Array.from(new Set((catalog?.cablePlans||[]).map((p:Item)=>String(p.cable||'').toUpperCase()))).map((n:string)=>({id:n,name:n,serviceID:''})):type==='ELECTRICITY'?plans.map((p:Item)=>({id:p.disco,name:p.disco,serviceID:p.serviceID})):type==='EDUCATION'?plans.map((p:Item)=>({id:p.serviceID,name:p.type||p.name||p.exam||p.service||p.serviceName,serviceID:p.serviceID})):networks;
  const selectedChoice=choices.find((n:any)=>String(n.id).toUpperCase()===selectedNetwork)||choices[0];
  useEffect(()=>{if(choices.length&&!choices.some((n:any)=>String(n.id).toUpperCase()===selectedNetwork)){setSelectedNetwork(String(choices[0].id).toUpperCase());setSelected(null);}},[choices,selectedNetwork]);
  useEffect(()=>{if(type==='DATA'||type==='CABLE'||type==='EDUCATION'){setSelected(plans[0]||null);}else if(type==='ELECTRICITY'){setSelected(plans.find((p:Item)=>String(p.disco).toUpperCase()===selectedNetwork)||plans[0]||null);}},[plans,type,selectedNetwork]);
@@ -46,7 +47,7 @@ export default function ServicePurchase(){
   if((type==='CABLE'||type==='ELECTRICITY')&&!verified){Alert.alert('Verification required','Verify the customer or meter details before purchasing.');return;}
   if(type==='CABLE'&&!selected){Alert.alert('Select a package','Choose a cable package.');return;}
   if(type==='EDUCATION'&&!selected){Alert.alert('Select a pin','Choose an examination PIN.');return;}
-  const numericAmount=type==='AIRTIME'?Number(amount):type==='DATA'||type==='CABLE'||type==='EDUCATION'?Number(selected?.amount||0)*(type==='EDUCATION'?Math.max(1,Number(quantity)||1):1):Number(amount);
+  const numericAmount=type==='AIRTIME'?Number(amount):type==='DATA'||type==='CABLE'||type==='EDUCATION'?moneyNumber(selected?.amount)*(type==='EDUCATION'?Math.max(1,Number(quantity)||1):1):Number(amount);
   if(!Number.isFinite(numericAmount)||numericAmount<=0){Alert.alert('Invalid amount','Enter a valid amount.');return;}
   setShowPin(true);
  };
@@ -56,7 +57,7 @@ export default function ServicePurchase(){
   try{
    const {data:{user}}=await supabase.auth.getUser();if(!user)throw new Error('Your session has expired. Sign in again.');
    const serviceID=type==='AIRTIME'?networks.find(n=>n.id===selectedNetwork)?.serviceID:type==='ELECTRICITY'?selected?.serviceID:selected?.serviceID;
-   const body:Record<string,unknown>={userId:user.id,serviceType:type,amount:type==='AIRTIME'?Number(amount):type==='EDUCATION'?Number(selected?.amount||0)*Math.max(1,Number(quantity)||1):type==='ELECTRICITY'?Number(amount):Number(selected?.amount||0),mobileNumber:type==='EDUCATION'?'':phone.trim(),serviceID,...(biometricToken?{biometricToken}:{transactionPin:pin}),paymentSource};
+   const body:Record<string,unknown>={userId:user.id,serviceType:type,amount:type==='AIRTIME'?Number(amount):type==='EDUCATION'?moneyNumber(selected?.amount)*Math.max(1,Number(quantity)||1):type==='ELECTRICITY'?Number(amount):moneyNumber(selected?.amount),mobileNumber:type==='EDUCATION'?'':phone.trim(),serviceID,...(biometricToken?{biometricToken}:{transactionPin:pin}),paymentSource};
    if(type==='AIRTIME')body.network=selectedNetwork;
    if(type==='DATA'){body.network=selectedNetwork;body.planName=selected?.dataPlan;body.providerServiceID=selected?.providerServiceID;body.dataType=selected?.dataType;body.validity=selected?.validity;}
    if(type==='CABLE'){body.network=selectedNetwork;body.planName=selected?.cablePlan;}
