@@ -61,8 +61,13 @@ export async function POST(req: Request) {
         console.log('Purchase Request:', { userId, serviceType, amount, mobileNumber, planName });
 
         // Validate required fields (mobileNumber not required for EDUCATION)
-        if (!userId || !amount || !serviceID) {
+        if (!userId || amount === undefined || amount === null || !serviceID) {
             return jsonError('Missing required fields', 400);
+        }
+
+        const requestedAmount = Number(amount);
+        if (!Number.isFinite(requestedAmount) || requestedAmount <= 0 || !Number.isInteger(requestedAmount)) {
+            return jsonError('Enter a valid whole-naira purchase amount.', 400);
         }
 
         if (serviceType !== 'EDUCATION' && !mobileNumber) {
