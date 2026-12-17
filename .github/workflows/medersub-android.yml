@@ -50,8 +50,9 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Prepare square native app images from the approved logo
         run: |
-          python3 -m pip install --quiet Pillow
-          python3 - <<'PY'
+          python3 -m venv /tmp/medersub-image-env
+          /tmp/medersub-image-env/bin/pip install --quiet Pillow
+          /tmp/medersub-image-env/bin/python - <<'PY'
           from PIL import Image
           from pathlib import Path
           source = Image.open("assets/logo-original.png").convert("RGBA")
