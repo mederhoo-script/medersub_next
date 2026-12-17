@@ -11,7 +11,7 @@ import { C,S } from '@/theme';
 
 type Item=Record<string,any>;
 const moneyNumber=(value:unknown)=>Number(String(value??0).replace(/,/g,''))||0;
-const networks=[{name:'MTN',id:'MTN',serviceID:'1'},{name:'Airtel',id:'AIRTEL',serviceID:'2'},{name:'Glo',id:'GLO',serviceID:'3'},{name:'9mobile',id:'T2MOBILE',serviceID:'4'}];
+const networks=[{name:'MTN',id:'MTN',serviceID:'1'},{name:'Airtel',id:'AIRTEL',serviceID:'2'},{name:'Glo',id:'GLO',serviceID:'3'},{name:'9mobile',id:'9MOBILE',serviceID:'4'}];
 const serviceNames:Record<string,string>={AIRTIME:'Airtime top-up',DATA:'Data bundles',CABLE:'Cable TV',ELECTRICITY:'Electricity',EDUCATION:'Education pins'};
 export default function ServicePurchase(){
  const {type:rawType}=useLocalSearchParams<{type:string}>();const type=String(rawType||'AIRTIME').toUpperCase();
