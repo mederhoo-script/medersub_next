@@ -2,6 +2,7 @@ import { useCallback,useEffect,useMemo,useState } from 'react';
 import { ActivityIndicator, Alert, Image, Modal, Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { apiGet,apiPost } from '@/lib/api';
+import { appStorage } from '@/lib/storage';
 import { naira,dateTime } from '@/lib/format';
 import { Button,Field,Notice,Page,SectionTitle } from '@/components/ui';
 import { C,S } from '@/theme';
@@ -10,7 +11,7 @@ type Product={id:string;name:string;description:string;category:string;imageUrl:
 export default function DigitalProducts(){
  const [products,setProducts]=useState<Product[]>([]);const [search,setSearch]=useState('');const [category,setCategory]=useState('All');const [loading,setLoading]=useState(true);const [error,setError]=useState('');
  const [selected,setSelected]=useState<Product|null>(null);const [quantity,setQuantity]=useState('1');const [buyerInfo,setBuyerInfo]=useState('');const [pin,setPin]=useState('');const [purchaseKey,setPurchaseKey]=useState('');const [busy,setBusy]=useState(false);const [result,setResult]=useState<any>(null);
- const load=useCallback(async()=>{setLoading(true);setError('');try{const params=new URLSearchParams({page:'1'});if(search.trim())params.set('search',search.trim());if(category!=='All')params.set('category',category);const data=await apiGet<any>('/api/digital-products?'+params.toString());if(!data.ok)throw new Error(data.error||'Could not load products.');setProducts(data.products||[]);if(data.enabled===false)setError('Digital products are currently unavailable.');}catch(e){setError(e instanceof Error?e.message:'Unable to load digital products.');}finally{setLoading(false);}},[search,category]);
+ const load=useCallback(async()=>{setLoading(true);setError('');const key='digital-products:'+category+':'+search.trim().toLowerCase();try{const params=new URLSearchParams({page:'1'});if(search.trim())params.set('search',search.trim());if(category!=='All')params.set('category',category);const data=await apiGet<any>('/api/digital-products?'+params.toString());if(!data.ok)throw new Error(data.error||'Could not load products.');setProducts(data.products||[]);try{await appStorage.setItem(key,JSON.stringify((data.products||[]).slice(0,15)));}catch{}if(data.enabled===false)setError('Digital products are currently unavailable.');}catch(e){const saved=await appStorage.getItem(key);let cached:any[]=[];try{cached=saved?JSON.parse(saved):[];}catch{}setProducts(cached);setError(cached.length?'Showing saved products. Connect to refresh prices and stock.':e instanceof Error?e.message:'Unable to load digital products.');}finally{setLoading(false);}},[search,category]);
  useEffect(()=>{load();},[load]);
  const categories=useMemo(()=>['All',...Array.from(new Set(products.map(p=>p.category).filter(Boolean))).sort()], [products]);
  const total=(selected?.unitPriceNgn||0)*Math.max(1,Number(quantity)||1);
