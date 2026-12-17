@@ -94,8 +94,11 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
       - name: Install Android SDK platform
-        run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "platform-tools" "ndk;27.1.12297006"
-          if [ -d "$ANDROID_HOME/platforms/android-37.0" ] && [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+        run: |
+          sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "platform-tools" "ndk;27.1.12297006"
+          if [ -d "$ANDROID_HOME/platforms/android-37.0" ] && [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then
+            ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
+          fi
       - name: Generate native Android project
         run: npx expo prebuild --platform android --no-install
       - name: Restore existing MederSub release signing key
