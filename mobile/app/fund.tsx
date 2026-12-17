@@ -1,0 +1,18 @@
+import { useEffect,useState } from 'react';
+import { Alert,Pressable,Text,View } from 'react-native';
+import { apiGet,apiPost } from '@/lib/api';
+import { Button,Field,Notice,Page,SectionTitle } from '@/components/ui';
+import { C,S } from '@/theme';
+type Account={id:string;account_number:string;account_name:string;bank_name:string;status:string;bank_code:string};
+export default function Fund(){
+ const [accounts,setAccounts]=useState<Account[]>([]);const [banks,setBanks]=useState<string[]>([]);const [selected,setSelected]=useState('PROVIDUS');const [bvn,setBvn]=useState('');const [loading,setLoading]=useState(true);const [busy,setBusy]=useState(false);const [error,setError]=useState('');
+ const load=async()=>{setLoading(true);try{const data=await apiGet<any>('/api/payments/billstack/accounts');setAccounts(data.accounts||[]);setBanks(data.enabledBanks||['PROVIDUS']);setSelected(data.defaultBank||data.enabledBanks?.[0]||'PROVIDUS');setError('');}catch(e){setError(e instanceof Error?e.message:'Unable to load bank accounts.');}finally{setLoading(false);}};
+ useEffect(()=>{load();},[]);
+ const generate=async()=>{if(selected==='PALMPAY'&&!/^\d{11}$/.test(bvn)){Alert.alert('BVN required','Enter your 11-digit BVN for PalmPay.');return;}setBusy(true);try{await apiPost('/api/payments/billstack/accounts',{bank:selected,bvn:selected==='PALMPAY'?bvn:undefined});setBvn('');await load();}catch(e){Alert.alert('Account generation failed',e instanceof Error?e.message:'Try again.');}finally{setBusy(false);}};
+ return <Page><SectionTitle title="Fund wallet" sub="Transfer to your dedicated bank account. Your wallet is credited automatically when payment is confirmed."/>
+ {error?<Notice message={error} type="error"/>:null}
+ {accounts.map((a,i)=><View key={a.id||i} style={[S.card,{marginBottom:12}]}><View style={S.row}><Text style={{fontSize:15,fontWeight:'900',color:C.text}}>{a.bank_name}</Text><Text style={{fontSize:10,fontWeight:'900',color:a.status==='active'?C.green:C.amber}}>{a.status.toUpperCase()}</Text></View><Text style={{fontSize:26,fontWeight:'900',color:C.blue,marginTop:12}}>{a.account_number}</Text><Text style={[S.subheading,{marginTop:3}]}>{a.account_name}</Text><Pressable onPress={()=>Alert.alert('Account number',a.account_number)} style={{marginTop:12}}><Text style={{color:C.blue,fontWeight:'800'}}>View account number</Text></Pressable></View>)}
+ <View style={S.card}><Text style={{fontSize:16,fontWeight:'900',color:C.text,marginBottom:12}}>Generate another account</Text><Text style={S.label}>Choose bank</Text><View style={{flexDirection:'row',flexWrap:'wrap',gap:8,marginBottom:12}}>{banks.map(bank=><Pressable key={bank} onPress={()=>setSelected(bank)} style={{paddingHorizontal:12,paddingVertical:10,borderRadius:10,borderWidth:1,borderColor:selected===bank?C.blue:C.border,backgroundColor:selected===bank?C.blueSoft:'#fff'}}><Text style={{color:selected===bank?C.blue:C.text,fontWeight:'800',fontSize:12}}>{bank}</Text></Pressable>)}</View>{selected==='PALMPAY'?<Field label="11-digit BVN" value={bvn} onChangeText={v=>setBvn(v.replace(/\D/g,'').slice(0,11))} keyboardType="number-pad" maxLength={11} placeholder="Enter BVN"/>:null}<Button title="Generate virtual account" onPress={generate} loading={busy||loading} disabled={!banks.length}/></View>
+ <Text style={[S.subheading,{marginTop:16}]}>Only transfer to the account details shown here. Account activation and wallet crediting are handled by MederSub’s payment service.</Text>
+ </Page>;
+}
