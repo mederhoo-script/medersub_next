@@ -12,7 +12,7 @@
     "build:android": "eas build --platform android --profile production"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.88.0",
+    "@supabase/supabase-js": "2.88.0",
     "expo": "~58.1.4",
     "expo-constants": "~58.0.13",
     "expo-linking": "~58.0.14",
