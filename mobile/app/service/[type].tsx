@@ -31,9 +31,10 @@ export default function ServicePurchase(){
  const selectedChoice=choices.find((n:any)=>String(n.id).toUpperCase()===selectedNetwork)||choices[0];
  const isSocialPlan=(p:Item)=>/social/i.test(String(p.dataType||'')+' '+String(p.dataPlan||''));
  const sizeInMb=(value:string)=>{const match=value.toLowerCase().match(/(\d+(?:\.\d+)?)\s*(mb|gb|g|m)/);if(!match)return 0;const n=Number(match[1]);return match[2]==='gb'||match[2]==='g'?n*1024:n;};
- const hotPlans=plans.filter((p:Item)=>{if(isSocialPlan(p)||moneyNumber(p.amount)>=800)return false;const size=sizeInMb(String(p.dataPlan||''));return size>=500&&size<=3072;});
- const dataCategories=['HOT',...Array.from(new Set(plans.map((p:Item)=>String(p.dataType||'').trim()).filter(Boolean))),...(plans.some(isSocialPlan)&&!plans.some((p:Item)=>String(p.dataType||'').toUpperCase()==='SOCIAL BUNDLES')?['SOCIAL BUNDLES']:[])];
- const visibleDataPlans=dataCategory==='HOT'?(hotPlans.length?hotPlans:plans):dataCategory.toUpperCase()==='SOCIAL BUNDLES'?plans.filter(isSocialPlan):plans.filter((p:Item)=>String(p.dataType||'').trim()===dataCategory);
+ const availableCategories=Array.from(new Set(plans.map((p:Item)=>String(p.dataType||'').trim()).filter(Boolean)));
+ const preferredCategories=['HOT','SME2','Share','SME'];
+ const dataCategories=[...preferredCategories.filter(category=>availableCategories.some(value=>value.toUpperCase()===category.toUpperCase())).map(category=>availableCategories.find(value=>value.toUpperCase()===category.toUpperCase())!),...availableCategories.filter(category=>!preferredCategories.some(value=>value.toUpperCase()===category.toUpperCase())),...(plans.some(isSocialPlan)&&!availableCategories.some(value=>value.toUpperCase()==='SOCIAL BUNDLES')?['SOCIAL BUNDLES']:[])];
+ const visibleDataPlans=dataCategory.toUpperCase()==='SOCIAL BUNDLES'?plans.filter(isSocialPlan):plans.filter((p:Item)=>String(p.dataType||'').trim().toUpperCase()===dataCategory.toUpperCase());
  useEffect(()=>{if(!dataCategories.includes(dataCategory))setDataCategory('HOT');},[dataCategories.join('|'),dataCategory]);
 
  useEffect(()=>{if(choices.length&&!choices.some((n:any)=>String(n.id).toUpperCase()===selectedNetwork)){setSelectedNetwork(String(choices[0].id).toUpperCase());setSelected(null);}},[choices,selectedNetwork]);
