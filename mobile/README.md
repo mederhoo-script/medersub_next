@@ -1,17 +1,45 @@
-# MederSub Native Mobile App
+# MederSub Native Mobile
 
-This directory contains the independent React Native + Expo application.
+React Native + Expo + TypeScript app for Android and iOS. The website remains in the repository root; all native code and dependencies live here.
 
-## Non-negotiable integration rules
+## Rules
+- Build and maintain this app on the existing `main` branch.
+- Keep all mobile code, dependencies, assets, and build configuration inside `mobile/`.
+- Do not edit the Next.js website or backend routes, Supabase schema/RLS/migrations, payment integrations, provider configuration, or server environment.
+- Use MederSub's existing internal APIs and existing Supabase customer access patterns only. Never use the public developer `/api/v1` endpoints.
+- Inspect the current main-branch website/API implementation before implementing each feature. If an existing route cannot support a feature, document the limitation instead of inventing backend behavior.
+- Do not mark pending/unknown provider outcomes as successful.
 
-- Use the existing internal MederSub platform API routes on the deployed application. Do not use the public `/api/v1` developer API for the first-party mobile app.
-- Production origin: `https://medersub.vercel.app` (confirm against the main project's current deployment configuration before release).
-- Before implementing any screen or action, inspect the corresponding implementation and API route on the repository's `main` branch. Match its request body, authentication/session behavior, response shape, validation, and status handling.
-- This mobile app is a client only. Never modify backend routes, server actions, database schema, Supabase migrations, RLS policies, payment/provider integrations, or backend configuration as part of mobile work.
-- If an internal endpoint does not support a required mobile flow, document the limitation and ask for direction. Do not silently add or change backend behavior.
-- Keep the native app isolated under this directory. Do not change existing website files.
-- Build Android and iOS from the same Expo + TypeScript codebase. No WebView or Capacitor.
+## Environment
+Copy `.env.example` to `.env` and set:
+- `EXPO_PUBLIC_API_URL`: `https://medersub.vercel.app` (or the verified production domain).
+- `EXPO_PUBLIC_SUPABASE_URL`: same Supabase project URL used by the website.
+- `EXPO_PUBLIC_SUPABASE_ANON_KEY`: same public anon key used by the website. Never use the service-role key.
 
-## Development
+For EAS/CI, configure the same three variables as build environment secrets. Do not commit `.env`.
 
-The app scaffold and implementation will be added here. Keep mobile dependencies and scripts scoped to this directory so the existing Next.js project remains unaffected.
+## Install and run
+```sh
+npm install
+npx expo install --fix
+npx expo start
+```
+
+## Android APK
+```sh
+npx expo prebuild --platform android
+cd android
+./gradlew assembleRelease
+```
+The APK is generated at `android/app/build/outputs/apk/release/app-release.apk`.
+
+## Authentication integration
+Supabase sessions are persisted in native AsyncStorage. Internal Next.js API routes currently authenticate using Supabase SSR cookies. The mobile API client converts the current native Supabase session to the matching project-scoped SSR cookie for requests; it does not change server routes. This must be verified against deployed routes during integration testing.
+
+## Feature coverage
+- Native Supabase email/password registration and login, password recovery deep link.
+- Dashboard, wallet balance, recent activity and BillStack dedicated accounts.
+- Airtime, data, cable TV, electricity and education purchases through `/api/purchase`.
+- Cable and electricity validation through their existing internal routes.
+- Transaction history, transaction PIN setup/change, sign out.
+- Android and iOS share the same codebase.
