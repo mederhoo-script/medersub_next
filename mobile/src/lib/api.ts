@@ -5,14 +5,15 @@ const API_URL=(process.env.EXPO_PUBLIC_API_URL||'https://medersub.vercel.app').r
 const projectRef=(()=>{try{return new URL(process.env.EXPO_PUBLIC_SUPABASE_URL||'').hostname.split('.')[0];}catch{return '';}})();
 export class ApiError extends Error{status:number;constructor(message:string,status:number){super(message);this.name='ApiError';this.status=status;}}
 async function authCookie(){
- let {data,error}=await supabase.auth.getSession();if(error)throw error;
- if(!data.session||!projectRef)throw new ApiError('Your session has expired. Please sign in again.',401);
- if((data.session.expires_at||0)*1000<Date.now()+60000){
+ const {data,error}=await supabase.auth.getSession();if(error)throw error;
+ let session=data.session;
+ if(!session||!projectRef)throw new ApiError('Your session has expired. Please sign in again.',401);
+ if((session.expires_at||0)*1000<Date.now()+60000){
   const refreshed=await supabase.auth.refreshSession();
   if(refreshed.error||!refreshed.data.session)throw new ApiError('Your session expired. Please sign in again.',401);
-  data={session:refreshed.data.session,user:refreshed.data.user};
+  session=refreshed.data.session;
  }
- return `sb-${projectRef}-auth-token=base64-${Base64.encode(JSON.stringify(data.session),true)}`;
+ return `sb-${projectRef}-auth-token=base64-${Base64.encode(JSON.stringify(session),true)}`;
 }
 export async function api<T>(path:string,init:RequestInit={}):Promise<T>{
  const cookie=await authCookie();const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),25000);
