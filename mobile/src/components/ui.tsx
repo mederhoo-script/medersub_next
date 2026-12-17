@@ -6,7 +6,7 @@ export function Page({children, scroll=true, refreshControl}: {children: React.R
   return scroll ? <ScrollView style={S.screen} contentContainerStyle={S.content} keyboardShouldPersistTaps="handled" refreshControl={refreshControl}>{children}</ScrollView> : <View style={S.screen}>{children}</View>;
 }
 export function Brand({small=false}: {small?: boolean}) {
-  return <Text style={{fontSize:small?22:30,fontWeight:'900',letterSpacing:-1,color:C.navy}}>Meder<Text style={{color:C.pink}}>Sub</Text></Text>;
+  return <Text style={{fontSize:small?22:30,fontWeight:'900',letterSpacing:-1,color:C.purple}}>Meder<Text style={{color:C.blueAccent}}>Sub</Text></Text>;
 }
 export function Field({label, ...props}: TextInputProps & {label: string}) {
   return <View style={{marginBottom:15}}><Text style={S.label}>{label}</Text><TextInput placeholderTextColor={C.muted} {...props} style={[S.input, props.style]} /></View>;
