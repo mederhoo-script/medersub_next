@@ -15,7 +15,7 @@ export default function Home(){
   const {data:{user}}=await supabase.auth.getUser();if(!user){router.replace('/(auth)/login');return;}
   const cacheKey='dashboard-home:'+user.id;
   const cachedRaw=await appStorage.getItem(cacheKey);
-  const cached=cachedRaw?JSON.parse(cachedRaw):null;
+  let cached:any=null;try{cached=cachedRaw?JSON.parse(cachedRaw):null;}catch{cached=null;}
   const [{data:p,error:profileError},{data:t,error:txError}] = await Promise.all([
    supabase.from('profiles').select('id,full_name,email,phone,reward_balance_ngn,wallets(balance)').eq('id',user.id).maybeSingle(),
    supabase.from('transactions').select('*').eq('user_id',user.id).order('created_at',{ascending:false}).limit(5)
@@ -28,7 +28,7 @@ export default function Home(){
   let nextAccounts:any[]=[];
   try{const result=await apiGet<{accounts?:any[]}>('/api/payments/billstack/accounts');nextAccounts=result.accounts||[];}catch{nextAccounts=cached?.accounts||[];}
   setProfile(nextProfile);setTx((t||[]) as Tx[]);setAccounts(nextAccounts);
-  await appStorage.setItem(cacheKey,JSON.stringify({profile:nextProfile,transactions:t||[],accounts:nextAccounts}));
+  try{await appStorage.setItem(cacheKey,JSON.stringify({profile:nextProfile,transactions:(t||[]).slice(0,5),accounts:nextAccounts}));}catch{}
  },[]);
  useEffect(()=>{load().finally(()=>setLoading(false));},[load]);
  const refresh=async()=>{setRefreshing(true);await load();setRefreshing(false);};
