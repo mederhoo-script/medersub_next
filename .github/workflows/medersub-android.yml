@@ -29,8 +29,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22.16.0
-          cache: npm
-          cache-dependency-path: mobile/package-lock.json
       - name: Verify mobile environment
         run: |
           test -n "$EXPO_PUBLIC_SUPABASE_URL" || (echo "Missing EXPO_PUBLIC_SUPABASE_URL (or NEXT_PUBLIC_SUPABASE_URL) repository secret/variable." && exit 1)
