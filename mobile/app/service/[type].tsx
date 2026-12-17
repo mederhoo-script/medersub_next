@@ -44,6 +44,8 @@ export default function ServicePurchase(){
   finally{setBusy(false);}
  };
  const startPurchase=async()=>{
+  if(purchaseOutcome==='success'){setPurchaseOutcome(null);setStatus(null);setVerified(null);return;}
+  if(purchaseOutcome){router.push('/(tabs)/history');return;}
   if((type==='AIRTIME'||type==='DATA')&&!/^\d{10,11}$/.test(phone.replace(/\D/g,''))){Alert.alert('Invalid phone number','Enter a valid Nigerian phone number.');return;}
   if(type==='DATA'&&!selected){Alert.alert('Select a data plan','Choose a plan before continuing.');return;}
   if((type==='CABLE'||type==='ELECTRICITY')&&!verified){Alert.alert('Verification required','Verify the customer or meter details before purchasing.');return;}
