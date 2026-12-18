@@ -4,7 +4,7 @@ import * as Updates from 'expo-updates';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
-import { C } from '@/theme';
+import { C, loadTheme } from '@/theme';
 import { startAuthLifecycle } from '@/lib/auth-lifecycle';
 
 void SplashScreen.preventAutoHideAsync();
@@ -17,6 +17,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     startAuthLifecycle();
+    void loadTheme();
 
     if (!Updates.isEnabled) return;
 
