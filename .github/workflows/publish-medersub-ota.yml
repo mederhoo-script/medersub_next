@@ -39,4 +39,4 @@ jobs:
       - name: Publish production OTA update
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-        run: npx eas-cli update --channel production --message "${{ inputs.message }}" --non-interactive
+        run: npx eas-cli update --channel production --platform android --message "${{ inputs.message }}"
