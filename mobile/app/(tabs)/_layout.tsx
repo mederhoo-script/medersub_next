@@ -1,9 +1,9 @@
 import { Tabs } from 'expo-router';
-import { View } from 'react-native';
+import { View, type ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C } from '@/theme';
 
-function TabIcon({name,focused,color}:{name:string;focused:boolean;color:string}){
+function TabIcon({name,focused,color}:{name:string;focused:boolean;color:ColorValue}){
  if(name==='index')return <View style={{width:23,height:23,alignItems:'center',justifyContent:'flex-end'}}>
   <View style={{position:'absolute',top:2,width:15,height:15,borderTopWidth:2.2,borderLeftWidth:2.2,borderColor:color,transform:[{rotate:'45deg'}],borderRadius:2}}/>
   <View style={{width:17,height:12,borderWidth:2.2,borderColor:color,borderTopWidth:0,borderBottomLeftRadius:3,borderBottomRightRadius:3,alignItems:'center',justifyContent:'flex-end'}}><View style={{width:4,height:7,borderTopLeftRadius:2,borderTopRightRadius:2,backgroundColor:color}}/></View>
