@@ -34,18 +34,17 @@ export default function Home(){
  const shareAccount=()=>activeAccount?Share.share({message:'MederSub transfer account\nBank: '+(activeAccount.bank_name||'')+'\nAccount name: '+(activeAccount.account_name||'')+'\nAccount number: '+(activeAccount.account_number||'')}):undefined;
  return <Page refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.purple}/>}>
   <View style={[S.row,{marginBottom:22,alignItems:'center'}]}>
-   <View style={{flex:1}}><Brand small/><Text style={{color:C.muted,fontSize:12,fontWeight:'600',marginTop:5}}>Your secure everyday wallet</Text></View>
+   <View style={{flex:1}}><Brand small/></View>
    <Pressable accessibilityRole="button" accessibilityLabel="Open notifications" onPress={()=>router.push('/notifications')} style={{width:44,height:44,borderRadius:15,backgroundColor:C.card,borderWidth:1,borderColor:C.border,alignItems:'center',justifyContent:'center',marginRight:9}}>
     <Text style={{fontSize:22,color:C.navy}}>🔔</Text>
    </Pressable>
   </View>
   <View style={{marginBottom:16}}>
-   <Text style={{fontSize:23,fontWeight:'900',color:C.text,letterSpacing:-0.5}}>Welcome back, {firstName}</Text>
-   <Text style={[S.subheading,{marginTop:4}]}>What would you like to do today?</Text>
+   <Text style={{fontSize:23,fontWeight:'900',color:C.text,letterSpacing:-0.5}}>Hi, {firstName}</Text>
   </View>
-  <View style={{backgroundColor:C.navy,borderRadius:25,padding:21,marginBottom:25,overflow:'hidden'}}>
+  <View style={{backgroundColor:C.purple,borderRadius:25,padding:21,marginBottom:25,overflow:'hidden'}}>
    <View style={{position:'absolute',right:-32,top:-48,width:150,height:150,borderRadius:75,borderWidth:24,borderColor:'#FFFFFF0D'}}/>
-   <View style={{position:'absolute',right:55,bottom:-70,width:140,height:140,borderRadius:70,backgroundColor:'#7047E822'}}/>
+   <View style={{position:'absolute',right:55,bottom:-70,width:140,height:140,borderRadius:70,backgroundColor:'#FFFFFF22'}}/>
    <View style={[S.row,{marginBottom:17}]}>
     <View><Text style={{color:'#D9D1F7',fontSize:11,fontWeight:'800',letterSpacing:1.1}}>WALLET OVERVIEW</Text><Text style={{color:'#FFFFFFA8',fontSize:12,marginTop:5}}>Available balance</Text></View>
     <View style={{paddingHorizontal:11,paddingVertical:7,borderRadius:20,backgroundColor:'#FFFFFF17',flexDirection:'row',alignItems:'center',gap:6}}><View style={{width:6,height:6,borderRadius:3,backgroundColor:'#67D9A5'}}/><Text style={{color:'#F1EDFF',fontSize:10,fontWeight:'800'}}>SECURE WALLET</Text></View>
