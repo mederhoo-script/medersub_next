@@ -1,0 +1,42 @@
+name: Publish MederSub OTA Update
+
+on:
+  workflow_dispatch:
+    inputs:
+      message:
+        description: "Short description of the reviewed app update"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.16.0
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Verify Expo token
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: test -n "$EXPO_TOKEN" || (echo "Missing EXPO_TOKEN repository secret." && exit 1)
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Validate app
+        run: |
+          npx expo-doctor
+          npx tsc --noEmit
+      - name: Publish production OTA update
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: npx eas-cli update --channel production --message "${{ inputs.message }}" --non-interactive
