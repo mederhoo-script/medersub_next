@@ -4,11 +4,11 @@ import { router } from 'expo-router';
 import { supabase } from '@/lib/supabase';
 import { apiGet,apiPost } from '@/lib/api';
 import { Button,Field,Page,SectionTitle,Notice } from '@/components/ui';
-import { C,S } from '@/theme';
+import { C,S,setTheme,getTheme,ThemeName } from '@/theme';
 type NoticeSettings={pushEnabled:boolean;transactionsEnabled:boolean;accountEnabled:boolean;promosEnabled:boolean};
 const defaultNotices:NoticeSettings={pushEnabled:true,transactionsEnabled:true,accountEnabled:true,promosEnabled:false};
 export default function Account(){
- const [user,setUser]=useState<any>(null);const [profile,setProfile]=useState<any>(null);const [pinStatus,setPinStatus]=useState<any>(null);
+ const [user,setUser]=useState<any>(null);const [profile,setProfile]=useState<any>(null);const [pinStatus,setPinStatus]=useState<any>(null);const [selectedTheme,setSelectedTheme]=useState<ThemeName>(getTheme());
  const [showPin,setShowPin]=useState(false);const [currentPin,setCurrentPin]=useState('');const [pin,setPin]=useState('');const [confirm,setConfirm]=useState('');
  const [editProfile,setEditProfile]=useState(false);const [fullName,setFullName]=useState('');const [phone,setPhone]=useState('');
  const [showPassword,setShowPassword]=useState(false);const [newPassword,setNewPassword]=useState('');const [confirmPassword,setConfirmPassword]=useState('');
@@ -27,6 +27,17 @@ export default function Account(){
  const logout=async()=>{await supabase.auth.signOut();router.replace('/(auth)/login');};
  return <Page><SectionTitle title="Account" sub="Manage your profile, rewards and security."/>
  <View style={[S.card,{marginBottom:14}]}><View style={S.row}><Text style={{fontSize:17,fontWeight:'900',color:C.text}}>Personal information</Text><Pressable onPress={()=>setEditProfile(!editProfile)}><Text style={{color:C.blue,fontWeight:'800'}}>{editProfile?'Cancel':'Edit'}</Text></Pressable></View>{editProfile?<View style={{marginTop:14}}><Field label="Full name" value={fullName} onChangeText={setFullName} autoCapitalize="words"/><Field label="Phone number" value={phone} onChangeText={setPhone} keyboardType="phone-pad"/><Button title="Save profile" onPress={saveProfile} loading={busy}/></View>:<><Text style={{fontSize:18,fontWeight:'900',color:C.text,marginTop:12}}>{profile?.full_name||user?.user_metadata?.full_name||'MederSub user'}</Text><Text style={[S.subheading,{marginTop:5}]}>{user?.email||''}</Text><Text style={[S.subheading,{marginTop:3}]}>{profile?.phone||user?.user_metadata?.phone||''}</Text></>}</View>
+ <View style={[S.card,{marginBottom:14}]}>
+  <Text style={{fontSize:16,fontWeight:'900',color:C.text}}>App appearance</Text>
+  <Text style={[S.subheading,{marginTop:4,marginBottom:13}]}>Choose your MederSub accent colour.</Text>
+  <View style={{flexDirection:'row',gap:9}}>
+   {([{id:'pink',label:'Pink',color:'#E34F9B',soft:'#FCE8F2'},{id:'purple',label:'Purple',color:'#8B5CF6',soft:'#F1EAFE'},{id:'blue',label:'Blue',color:'#2875E8',soft:'#EAF1FF'}] as {id:ThemeName;label:string;color:string;soft:string}[]).map(option=><Pressable key={option.id} accessibilityRole="button" accessibilityState={{selected:selectedTheme===option.id}} onPress={()=>{setTheme(option.id);setSelectedTheme(option.id);}} style={{flex:1,borderWidth:selectedTheme===option.id?2:1,borderColor:selectedTheme===option.id?option.color:C.border,borderRadius:13,paddingVertical:12,alignItems:'center',backgroundColor:option.soft}}>
+    <View style={{width:23,height:23,borderRadius:12,backgroundColor:option.color,marginBottom:7}}/>
+    <Text style={{fontSize:12,fontWeight:'800',color:C.text}}>{option.label}</Text>
+    {selectedTheme===option.id?<Text style={{fontSize:10,fontWeight:'800',color:option.color,marginTop:3}}>Selected</Text>:null}
+   </Pressable>)}
+  </View>
+ </View>
  <View style={[S.card,{marginBottom:14}]}><Text style={{fontSize:16,fontWeight:'900',color:C.text}}>Rewards</Text><View style={[S.row,{marginTop:12}]}><Text style={S.subheading}>Reward balance</Text><Text style={{fontWeight:'900',color:C.text}}>₦{Number(profile?.reward_balance_ngn||0).toLocaleString('en-NG')}</Text></View><View style={[S.row,{marginTop:8}]}><Text style={S.subheading}>Referral earnings</Text><Text style={{fontWeight:'900',color:C.text}}>₦{Number(profile?.reward_referral_earnings_ngn||0).toLocaleString('en-NG')}</Text></View></View>
  <View style={[S.card,{marginBottom:14}]}><View style={S.row}><View style={{flex:1}}><Text style={{fontSize:16,fontWeight:'900',color:C.text}}>Telegram</Text><Text style={[S.subheading,{marginTop:4}]}>{profile?.telegram_id?'Linked as @'+(profile.telegram_username||profile.telegram_id):'Link Telegram to access referral rewards and account linking.'}</Text></View>{profile?.telegram_id?<Pressable onPress={unlinkTelegram}><Text style={{color:C.red,fontWeight:'800'}}>Unlink</Text></Pressable>:<Pressable onPress={linkTelegram}><Text style={{color:C.blue,fontWeight:'800'}}>Link</Text></Pressable>}</View></View>
  <View style={[S.card,{marginBottom:14}]}><Text style={{fontSize:16,fontWeight:'900',color:C.text}}>Security</Text><View style={[S.row,{marginTop:14}]}><View style={{flex:1}}><Text style={{fontWeight:'800',color:C.text}}>Transaction PIN</Text><Text style={[S.subheading,{marginTop:3}]}>{pinStatus?.mustChangeTransactionPin?'Change your default PIN before purchases':pinStatus?.hasTransactionPin?'Active':'Not set'}</Text></View><Pressable onPress={()=>setShowPin(!showPin)}><Text style={{color:C.blue,fontWeight:'800'}}>{showPin?'Cancel':pinStatus?.hasTransactionPin?'Change':'Set up'}</Text></Pressable></View>
