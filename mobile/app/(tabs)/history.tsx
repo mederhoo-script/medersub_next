@@ -1,4 +1,5 @@
-import { useCallback,useEffect,useState } from 'react';
+import { useCallback,useState } from 'react';
+import { useFocusEffect } from 'expo-router';
 import { ActivityIndicator, Modal, Pressable, RefreshControl, ScrollView, Share, Text, View } from 'react-native';
 import { supabase } from '@/lib/supabase';
 import { appStorage } from '@/lib/storage';
@@ -25,17 +26,18 @@ const detailRows=(row:any)=>[
  ['Wallet after',row.meta?.balance_after!=null?naira(row.meta.balance_after):'—']
 ];
 export default function History(){
- const [rows,setRows]=useState<any[]>([]);const [busy,setBusy]=useState(true);const [refreshing,setRefreshing]=useState(false);const [receipt,setReceipt]=useState<any>(null);const [sharing,setSharing]=useState(false);
+ const [rows,setRows]=useState<any[]>([]);const [busy,setBusy]=useState(true);const [refreshing,setRefreshing]=useState(false);const [receipt,setReceipt]=useState<any>(null);const [sharing,setSharing]=useState(false);const [loadError,setLoadError]=useState('');
  const load=useCallback(async()=>{
-  const {data:{session}}=await supabase.auth.getSession();const user=session?.user;if(!user)return;
+  setLoadError('');
+  const {data:{session},error:sessionError}=await supabase.auth.getSession();const user=session?.user;if(sessionError||!user){setLoadError('Sign in again to view your activity.');return;}
   const key='transactions:'+user.id;const cachedRaw=await appStorage.getItem(key);let cached:any[]=[];
   try{cached=cachedRaw?JSON.parse(cachedRaw):[];}catch{}
-  const {data,error}=await supabase.from('transactions').select('*').eq('user_id',user.id).order('created_at',{ascending:false}).limit(100);
-  if(error){setRows(cached);return;}
+  const {data,error}=await supabase.from('transactions').select('*').eq('user_id',user.id).order('created_at',{ascending:false}).limit(30);
+  if(error){setRows(cached);setLoadError(cached.length?'Showing your saved recent activity. Pull down to retry.':'Unable to load activity. Pull down to try again.');return;}
   const next=data||[];setRows(next);
   try{await appStorage.setItem(key,JSON.stringify(next.slice(0,100).map(receiptFields)));}catch{}
  },[]);
- useEffect(()=>{load().finally(()=>setBusy(false));},[load]);
+ useFocusEffect(useCallback(()=>{let active=true;setBusy(true);load().finally(()=>{if(active)setBusy(false);});return()=>{active=false;};},[load]));
  const refresh=async()=>{setRefreshing(true);try{await load();}finally{setRefreshing(false);}};
  const shareReceipt=async()=>{
   if(!receipt||sharing)return;setSharing(true);
@@ -51,8 +53,9 @@ export default function History(){
  const statusColor=(status:string)=>status==='success'?C.green:status==='failed'?C.red:C.amber;
  return <View style={S.screen}>
   <ScrollView contentContainerStyle={{padding:20,paddingBottom:36}} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.purple}/>}>
-   <SectionTitle title="Transactions" sub="Your wallet activity and service purchases."/>
-   {busy?<ActivityIndicator color={C.purple} style={{marginTop:35}}/>:rows.length===0?<Text style={[S.subheading,{textAlign:'center',marginTop:40}]}>No transactions yet.</Text>:rows.map((row,i)=><Pressable key={row.id||i} onPress={()=>setReceipt(row)} accessibilityRole="button" accessibilityLabel={'View receipt for '+(row.reference||'transaction')} style={{marginBottom:10,padding:16,backgroundColor:C.card,borderRadius:16,borderWidth:1,borderColor:C.border}}>
+   <SectionTitle title="Activity" sub="A recent record of your wallet funding and service purchases."/>
+   {loadError?<Text style={{color:C.muted,fontSize:11,marginBottom:10}}>{loadError}</Text>:null}
+   {busy?<ActivityIndicator color={C.purple} style={{marginTop:35}}/>:rows.length===0?<Text style={[S.subheading,{textAlign:'center',marginTop:40}]}>No past activity yet. Your completed and pending transactions will appear here.</Text>:rows.map((row,i)=><Pressable key={row.id||i} onPress={()=>setReceipt(row)} accessibilityRole="button" accessibilityLabel={'View receipt for '+(row.reference||'transaction')} style={{marginBottom:10,padding:16,backgroundColor:C.card,borderRadius:16,borderWidth:1,borderColor:C.border}}>
     <View style={S.row}><Text style={{color:C.text,fontSize:15,fontWeight:'800',flex:1}}>{titleCase(row.meta?.service_type||row.service_type||row.type||'Transaction')}</Text><Text style={{color:C.text,fontWeight:'900'}}>{naira(Math.abs(Number(row.charged_amount??row.amount??0)))}</Text></View>
     <Text style={[S.subheading,{marginTop:6}]}>{row.meta?.mobile||row.meta?.mobileNumber||row.meta?.recipient||row.reference||'Wallet transaction'}</Text>
     <View style={[S.row,{marginTop:10}]}><Text style={{color:C.muted,fontSize:11}}>{dateTime(row.created_at)}</Text><Text style={{fontSize:11,fontWeight:'900',color:statusColor(String(row.status||'pending').toLowerCase())}}>{String(row.status||'pending').toUpperCase()}</Text></View>
