@@ -66,7 +66,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add mobile/app.json mobile/eas.json mobile/package.json mobile/package-lock.json
+          git add app.json eas.json package.json package-lock.json
           if ! git diff --cached --quiet; then
             git commit -m "Configure MederSub Expo automatic updates"
             git push origin HEAD:main
