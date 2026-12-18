@@ -11,16 +11,18 @@ import { C, S } from '@/theme';
 type Tx={id:string;type?:string;status?:string;amount?:number|string;charged_amount?:number|string;created_at:string;reference?:string;meta?:Record<string,any>};
 const services=[['DIGITAL','Digital store','▦'],['AIRTIME','Airtime','◉'],['DATA','Data bundles','▤'],['CABLE','Cable TV','▣'],['ELECTRICITY','Electricity','ϟ'],['EDUCATION','Exam pins','✎']];
 export default function Home(){
- const [profile,setProfile]=useState<any>(null);const [tx,setTx]=useState<Tx[]>([]);const [accounts,setAccounts]=useState<any[]>([]);const [loading,setLoading]=useState(true);const [refreshing,setRefreshing]=useState(false);
+ const [profile,setProfile]=useState<any>(null);const [tx,setTx]=useState<Tx[]>([]);const [accounts,setAccounts]=useState<any[]>([]);const [loading,setLoading]=useState(true);const [refreshing,setRefreshing]=useState(false);const [balanceAvailable,setBalanceAvailable]=useState(false);
  const load=useCallback(async()=>{
   const {data:{session}}=await supabase.auth.getSession();const user=session?.user;if(!user){router.replace('/(auth)/login');return;}
   const cacheKey='dashboard-home:'+user.id;const cachedRaw=await appStorage.getItem(cacheKey);let cached:any=null;try{cached=cachedRaw?JSON.parse(cachedRaw):null;}catch{}
-  const [{data:p},{data:t,error:txError},{data:wallet,error:walletError}]=await Promise.all([
-   supabase.from('profiles').select('id,full_name,email,phone,reward_balance_ngn').eq('id',user.id).maybeSingle(),
-   supabase.from('transactions').select('*').eq('user_id',user.id).order('created_at',{ascending:false}).limit(5),
-   supabase.from('wallets').select('balance').eq('user_id',user.id).maybeSingle()
+  const [{data:p,error:profileError},{data:t,error:txError}]=await Promise.all([
+   supabase.from('profiles').select('id,full_name,email,phone,reward_balance_ngn,wallets(balance)').eq('id',user.id).maybeSingle(),
+   supabase.from('transactions').select('*').eq('user_id',user.id).order('created_at',{ascending:false}).limit(5)
   ]);
-  const nextProfile={...(p||cached?.profile||{full_name:user.user_metadata?.full_name,email:user.email}),wallets:walletError?(cached?.profile?.wallets||[]):wallet?[wallet]:[]};
+  const profileSource=p||cached?.profile||{full_name:user.user_metadata?.full_name,email:user.email};
+  const walletRows=Array.isArray(p?.wallets)?p.wallets:profileError?(cached?.profile?.wallets||[]):[{balance:0}];
+  const nextProfile={...profileSource,wallets:walletRows};
+  setBalanceAvailable(!profileError||Boolean(cached?.profile?.wallets?.length));
   const nextTransactions=txError?(cached?.transactions||[]):((t||[]) as Tx[]);let nextAccounts:any[]=[];
   try{const result=await apiGet<{accounts?:any[]}>('/api/payments/billstack/accounts');nextAccounts=result.accounts||[];}catch{nextAccounts=cached?.accounts||[];}
   setProfile(nextProfile);setTx(nextTransactions);setAccounts(nextAccounts);
@@ -36,7 +38,6 @@ export default function Home(){
    <Pressable accessibilityRole="button" accessibilityLabel="Open notifications" onPress={()=>router.push('/notifications')} style={{width:44,height:44,borderRadius:15,backgroundColor:C.card,borderWidth:1,borderColor:C.border,alignItems:'center',justifyContent:'center',marginRight:9}}>
     <Text style={{fontSize:22,color:C.navy}}>🔔</Text>
    </Pressable>
-   <Pressable accessibilityRole="button" accessibilityLabel="Open account" onPress={()=>router.push('/(tabs)/account')} style={{width:44,height:44,borderRadius:15,backgroundColor:C.purpleSoft,borderWidth:1,borderColor:'#E2D9FF',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:17,fontWeight:'900',color:C.purple}}>{firstName.slice(0,1).toUpperCase()}</Text></Pressable>
   </View>
   <View style={{marginBottom:16}}>
    <Text style={{fontSize:23,fontWeight:'900',color:C.text,letterSpacing:-0.5}}>Welcome back, {firstName}</Text>
@@ -49,7 +50,7 @@ export default function Home(){
     <View><Text style={{color:'#D9D1F7',fontSize:11,fontWeight:'800',letterSpacing:1.1}}>WALLET OVERVIEW</Text><Text style={{color:'#FFFFFFA8',fontSize:12,marginTop:5}}>Available balance</Text></View>
     <View style={{paddingHorizontal:11,paddingVertical:7,borderRadius:20,backgroundColor:'#FFFFFF17',flexDirection:'row',alignItems:'center',gap:6}}><View style={{width:6,height:6,borderRadius:3,backgroundColor:'#67D9A5'}}/><Text style={{color:'#F1EDFF',fontSize:10,fontWeight:'800'}}>SECURE WALLET</Text></View>
    </View>
-   <Text style={{color:'#fff',fontSize:32,fontWeight:'900',letterSpacing:-1,marginBottom:19}}>{balance===undefined?'Balance unavailable':naira(balance)}</Text>
+   <Text style={{color:'#fff',fontSize:32,fontWeight:'900',letterSpacing:-1,marginBottom:19}}>{balanceAvailable?naira(balance??0):'Balance temporarily unavailable'}</Text>
    <View style={{height:1,backgroundColor:'#FFFFFF25',marginBottom:16}}/>
    <View style={[S.row,{gap:10}]}>
     <Pressable accessibilityRole="button" onPress={()=>router.push('/fund')} style={{flex:1,backgroundColor:C.blueAccent,borderRadius:13,paddingVertical:14,alignItems:'center',justifyContent:'center'}}><Text style={{color:'#fff',fontWeight:'900',fontSize:13}}>＋  Add money</Text></Pressable>
