@@ -69,8 +69,7 @@ export default function AdminUsersPage() {
                     nin: editingUser.nin,
                     role: editingUser.role,
                     telegram_id: editingUser.telegram_id,
-                    telegram_username: editingUser.telegram_username,
-                    balance: editingUser.balance
+                    telegram_username: editingUser.telegram_username
                 })
             });
             if (res.ok) {
@@ -512,15 +511,8 @@ export default function AdminUsersPage() {
                                         <option value="admin">ADMIN</option>
                                     </select>
                                 </div>
-                                <div className="sm:col-span-2">
-                                    <label className="block text-xs font-medium text-gray-700">Wallet Balance (₦)</label>
-                                    <input
-                                        type="number"
-                                        value={editingUser.balance ?? ''}
-                                        onChange={(e) => setEditingUser({ ...editingUser, balance: e.target.value })}
-                                        className="mt-1 block w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
-                                    />
-                                    <p className="mt-1 text-xs text-slate-500">Overrides the main wallet balance.</p>
+                                <div className="sm:col-span-2 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-800">
+                                    Wallet funding and deductions are now handled in <strong>Wallet Adjustments</strong> so every change is recorded in the user's transaction history.
                                 </div>
                             </form>
                         <div className="mt-8 border-t border-slate-200 pt-6">
