@@ -1,7 +1,7 @@
 import { inlomax } from '@/lib/inlomax';
 import { supabaseAdmin } from '@/lib/supabase-admin';
 import { getSmeApiAccount } from '@/lib/vtu-providers';
-import { CreditCard, Users, Activity, ExternalLink, Plus, RefreshCw, AlertTriangle } from 'lucide-react';
+import { Users, Activity, ExternalLink, Plus, RefreshCw, AlertTriangle } from 'lucide-react';
 import Link from 'next/link';
 import AdminWalletAssetsCard from '@/components/admin-wallet-assets-card';
 
