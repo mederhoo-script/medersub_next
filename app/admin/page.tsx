@@ -1,9 +1,8 @@
 import { inlomax } from '@/lib/inlomax';
 import { supabaseAdmin } from '@/lib/supabase-admin';
 import { getSmeApiAccount } from '@/lib/vtu-providers';
-import { Users, Activity, ExternalLink, Plus, RefreshCw, AlertTriangle } from 'lucide-react';
+import { CreditCard, Users, Activity, ExternalLink, Plus, RefreshCw, AlertTriangle } from 'lucide-react';
 import Link from 'next/link';
-import AdminWalletAssetsCard from '@/components/admin-wallet-assets-card';
 
 export const dynamic = 'force-dynamic';
 
@@ -95,7 +94,19 @@ export default async function AdminDashboardPage() {
                     </div>
                 </div>
 
-                <AdminWalletAssetsCard totalBalance={totalUserWallet} />
+                <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+                    <div className="flex justify-between items-start">
+                        <div>
+                            <p className="text-sm font-medium text-gray-500">User Wallet Assets</p>
+                            <h3 className="text-3xl font-bold text-gray-900 mt-2">
+                                ₦{totalUserWallet.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                            </h3>
+                        </div>
+                        <div className="p-3 bg-green-50 rounded-lg text-green-600">
+                            <CreditCard className="h-6 w-6" />
+                        </div>
+                    </div>
+                </div>
 
                 <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
                     <div className="flex justify-between items-start">
