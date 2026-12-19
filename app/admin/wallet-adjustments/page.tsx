@@ -38,6 +38,7 @@ export default function AdminWalletAdjustmentsPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [showConfirm, setShowConfirm] = useState(false);
 
   const selectedUser = users.find((user) => user.id === selectedUserId) || null;
   const filteredUsers = useMemo(() => {
@@ -69,7 +70,7 @@ export default function AdminWalletAdjustmentsPage() {
 
   useEffect(() => { loadData(); }, []);
 
-  const submitAdjustment = async (event: React.FormEvent) => {
+  const submitAdjustment = (event: React.FormEvent) => {
     event.preventDefault();
     if (!selectedUser) {
       setError('Select a user first.');
@@ -80,9 +81,18 @@ export default function AdminWalletAdjustmentsPage() {
       setError('Enter a valid whole amount in naira.');
       return;
     }
-    const verb = action === 'credit' ? 'credit' : 'deduct';
-    if (!window.confirm(`Are you sure you want to ${verb} ${money(numericAmount)} ${action === 'credit' ? 'to' : 'from'} ${selectedUser.full_name || selectedUser.email || 'this user'}?`)) return;
+    setError('');
+    setShowConfirm(true);
+  };
 
+  const confirmAdjustment = async () => {
+    if (!selectedUser) return;
+    const numericAmount = Number(amount);
+    if (!Number.isSafeInteger(numericAmount) || numericAmount <= 0) {
+      setShowConfirm(false);
+      setError('Enter a valid whole amount in naira.');
+      return;
+    }
     setSubmitting(true);
     setError('');
     setSuccess('');
@@ -94,11 +104,13 @@ export default function AdminWalletAdjustmentsPage() {
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error || 'Wallet adjustment failed.');
+      setShowConfirm(false);
       setSuccess(`${action === 'credit' ? 'Credit' : 'Deduction'} recorded. New balance: ${money(payload.result?.balance_after)}`);
       setAmount('');
       setNote('');
       await loadData();
     } catch (err: any) {
+      setShowConfirm(false);
       setError(err.message || 'Wallet adjustment failed.');
     } finally {
       setSubmitting(false);
@@ -200,6 +212,47 @@ export default function AdminWalletAdjustmentsPage() {
           </div>
         </section>
       </div>
+
+      {showConfirm && selectedUser && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget && !submitting) setShowConfirm(false); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="wallet-adjust-confirm-title" className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl">
+            <div className="border-b border-slate-100 px-5 py-4">
+              <div className="flex items-center gap-3">
+                <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${action === 'credit' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>
+                  {action === 'credit' ? <ArrowDownLeft className="h-5 w-5" /> : <ArrowUpRight className="h-5 w-5" />}
+                </div>
+                <div>
+                  <h2 id="wallet-adjust-confirm-title" className="font-semibold">Confirm wallet {action}</h2>
+                  <p className="text-xs text-slate-500">Review this adjustment before saving.</p>
+                </div>
+              </div>
+            </div>
+            <div className="space-y-3 px-5 py-5">
+              <div className="rounded-xl bg-slate-50 p-4">
+                <p className="text-xs text-slate-500">Customer</p>
+                <p className="mt-1 break-words text-sm font-semibold text-slate-900">{selectedUser.full_name || selectedUser.email || 'Selected customer'}</p>
+                {selectedUser.email && <p className="mt-0.5 break-all text-xs text-slate-500">{selectedUser.email}</p>}
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-sm text-slate-500">Amount</span>
+                <span className="text-xl font-bold tabular-nums">{money(amount)}</span>
+              </div>
+              <div className="flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
+                <span className="text-sm text-slate-500">Action</span>
+                <span className={`rounded-full px-3 py-1 text-xs font-semibold ${action === 'credit' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>{action === 'credit' ? 'Credit wallet' : 'Deduct from wallet'}</span>
+              </div>
+              {note.trim() && <div className="border-t border-slate-100 pt-3"><p className="text-xs text-slate-500">Reason / note</p><p className="mt-1 break-words text-sm text-slate-700">{note}</p></div>}
+            </div>
+            <div className="flex flex-col-reverse gap-2 border-t border-slate-100 bg-slate-50/70 px-5 py-4 sm:flex-row sm:justify-end">
+              <button type="button" disabled={submitting} onClick={() => setShowConfirm(false)} className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">Cancel</button>
+              <button type="button" disabled={submitting} onClick={confirmAdjustment} className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60 ${action === 'credit' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-red-600 hover:bg-red-700'}`}>
+                {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+                {submitting ? 'Processing...' : 'Confirm adjustment'}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
