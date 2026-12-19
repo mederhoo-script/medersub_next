@@ -70,6 +70,7 @@ const receiptRows = (tx: TransactionReceipt): ReceiptRow[] => [
         ['Squad platform fee', `- ${formatCurrency(tx.meta?.platform_fee ?? tx.meta?.configured_fee)}`],
         ['Added to wallet', formatCurrency(tx.meta?.credited_amount ?? 0)],
     ] as ReceiptRow[]) : []),
+    ...(tx.meta?.admin_action ? ([['Adjustment', tx.meta.admin_adjustment === 'credit' ? 'Admin wallet credit' : 'Admin wallet debit'], ...(tx.meta.note ? [['Admin note', String(tx.meta.note)] as ReceiptRow] : [])] as ReceiptRow[]) : []),
     ...(tx.meta?.payment_source ? ([['Payment Source', tx.meta.payment_source]] as ReceiptRow[]) : []),
     ...(tx.meta?.network ? ([['Network / Provider', tx.meta.network]] as ReceiptRow[]) : []),
     ...(tx.meta?.mobile ? ([['Customer / Meter / IUC', tx.meta.mobile]] as ReceiptRow[]) : []),
