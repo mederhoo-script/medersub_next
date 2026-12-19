@@ -50,7 +50,7 @@ const getTransactionAmount = (tx: TransactionReceipt) => {
     return charged;
 };
 
-const getReceiptAmountLabel = (tx: TransactionReceipt) => isRefundTransaction(tx) ? 'Amount Refunded' : 'Amount Paid';
+const getReceiptAmountLabel = (tx: TransactionReceipt) => tx.meta?.admin_adjustment === 'credit' ? 'Amount Credited' : tx.meta?.admin_adjustment === 'debit' ? 'Amount Deducted' : isRefundTransaction(tx) ? 'Amount Refunded' : 'Amount Paid';
 
 const receiptRows = (tx: TransactionReceipt): ReceiptRow[] => [
     ['Receipt Ref', tx.reference || 'N/A'],
