@@ -45,9 +45,20 @@ export async function POST(req: Request) {
   const { data: account, error: accountError } = await supabaseAdmin.from('virtual_accounts')
     .select('user_id,account_reference,account_number,status,bank_code')
     .eq('provider', 'billstack').eq('account_reference', accountReference).maybeSingle();
-  if (accountError) return NextResponse.json({ error: 'Unable to resolve virtual account.' }, { status: 500 });
-  if (!account) return NextResponse.json({ received: true, status: 'unknown_account' }, { status: 200 });
-  if (account.status !== 'active') return NextResponse.json({ received: true, status: 'account_not_active' }, { status: 200 });
+  if (accountError) {
+    console.error('[billstack-webhook] Virtual account lookup failed:', accountError.message, { accountReference, transactionReference });
+    return NextResponse.json({ error: 'Unable to resolve virtual account.' }, { status: 500 });
+  }
+  if (!account) {
+    // Do not acknowledge a payment we cannot map to a Medersub user.
+    // BillStack retries non-2xx webhook deliveries, allowing temporary account-sync issues to recover.
+    console.error('[billstack-webhook] Payment references an unknown virtual account:', { accountReference, transactionReference });
+    return NextResponse.json({ error: 'Virtual account not found. Please retry this notification.' }, { status: 503 });
+  }
+  if (account.status !== 'active') {
+    console.error('[billstack-webhook] Payment references an inactive virtual account:', { accountReference, transactionReference, accountStatus: account.status });
+    return NextResponse.json({ error: 'Virtual account is not active. Please retry this notification.' }, { status: 503 });
+  }
 
   const notifiedAccountNumber = String(data?.account?.account_number || '').trim();
   if (notifiedAccountNumber && notifiedAccountNumber !== String(account.account_number)) {
