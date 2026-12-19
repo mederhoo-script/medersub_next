@@ -26,8 +26,7 @@ export default function AdminUsersPage() {
     const [userSort, setUserSort] = useState<'newest' | 'balance-high-to-low' | 'balance-low-to-high'>('newest');
     const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
     const [saving, setSaving] = useState(false);
-    const [savingBalance, setSavingBalance] = useState(false);
-    const [balanceReason, setBalanceReason] = useState('');
+    const [notice, setNotice] = useState<string | null>(null);
     const [userEarnings, setUserEarnings] = useState<any[]>([]);
     const [loadingEarnings, setLoadingEarnings] = useState(false);
     const [earningForm, setEarningForm] = useState({ amount: '', reference: '', note: '' });
@@ -54,24 +53,6 @@ export default function AdminUsersPage() {
         }
     };
 
-    const handleSaveExactBalance = async () => {
-        if (!editingUser) return;
-        const newBalance = Number(editingUser.balance);
-        if (!Number.isFinite(newBalance) || newBalance < 0 || Math.round(newBalance * 100) !== newBalance * 100) { alert('Enter a valid balance with up to 2 decimal places.'); return; }
-        if (!confirm(`Set ${editingUser.full_name || editingUser.email || 'this user'} wallet balance to ₦${newBalance.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}? This replaces the current balance.`)) return;
-        setSavingBalance(true);
-        try {
-            const res = await fetch('/api/admin/wallet-balance', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userId: editingUser.id, newBalance, reason: balanceReason }) });
-            const payload = await res.json();
-            if (!res.ok) throw new Error(payload.error || 'Could not update wallet balance.');
-            const updatedBalance = Number(payload.result?.new_balance ?? newBalance);
-            setEditingUser({ ...editingUser, balance: updatedBalance });
-            setUsers(current => current.map(user => user.id === editingUser.id ? { ...user, balance: updatedBalance } : user));
-            setBalanceReason('');
-            alert('Wallet balance updated. No customer transaction was created.');
-        } catch (error: any) { alert(error.message || 'Could not update wallet balance.'); }
-        finally { setSavingBalance(false); }
-    };
 
     const handleUpdateUser = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -94,14 +75,14 @@ export default function AdminUsersPage() {
                 })
             });
             if (res.ok) {
-                alert('User updated successfully');
+                setNotice('User updated successfully.');
                 setEditingUser(null);
                 fetchUsers();
             } else {
-                alert('Failed to update user');
+                setNotice('Failed to update user.');
             }
         } catch {
-            alert('Error updating user');
+            setNotice('Error updating user.');
         } finally {
             setSaving(false);
         }
@@ -138,10 +119,10 @@ export default function AdminUsersPage() {
                 fetchUsers();
                 fetchUserEarnings(editingUser.id);
             } else {
-                alert(payload.error || 'Failed to create earning');
+                setNotice(payload.error || 'Failed to create earning.');
             }
         } catch (err) {
-            alert('Error creating earning');
+            setNotice('Error creating earning.');
         } finally {
             setEarningProcessing(false);
         }
@@ -151,7 +132,7 @@ export default function AdminUsersPage() {
         const input = prompt('Enter new amount for this earning', String(tx.amount));
         if (input === null) return;
         const newAmount = Number(input);
-        if (Number.isNaN(newAmount)) return alert('Invalid amount');
+        if (Number.isNaN(newAmount)) return setNotice('Invalid amount.');
         try {
             const res = await fetch('/api/admin/earnings', {
                 method: 'PUT',
@@ -163,10 +144,10 @@ export default function AdminUsersPage() {
                 fetchUsers();
                 if (editingUser) fetchUserEarnings(editingUser.id);
             } else {
-                alert(payload.error || 'Failed to update earning');
+                setNotice(payload.error || 'Failed to update earning.');
             }
         } catch (err) {
-            alert('Error updating earning');
+            setNotice('Error updating earning.');
         }
     };
 
@@ -183,10 +164,10 @@ export default function AdminUsersPage() {
                 fetchUsers();
                 if (editingUser) fetchUserEarnings(editingUser.id);
             } else {
-                alert(payload.error || 'Failed to delete earning');
+                setNotice(payload.error || 'Failed to delete earning.');
             }
         } catch (err) {
-            alert('Error deleting earning');
+            setNotice('Error deleting earning.');
         }
     };
 
@@ -204,7 +185,7 @@ export default function AdminUsersPage() {
                 fetchUsers();
             } else {
                 const data = await res.json();
-                alert('Failed to delete user: ' + (data.error || 'Unknown error'));
+                setNotice('Failed to delete user: ' + (data.error || 'Unknown error'));
             }
         } catch {
             alert('Error deleting user');
@@ -227,6 +208,13 @@ export default function AdminUsersPage() {
 
     return (
         <div className="space-y-6 relative">
+            {notice && (
+                <div role="status" aria-live="polite" className="fixed left-4 right-4 top-4 z-[200] mx-auto flex max-w-md items-start justify-between gap-3 rounded-xl border border-slate-200 bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-2xl">
+                    <span>{notice}</span>
+                    <button type="button" onClick={() => setNotice(null)} aria-label="Dismiss notification" className="shrink-0 rounded-md p-1 text-slate-300 hover:bg-white/10 hover:text-white"><X className="h-4 w-4" /></button>
+                </div>
+            )}
+
             <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4">
                 <h1 className="text-xl md:text-2xl font-bold text-gray-900">User Management</h1>
                 <div className="flex gap-3">
@@ -532,22 +520,7 @@ export default function AdminUsersPage() {
                                         <option value="admin">ADMIN</option>
                                     </select>
                                 </div>
-                                <div className="sm:col-span-2 rounded-2xl border border-blue-200 bg-blue-50/60 p-4">
-                                    <h4 className="text-sm font-semibold text-slate-900">Manual wallet balance edit</h4>
-                                    <p className="mt-1 text-xs text-slate-600">Set the exact balance. This does not create a deposit, deduction, receipt or customer transaction.</p>
-                                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                                        <div>
-                                            <label className="block text-xs font-medium text-slate-700">New balance (NGN)</label>
-                                            <input type="number" min="0" step="0.01" value={String(editingUser.balance ?? 0)} onChange={(e) => setEditingUser({ ...editingUser, balance: e.target.value })} className="mt-1 block w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100" />
-                                        </div>
-                                        <div>
-                                            <label className="block text-xs font-medium text-slate-700">Private admin note (optional)</label>
-                                            <input value={balanceReason} onChange={(e) => setBalanceReason(e.target.value)} maxLength={300} placeholder="Reason for balance edit" className="mt-1 block w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100" />
-                                        </div>
-                                    </div>
-                                    <button type="button" onClick={handleSaveExactBalance} disabled={savingBalance} className="mt-3 rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50">{savingBalance ? 'Saving balance...' : 'Save new balance'}</button>
-                                    <p className="mt-2 text-[11px] text-slate-500">The edit is retained in the private admin audit log only.</p>
-                                </div>
+
                             </form>
                         <div className="mt-8 border-t border-slate-200 pt-6">
                             <h4 className="text-sm font-medium mb-2">User Earnings</h4>
