@@ -38,9 +38,6 @@ export default function AdminWalletAdjustmentsPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  const [exactBalance, setExactBalance] = useState('');
-  const [balanceReason, setBalanceReason] = useState('');
-  const [settingBalance, setSettingBalance] = useState(false);
 
   const selectedUser = users.find((user) => user.id === selectedUserId) || null;
   const filteredUsers = useMemo(() => {
@@ -71,23 +68,6 @@ export default function AdminWalletAdjustmentsPage() {
   };
 
   useEffect(() => { loadData(); }, []);
-
-  const setExactWalletBalance = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!selectedUser) return setError('Select a user first.');
-    const value = Number(exactBalance);
-    if (!Number.isFinite(value) || value < 0 || Math.round(value * 100) !== value * 100) return setError('Enter a valid balance with up to 2 decimal places.');
-    if (!window.confirm(`Set ${selectedUser.full_name || selectedUser.email || 'this user'} wallet balance to ${money(value)}? This will replace the current balance.`)) return;
-    setSettingBalance(true); setError(''); setSuccess('');
-    try {
-      const response = await fetch('/api/admin/wallet-balance', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userId: selectedUser.id, newBalance: value, reason: balanceReason }) });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || 'Could not set wallet balance.');
-      setSuccess(`Wallet balance set to ${money(payload.result?.new_balance)}. No customer transaction was created.`);
-      setExactBalance(''); setBalanceReason(''); await loadData();
-    } catch (err: any) { setError(err.message || 'Could not set wallet balance.'); }
-    finally { setSettingBalance(false); }
-  };
 
   const submitAdjustment = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -136,29 +116,6 @@ export default function AdminWalletAdjustmentsPage() {
           <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
         </button>
       </div>
-
-      <form onSubmit={setExactWalletBalance} className="space-y-4 rounded-2xl border border-blue-200 bg-blue-50/50 p-5 shadow-sm">
-        <div>
-          <h2 className="font-semibold text-slate-900">Set exact wallet balance</h2>
-          <p className="text-xs text-slate-500">Replace the selected customer's balance with the exact amount. This does not create a customer transaction.</p>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <div className="sm:col-span-1">
-            <label className="mb-1 block text-xs font-medium text-slate-600">Selected customer</label>
-            <p className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm">{selectedUser ? (selectedUser.full_name || selectedUser.email || selectedUser.id) : 'Select below'}</p>
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600">New balance (NGN)</label>
-            <input type="number" min="0" step="0.01" required value={exactBalance} onChange={(event) => setExactBalance(event.target.value)} placeholder="e.g. 1500.00" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm" />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600">Private admin note (optional)</label>
-            <input value={balanceReason} onChange={(event) => setBalanceReason(event.target.value)} maxLength={300} placeholder="Reason for edit" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm" />
-          </div>
-        </div>
-        <button type="submit" disabled={!selectedUser || settingBalance || loading} className="rounded-lg bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{settingBalance ? 'Saving...' : 'Save new balance'}</button>
-        <p className="text-xs text-slate-500">Edits are kept in a private admin audit log, not the customer's transaction history.</p>
-      </form>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <form onSubmit={submitAdjustment} className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
