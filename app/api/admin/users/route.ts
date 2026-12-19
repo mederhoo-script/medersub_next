@@ -29,7 +29,7 @@ export async function GET() {
 export async function PUT(req: Request) {
     try {
         if (!await requireAdmin()) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-        const { id, email, full_name, phone, bvn, nin, role, telegram_id, telegram_username, balance } = await req.json();
+        const { id, email, full_name, phone, bvn, nin, role, telegram_id, telegram_username } = await req.json();
 
         if (!id) return NextResponse.json({ error: 'User ID required' }, { status: 400 });
 
@@ -53,25 +53,6 @@ export async function PUT(req: Request) {
             .eq('id', id);
 
         if (profileError) return NextResponse.json({ error: profileError.message }, { status: 500 });
-
-        // Update Wallet if balance is provided
-        if (balance !== undefined && balance !== '') {
-            // Check if wallet exists first, if not create it (safe guard)
-            const { data: wallet } = await supabaseAdmin.from('wallets').select('id').eq('user_id', id).single();
-
-            if (wallet) {
-                const { error: walletError } = await supabaseAdmin
-                    .from('wallets')
-                    .update({ balance: Number(balance) })
-                    .eq('user_id', id);
-                if (walletError) console.error('Wallet update failed', walletError);
-            } else {
-                const { error: walletError } = await supabaseAdmin
-                    .from('wallets')
-                    .insert({ user_id: id, balance: Number(balance) });
-                if (walletError) console.error('Wallet create failed', walletError);
-            }
-        }
 
         return NextResponse.json({ success: true });
     } catch (err: any) {
