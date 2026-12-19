@@ -188,7 +188,7 @@ export default function AdminUsersPage() {
                 setNotice('Failed to delete user: ' + (data.error || 'Unknown error'));
             }
         } catch {
-            alert('Error deleting user');
+            setNotice('Error deleting user.');
         }
     };
 
