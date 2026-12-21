@@ -1,0 +1,1 @@
+export function GET(){return Response.json({service:"MederSub Supplier Hub",status:"operational",version:"0.1.0",purpose:"Backend-only supplier integration and routing service",endpoints:["/api/health","/api/providers","/api/admin/providers","/api/admin/providers/:provider/probe"]},{headers:{"Cache-Control":"no-store"}});}
