@@ -1,78 +1,18 @@
 'use client';
 import Link from 'next/link';
-import { Wallet, Tv, Lightbulb, GraduationCap, Wifi, Phone, ArrowUpRight } from 'lucide-react';
 import { motion } from 'framer-motion';
-
-const services = [
-    { image: '/assets/airtime3.png', title: 'Airtime Purchase', desc: 'Instantly buy airtime for all networks, ensuring convenience and speed.' },
-    { image: '/assets/data2.png', title: 'Data Purchase', desc: 'Get affordable data bundles tailored to your needs, available 24/7.' },
-    { image: '/assets/cabletv2.webp', title: 'Cable TV Subscription', desc: 'Renew your Cable TV subscription across all platforms with ease.' },
-    { image: '/assets/electricity1.jpg', title: 'Electricity Bill', desc: 'Settle your electricity bills in seconds with our seamless solution.' },
-    { image: '/assets/exam1.jpeg', title: 'Exam Pin Purchase', desc: 'Purchase exam checker and registration pins conveniently and securely.' },
-    { image: '/assets/datapin2.jpeg', title: 'Data Pin Purchase', desc: 'Buy data cards tailored to your needs for immediate use.' },
-    { image: '/assets/rechargepin.jpg', title: 'Recharge Card', desc: 'Purchase recharge cards and airtime pins for all networks.' },
-    { image: '/assets/bulksms2.webp', title: 'Send Bulk SMS', desc: 'Send bulk SMS to multiple recipients with our efficient service.' },
-    { image: '/assets/photo-collage.png.png', title: 'Internet Bundles', desc: 'Get the best internet bundles tailored to your needs.' },
+import { ArrowUpRight, Phone, Wifi, Tv, Lightbulb, GraduationCap, CreditCard, MessageSquare, Ticket } from 'lucide-react';
+const services=[
+ {icon:Phone,title:'Airtime',desc:'Recharge your line across supported mobile networks.',tag:'Stay connected'},
+ {icon:Wifi,title:'Data bundles',desc:'Choose a data plan that fits your everyday needs.',tag:'Browse with ease'},
+ {icon:Tv,title:'Cable TV',desc:'Renew your television subscription without the hassle.',tag:'Entertainment'},
+ {icon:Lightbulb,title:'Electricity',desc:'Make electricity payments from the convenience of your phone.',tag:'Pay bills'},
+ {icon:GraduationCap,title:'Exam pins',desc:'Get access to supported examination and education pins.',tag:'Education'},
+ {icon:CreditCard,title:'Recharge pins',desc:'Purchase airtime and recharge pins when you need them.',tag:'Digital pins'},
+ {icon:Ticket,title:'Data pins',desc:'Get data vouchers for supported networks and plans.',tag:'Share data'},
+ {icon:MessageSquare,title:'Bulk SMS',desc:'Reach multiple recipients with convenient messaging tools.',tag:'Messaging'}
 ];
-
-export default function Features() {
-    return (
-        <section id="features" className="py-32 relative overflow-hidden bg-white">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-                <div className="text-center mb-24">
-                    <motion.h2
-                        initial={{ opacity: 0, y: 30 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true }}
-                        className="text-5xl md:text-6xl font-black text-slate-900 mb-6"
-                    >
-                        Our <span className="text-green-600">Services</span>
-                    </motion.h2>
-                    <motion.p
-                        initial={{ opacity: 0, y: 30 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true }}
-                        transition={{ delay: 0.1 }}
-                        className="text-slate-500 text-xl max-w-2xl mx-auto"
-                    >
-                        We provide a wide range of digital services to keep you connected and your bills paid.
-                    </motion.p>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                    {services.map((service, idx) => (
-                        <motion.div
-                            key={idx}
-                            initial={{ opacity: 0, y: 30 }}
-                            whileInView={{ opacity: 1, y: 0 }}
-                            viewport={{ once: true }}
-                            transition={{ delay: idx * 0.05 }}
-                            className="group bg-white p-8 rounded-3xl border border-slate-100 hover:border-green-500/30 hover:shadow-2xl hover:shadow-green-500/10 transition-all duration-300"
-                        >
-                            <div className="aspect-video mb-8 overflow-hidden rounded-2xl bg-slate-50">
-                                <img
-                                    src={service.image}
-                                    alt={service.title}
-                                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-                                />
-                            </div>
-
-                            <h3 className="text-2xl font-bold text-slate-900 mb-4 group-hover:text-green-600 transition-colors">
-                                {service.title}
-                            </h3>
-                            <p className="text-slate-500 leading-relaxed font-medium mb-8">
-                                {service.desc}
-                            </p>
-
-                            <Link href="/login" className="inline-flex items-center gap-2 text-sm font-bold text-green-600 uppercase tracking-widest group/link">
-                                Get Started
-                                <ArrowUpRight className="h-4 w-4 transition-transform group-hover/link:translate-x-1 group-hover/link:-translate-y-1" />
-                            </Link>
-                        </motion.div>
-                    ))}
-                </div>
-            </div>
-        </section>
-    );
-}
-
+export default function Features(){return <section id="features" className="scroll-mt-24 bg-white py-20 sm:py-28"><div className="mx-auto max-w-7xl px-5 sm:px-8">
+ <div className="mb-12 flex flex-col gap-5 md:mb-16 md:flex-row md:items-end md:justify-between"><div className="max-w-2xl"><p className="text-xs font-extrabold uppercase tracking-[.22em] text-pink-600">Everything in one place</p><h2 className="mt-4 text-3xl font-black tracking-tight text-slate-950 sm:text-5xl">Your everyday services, <span className="text-pink-600">made easier.</span></h2><p className="mt-5 max-w-xl leading-7 text-slate-500">From quick recharges to essential bill payments, get the services you need in one straightforward place.</p></div><Link href="/register" className="inline-flex w-fit items-center gap-2 text-sm font-bold text-slate-900 hover:text-pink-600">Explore Medersub <ArrowUpRight size={17}/></Link></div>
+ <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{services.map(({icon:Icon,title,desc,tag},i)=><motion.article key={title} initial={{opacity:0,y:18}} whileInView={{opacity:1,y:0}} viewport={{once:true,amount:.15}} transition={{delay:i*.045}} className="group rounded-2xl border border-slate-200/80 bg-white p-6 transition duration-300 hover:-translate-y-1 hover:border-pink-200 hover:shadow-xl hover:shadow-pink-950/[0.06]"><div className="flex items-center justify-between"><span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-pink-50 text-pink-600 transition group-hover:bg-pink-600 group-hover:text-white"><Icon size={22}/></span><ArrowUpRight size={18} className="text-slate-300 transition group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-pink-600"/></div><p className="mt-6 text-[10px] font-extrabold uppercase tracking-[.16em] text-pink-600">{tag}</p><h3 className="mt-2 text-lg font-extrabold text-slate-900">{title}</h3><p className="mt-2 text-sm leading-6 text-slate-500">{desc}</p></motion.article>)}</div>
+ </div></section>}
