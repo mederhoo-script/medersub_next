@@ -1,164 +1,29 @@
 'use client';
-import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Smartphone, Shield, Zap, CreditCard, ChevronRight } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
+import { ArrowRight, ShieldCheck, Zap, Wallet, Smartphone, Check } from 'lucide-react';
 
-const backgroundImages = [
-    '/assets/background.png',
-    '/assets/background_ribbons_blue.png',
-    '/assets/human_asset.png'
-];
+const highlights=['Airtime & data across major networks','Bills and subscriptions in one place','Fast, secure wallet payments'];
 
-export default function Hero() {
-    const [currentImage, setCurrentImage] = useState(0);
-
-    useEffect(() => {
-        const timer = setInterval(() => {
-            setCurrentImage((prev) => (prev + 1) % backgroundImages.length);
-        }, 5000);
-        return () => clearInterval(timer);
-    }, []);
-
-    return (
-        <section className="relative pt-32 pb-20 lg:pt-48 lg:pb-32 overflow-hidden bg-slate-950">
-            {/* Sliding Background */}
-            <div className="absolute inset-0 z-0">
-                <AnimatePresence mode='wait'>
-                    <motion.div
-                        key={currentImage}
-                        initial={{ opacity: 0, scale: 1.1 }}
-                        animate={{ opacity: 0.5, scale: 1 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: 1.5, ease: "easeInOut" }}
-                        className="absolute inset-0"
-                    >
-                        <img
-                            src={backgroundImages[currentImage]}
-                            alt="Background"
-                            className="w-full h-full object-cover"
-                        />
-                    </motion.div>
-                </AnimatePresence>
-
-                {/* Overlays for better contrast */}
-                <div className="absolute inset-0 bg-gradient-to-b from-slate-950/90 via-slate-950/40 to-slate-950/90 z-10" />
-
-                {/* Subtle Grid Overlay */}
-                <div className="absolute inset-0 opacity-[0.2] z-10"
-                    style={{
-                        backgroundImage: `radial-gradient(#22c55e 0.5px, transparent 0.5px)`,
-                        backgroundSize: '40px 40px'
-                    }}
-                />
-            </div>
-
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-20">
-                <div className="grid lg:grid-cols-2 gap-16 items-center">
-                    <motion.div
-                        initial={{ opacity: 0, y: 30 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.8 }}
-                        className="text-center lg:text-left relative z-20"
-                    >
-                        <h1 className="text-5xl md:text-7xl lg:text-8xl font-black tracking-tight text-white mb-10 leading-[0.9] uppercase">
-                            INSTANT AIRTIME, <br />
-                            DATA AND <br />
-                            <span className="text-green-500">BILL PAYMENTS</span>
-                        </h1>
-
-                        <p className="text-xl text-slate-300 mb-12 max-w-xl mx-auto lg:mx-0 leading-relaxed font-medium">
-                            Purchase airtime, data, pay bills, buy exam pin, data pin, airtime pin, send bulk sms and many more with ease!
-                        </p>
-
-                        <div className="flex flex-col sm:grid sm:grid-cols-2 lg:flex lg:flex-row gap-4 items-stretch lg:items-center">
-                            <Link href="/login" className="px-8 py-4 bg-gradient-to-r from-green-600 to-green-500 text-white rounded-xl font-bold text-sm uppercase tracking-widest transition-all hover:scale-105 active:scale-95 shadow-xl shadow-green-600/20 flex items-center justify-center gap-3">
-                                <ArrowRight className="h-5 w-5" />
-                                Login
-                            </Link>
-                            <Link href="/register" className="px-8 py-4 bg-white/10 backdrop-blur-md text-white border-2 border-white/20 rounded-xl font-bold text-sm uppercase tracking-widest transition-all hover:scale-105 active:scale-95 flex items-center justify-center gap-3 hover:bg-white/20">
-                                <Smartphone className="h-5 w-5" />
-                                Register
-                            </Link>
-                        </div>
-
-                        <div className="mt-8 flex flex-col sm:flex-row gap-4">
-                            <div className="relative group">
-                                <a href="/download/medersub.apk" download className="px-6 py-3 bg-green-600 text-white rounded-lg font-bold text-xs uppercase flex items-center gap-2 border border-green-400/30 transition-colors hover:bg-green-500">
-                                    <Zap className="h-4 w-4" />
-                                    Download Android App
-                                </a>
-                                <span className="absolute -top-3 -right-2 bg-white text-green-700 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm">AVAILABLE</span>
-                            </div>
-                            <div className="relative group">
-                                <button disabled className="px-6 py-3 bg-white/5 text-slate-400 rounded-lg font-bold text-xs uppercase cursor-not-allowed flex items-center gap-2 border border-white/10">
-                                    <CreditCard className="h-4 w-4" />
-                                    iOS App
-                                </button>
-                                
-                            </div>
-                        </div>
-                    </motion.div>
-
-                    <motion.div
-                        initial={{ opacity: 0, scale: 0.9 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        transition={{ duration: 1.2, ease: "easeOut" }}
-                        className="relative mt-20 lg:mt-0"
-                    >
-                        <div className="relative z-20 max-w-[500px] lg:max-w-none mx-auto group">
-                            <div className="absolute -inset-10 bg-gradient-to-tr from-green-600/20 to-blue-600/20 blur-[80px] -z-10 animate-pulse" />
-                            <div className="relative overflow-hidden rounded-[40px] lg:rounded-[60px] border border-white/10 shadow-2xl bg-white/5 backdrop-blur-sm p-4">
-                                <img
-                                    src="/assets/ui_bubbles.png"
-                                    alt="Instant VTU Payments"
-                                    className="w-full h-auto object-cover rounded-[30px] lg:rounded-[50px]"
-                                />
-                            </div>
-
-                            {/* Floating UI Elements */}
-                            <motion.div
-                                animate={{ y: [0, -20, 0] }}
-                                transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-                                className="absolute -top-10 -right-4 lg:-right-10 bg-white/10 backdrop-blur-xl border border-white/20 p-6 rounded-3xl shadow-2xl z-30"
-                            >
-                                <div className="flex items-center gap-4">
-                                    <div className="h-12 w-12 bg-green-500 rounded-full flex items-center justify-center shadow-lg shadow-green-500/50">
-                                        <Shield className="h-6 w-6 text-white" />
-                                    </div>
-                                    <div>
-                                        <p className="text-white font-bold text-sm">Secure</p>
-                                        <p className="text-slate-400 text-xs">256-bit SSL</p>
-                                    </div>
-                                </div>
-                            </motion.div>
-                        </div>
-                    </motion.div>
-                </div>
-
-                {/* Sub Features / Stats */}
-                <motion.div
-                    initial={{ opacity: 0, y: 40 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.8, delay: 0.4 }}
-                    viewport={{ once: true }}
-                    className="mt-24 grid grid-cols-2 md:grid-cols-4 gap-8 py-10 border border-white/10 bg-white/5 backdrop-blur-md rounded-[32px] px-8 shadow-2xl shadow-black/20"
-                >
-                    {[
-                        { label: "Uptime", value: "99.9%" },
-                        { label: "Processing", value: "< 5s" },
-                        { label: "Coverage", value: "National" },
-                        { label: "Encryption", value: "256-bit" }
-                    ].map((stat, idx) => (
-                        <div key={idx} className="text-center">
-                            <div className="text-2xl md:text-3xl font-black text-white mb-1">{stat.value}</div>
-                            <div className="text-xs md:text-sm text-green-500 font-bold uppercase tracking-widest">{stat.label}</div>
-                        </div>
-                    ))}
-                </motion.div>
-            </div>
-        </section>
-    );
+export default function Hero(){
+ return <section className="relative isolate overflow-hidden bg-[#090d1c] pb-16 pt-32 text-white sm:pt-36 lg:pb-24 lg:pt-44">
+  <div className="pointer-events-none absolute inset-0 -z-10"><div className="absolute -left-40 top-10 h-[26rem] w-[26rem] rounded-full bg-pink-600/25 blur-[120px]"/><div className="absolute -right-32 top-20 h-[30rem] w-[30rem] rounded-full bg-violet-600/25 blur-[130px]"/><div className="absolute inset-0 opacity-[0.12]" style={{backgroundImage:'linear-gradient(rgba(255,255,255,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.12) 1px,transparent 1px)',backgroundSize:'54px 54px'}}/><div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-[#090d1c] to-transparent"/></div>
+  <div className="mx-auto grid max-w-7xl items-center gap-14 px-5 sm:px-8 lg:grid-cols-[1.02fr_.98fr] lg:gap-10">
+   <motion.div initial={{opacity:0,y:24}} animate={{opacity:1,y:0}} transition={{duration:.7}}>
+    <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-pink-300/20 bg-white/[0.06] px-3.5 py-2 text-xs font-semibold tracking-wide text-pink-100"><span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,.9)]"/> YOUR EVERYDAY DIGITAL PAYMENTS, SIMPLIFIED</div>
+    <h1 className="max-w-3xl text-[clamp(2.65rem,6vw,5.25rem)] font-black leading-[1.02] tracking-[-.055em]">Top up. Pay bills. <span className="bg-gradient-to-r from-pink-400 via-fuchsia-300 to-violet-300 bg-clip-text text-transparent">Keep moving.</span></h1>
+    <p className="mt-7 max-w-xl text-base leading-8 text-slate-300 sm:text-lg">A simple, secure way to buy airtime and data, pay bills and manage everyday digital services — all from one wallet.</p>
+    <div className="mt-9 flex flex-col gap-3 sm:flex-row"><Link href="/register" className="inline-flex items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-pink-600 to-violet-600 px-7 py-4 text-sm font-extrabold text-white shadow-xl shadow-pink-950/40 transition hover:-translate-y-1">Create your account <ArrowRight size={18}/></Link><Link href="/login" className="inline-flex items-center justify-center rounded-xl border border-white/15 bg-white/[0.06] px-7 py-4 text-sm font-bold text-white transition hover:bg-white/10">Sign in to Medersub</Link></div>
+    <ul className="mt-8 grid gap-3 text-sm text-slate-300 sm:grid-cols-2">{highlights.map(x=><li key={x} className="flex items-center gap-2"><Check size={16} className="shrink-0 text-emerald-400"/>{x}</li>)}</ul>
+    <div className="mt-9 flex items-center gap-3 border-t border-white/10 pt-6 text-xs text-slate-400"><ShieldCheck size={18} className="text-emerald-400"/> Secure wallet experience <span className="text-white/20">•</span> Convenient, anytime access</div>
+   </motion.div>
+   <motion.div initial={{opacity:0,scale:.94,y:20}} animate={{opacity:1,scale:1,y:0}} transition={{duration:.85,delay:.15}} className="relative mx-auto w-full max-w-[590px]">
+    <div className="absolute -inset-6 rounded-[3rem] bg-gradient-to-br from-pink-500/25 to-violet-500/25 blur-3xl"/>
+    <div className="relative overflow-hidden rounded-[2rem] border border-white/15 bg-white/[0.07] p-2 shadow-2xl shadow-black/40 backdrop-blur-xl sm:rounded-[2.5rem] sm:p-3"><img src="/assets/ui_bubbles.png" alt="Medersub digital services dashboard preview" className="w-full rounded-[1.5rem] object-cover sm:rounded-[2rem]"/></div>
+    <motion.div animate={{y:[0,-9,0]}} transition={{duration:4,repeat:Infinity,ease:'easeInOut'}} className="absolute -left-3 top-8 flex items-center gap-3 rounded-2xl border border-white/15 bg-[#151b31]/95 p-3.5 shadow-2xl sm:-left-8 sm:p-4"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-400/15 text-emerald-300"><Zap size={20}/></span><span><span className="block text-xs font-bold text-white">Quick transactions</span><span className="block text-[11px] text-slate-400">A few taps to get it done</span></span></motion.div>
+    <motion.div animate={{y:[0,9,0]}} transition={{duration:4.5,repeat:Infinity,ease:'easeInOut'}} className="absolute -bottom-5 right-1 flex items-center gap-3 rounded-2xl border border-white/15 bg-[#151b31]/95 p-3.5 shadow-2xl sm:-right-6 sm:p-4"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-pink-400/15 text-pink-300"><Wallet size={20}/></span><span><span className="block text-xs font-bold text-white">One convenient wallet</span><span className="block text-[11px] text-slate-400">Manage your payments simply</span></span></motion.div>
+   </motion.div>
+  </div>
+  <div className="mx-auto mt-20 grid max-w-7xl grid-cols-2 gap-3 px-5 sm:px-8 md:grid-cols-4">{[{icon:Zap,title:'Quick access',sub:'Everyday services'},{icon:ShieldCheck,title:'Secure',sub:'Protected experience'},{icon:Wallet,title:'Wallet-based',sub:'Simple payments'},{icon:Smartphone,title:'Mobile ready',sub:'Use on the go'}].map(({icon:Icon,title,sub})=><div key={title} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.045] p-4 sm:p-5"><Icon className="shrink-0 text-pink-300" size={21}/><div><p className="text-sm font-bold text-white">{title}</p><p className="mt-1 text-[11px] text-slate-400 sm:text-xs">{sub}</p></div></div>)}</div>
+ </section>;
 }
-
-
