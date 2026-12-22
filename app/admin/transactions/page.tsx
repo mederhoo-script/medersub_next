@@ -43,6 +43,7 @@ export default function AdminTransactionsPage() {
     const [transactions, setTransactions] = useState<AdminTransaction[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
+    const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'amount-high' | 'amount-low' | 'status' | 'type'>('newest');
     const [selectedReceipt, setSelectedReceipt] = useState<AdminTransaction | null>(null);
     const [processingRefunds, setProcessingRefunds] = useState<string[]>([]);
     const processingRefundsRef = useRef<Set<string>>(new Set());
@@ -69,7 +70,17 @@ export default function AdminTransactionsPage() {
         tx.meta?.inlomax_id?.toLowerCase?.().includes(searchTerm.toLowerCase()) ||
         tx.meta?.provider_ref?.toLowerCase?.().includes(searchTerm.toLowerCase()) ||
         tx.profiles?.email?.toLowerCase().includes(searchTerm.toLowerCase())
-    );
+    ).sort((a, b) => {
+        switch (sortBy) {
+            case 'oldest': return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+            case 'amount-high': return Number(b.amount ?? 0) - Number(a.amount ?? 0);
+            case 'amount-low': return Number(a.amount ?? 0) - Number(b.amount ?? 0);
+            case 'status': return (a.status ?? '').localeCompare(b.status ?? '');
+            case 'type': return (a.type ?? '').localeCompare(b.type ?? '');
+            case 'newest':
+            default: return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+        }
+    });
     const isDataReceipt = (selectedReceipt?.meta?.service_type || selectedReceipt?.service_type || '').toUpperCase() === 'DATA';
     const receiptPurchaseRows: [string, string][] = selectedReceipt ? ([
         [isDataReceipt ? 'Data Plan' : 'Purchased Item / Plan', formatReceiptValue(selectedReceipt.meta?.plan_name ?? selectedReceipt.meta?.planName ?? selectedReceipt.meta?.product_name)],
@@ -90,15 +101,32 @@ export default function AdminTransactionsPage() {
         <div className="space-y-6">
             <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4">
                 <h1 className="text-xl md:text-2xl font-bold text-gray-900">Transaction Logs</h1>
-                <div className="relative flex-1 md:flex-none md:w-64">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                    <input
-                        type="text"
-                        placeholder="Search ref or email..."
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    />
+                <div className="flex w-full flex-col gap-2 sm:flex-row md:w-auto">
+                    <div className="relative min-w-0 flex-1 md:w-64">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                        <input
+                            type="text"
+                            placeholder="Search ref or email..."
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            className="w-full rounded-lg border border-gray-200 py-2 pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        />
+                    </div>
+                    <label className="flex shrink-0 items-center gap-2 text-sm text-gray-500">
+                        <span>Sort by</span>
+                        <select
+                            value={sortBy}
+                            onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+                            className="min-w-0 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 outline-none focus:ring-2 focus:ring-blue-500"
+                        >
+                            <option value="newest">Newest first</option>
+                            <option value="oldest">Oldest first</option>
+                            <option value="amount-high">Amount: high to low</option>
+                            <option value="amount-low">Amount: low to high</option>
+                            <option value="status">Status</option>
+                            <option value="type">Transaction type</option>
+                        </select>
+                    </label>
                 </div>
             </div>
 
