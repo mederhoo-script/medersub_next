@@ -7,6 +7,11 @@ const withPWA = withPWAInit({
   // Registration is handled by PwaRegistration so legacy workers can be
   // removed safely before the generated Workbox worker is installed.
   register: false,
+  // When a page cannot be reached, show the locally precached offline shell.
+  // Do not cache authenticated API responses or transaction mutations.
+  fallbacks: {
+    document: "/~offline",
+  },
   workboxOptions: {
     cleanupOutdatedCaches: true,
     clientsClaim: true,
