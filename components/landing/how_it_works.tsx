@@ -1,45 +1,4 @@
 'use client';
 import { motion } from 'framer-motion';
-
-const steps = [
-    { step: 'Step 1', title: 'Sign Up', desc: 'Create an account by filling in your basic details.' },
-    { step: 'Step 2', title: 'Fund Wallet', desc: 'Add money to your wallet using our secure payment methods.' },
-    { step: 'Step 3', title: 'Select Service', desc: 'Choose the service you want (Airtime, Data, Bills, etc.).' },
-    { step: 'Step 4', title: 'Get Instant Delivery', desc: 'Enjoy immediate fulfillment of your purchase!' },
-];
-
-export default function HowItWorks() {
-    return (
-        <section className="py-24 bg-slate-50">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div className="text-center mb-16">
-                    <motion.h2
-                        initial={{ opacity: 0, y: 20 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true }}
-                        className="text-4xl md:text-5xl font-black text-slate-900 mb-4"
-                    >
-                        How It <span className="text-green-600">Works</span>
-                    </motion.h2>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-                    {steps.map((item, idx) => (
-                        <motion.div
-                            key={idx}
-                            initial={{ opacity: 0, scale: 0.9 }}
-                            whileInView={{ opacity: 1, scale: 1 }}
-                            viewport={{ once: true }}
-                            transition={{ delay: idx * 0.1 }}
-                            className="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm relative overflow-hidden group hover:border-green-500 transition-colors"
-                        >
-                            <div className="text-sm font-bold text-green-600 uppercase mb-4 tracking-widest">{item.step}</div>
-                            <h3 className="text-2xl font-bold text-slate-900 mb-4">{item.title}</h3>
-                            <p className="text-slate-500 font-medium leading-relaxed">{item.desc}</p>
-                        </motion.div>
-                    ))}
-                </div>
-            </div>
-        </section>
-    );
-}
+const steps=[{n:'01',title:'Create an account',desc:'Sign up with your details to get started with Medersub.'},{n:'02',title:'Fund your wallet',desc:'Add funds using an available payment method.'},{n:'03',title:'Choose a service',desc:'Select airtime, data, bills or another supported service.'},{n:'04',title:'Confirm and go',desc:'Review your details and complete your transaction.'}];
+export default function HowItWorks(){return <section id="how-it-works" className="scroll-mt-24 bg-white py-20 sm:py-28"><div className="mx-auto max-w-7xl px-5 sm:px-8"><div className="mx-auto mb-14 max-w-2xl text-center"><p className="text-xs font-extrabold uppercase tracking-[.2em] text-pink-600">Simple from start to finish</p><h2 className="mt-4 text-3xl font-black tracking-tight text-slate-950 sm:text-5xl">Get it done in <span className="text-pink-600">four steps.</span></h2><p className="mt-5 leading-7 text-slate-500">No complicated process. Just a straightforward way to access the services you use.</p></div><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{steps.map((s,i)=><motion.div key={s.n} initial={{opacity:0,y:18}} whileInView={{opacity:1,y:0}} viewport={{once:true}} transition={{delay:i*.08}} className="relative rounded-2xl border border-slate-200 bg-slate-50/70 p-6"><span className="text-4xl font-black tracking-tight text-pink-200">{s.n}</span><h3 className="mt-7 text-lg font-extrabold text-slate-900">{s.title}</h3><p className="mt-3 text-sm leading-6 text-slate-500">{s.desc}</p>{i<3&&<div className="absolute right-5 top-8 hidden h-px w-8 bg-pink-200 lg:block"/>}</motion.div>)}</div></div></section>}
