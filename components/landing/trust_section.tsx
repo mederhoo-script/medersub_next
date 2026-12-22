@@ -1,42 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { ArrowRight } from 'lucide-react';
-
-export default function TrustSection() {
-    return (
-        <section className="py-20 bg-white border-y border-slate-100 overflow-hidden">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div className="flex flex-col items-center text-center mb-16">
-                    <motion.h3
-                        initial={{ opacity: 0, y: 20 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        className="text-4xl md:text-5xl font-black text-slate-900 mb-4 uppercase"
-                    >
-                        Over <span className="text-green-600">480,000</span> people trust us
-                    </motion.h3>
-                    <p className="text-slate-500 font-bold uppercase tracking-widest text-xs">Our Network Partners</p>
-                </div>
-
-                {/* Partner Logos */}
-                <motion.div
-                    initial={{ opacity: 0 }}
-                    whileInView={{ opacity: 1 }}
-                    className="flex flex-wrap justify-center items-center gap-12 md:gap-24 opacity-40 grayscale hover:grayscale-0 transition-all duration-700"
-                >
-                    <img src="/assets/partner_logos.png" alt="Trusted Partners" className="h-12 md:h-16 w-auto object-contain" />
-                </motion.div>
-
-                {/* Minimalist Waitlist CTA */}
-                <div className="mt-20 p-8 bg-slate-50 rounded-[32px] border border-slate-200 flex flex-col md:flex-row items-center justify-between gap-8 backdrop-blur-xl group hover:border-green-500/30 transition-colors">
-                    <div className="flex items-center gap-6">
-                        <div className="h-14 w-1 flex bg-green-600 rounded-full" />
-                        <h4 className="text-2xl font-black text-slate-900 uppercase">Join Our Community</h4>
-                    </div>
-                    <button className="px-10 py-4 bg-green-600 text-white rounded-full font-bold text-xs uppercase tracking-widest hover:bg-green-700 transition-all flex items-center gap-2 shadow-lg shadow-green-600/20">
-                        Get Started Today <div className="h-6 w-6 rounded-full bg-white/20 flex items-center justify-center"><ArrowRight className="h-3 w-3 text-white" /></div>
-                    </button>
-                </div>
-            </div>
-        </section>
-    );
-}
+import { ArrowRight, ShieldCheck, LockKeyhole, Clock3 } from 'lucide-react';
+export default function TrustSection(){return <section className="border-y border-slate-100 bg-slate-50 py-14 sm:py-20"><div className="mx-auto max-w-7xl px-5 sm:px-8"><div className="grid items-center gap-10 lg:grid-cols-[.9fr_1.1fr]"><motion.div initial={{opacity:0,x:-18}} whileInView={{opacity:1,x:0}} viewport={{once:true}}><p className="text-xs font-extrabold uppercase tracking-[.2em] text-pink-600">Payments with confidence</p><h2 className="mt-4 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">A smoother way to handle the little things that keep life moving.</h2><p className="mt-5 max-w-lg leading-7 text-slate-500">Medersub brings useful digital services together with a clear, convenient wallet experience.</p><Link href="/register" className="mt-7 inline-flex items-center gap-2 rounded-xl bg-slate-950 px-5 py-3 text-sm font-bold text-white transition hover:bg-pink-600">Get started <ArrowRight size={16}/></Link></motion.div><div className="grid gap-3 sm:grid-cols-3">{[{icon:ShieldCheck,title:'Security-minded',desc:'A secure experience is built into the journey.'},{icon:LockKeyhole,title:'Wallet control',desc:'Keep your transactions together in one place.'},{icon:Clock3,title:'Convenience',desc:'Access services when you need them.'}].map(({icon:Icon,title,desc},i)=><motion.div key={title} initial={{opacity:0,y:16}} whileInView={{opacity:1,y:0}} viewport={{once:true}} transition={{delay:i*.08}} className="rounded-2xl border border-slate-200 bg-white p-5"><span className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-50 text-violet-600"><Icon size={21}/></span><h3 className="mt-5 font-extrabold text-slate-900">{title}</h3><p className="mt-2 text-sm leading-6 text-slate-500">{desc}</p></motion.div>)}</div></div></div></section>}
