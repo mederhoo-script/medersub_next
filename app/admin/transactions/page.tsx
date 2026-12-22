@@ -65,16 +65,23 @@ export default function AdminTransactionsPage() {
         fetchTx();
     }, []);
 
-    const filteredTx = transactions.filter(tx =>
-        tx.reference?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        tx.meta?.inlomax_id?.toLowerCase?.().includes(searchTerm.toLowerCase()) ||
-        tx.meta?.provider_ref?.toLowerCase?.().includes(searchTerm.toLowerCase()) ||
-        tx.profiles?.email?.toLowerCase().includes(searchTerm.toLowerCase())
-    ).sort((a, b) => {
+    const filteredTx = transactions.filter(tx => {
+        const term = searchTerm.trim().toLowerCase();
+        if (!term) return true;
+        return (
+            tx.reference?.toLowerCase().includes(term) ||
+            tx.meta?.inlomax_id?.toLowerCase?.().includes(term) ||
+            tx.meta?.provider_ref?.toLowerCase?.().includes(term) ||
+            tx.profiles?.email?.toLowerCase().includes(term) ||
+            tx.profiles?.full_name?.toLowerCase().includes(term) ||
+            tx.type?.toLowerCase().includes(term) ||
+            tx.status?.toLowerCase().includes(term)
+        );
+    }).sort((a, b) => {
         switch (sortBy) {
             case 'oldest': return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
-            case 'amount-high': return Number(b.amount ?? 0) - Number(a.amount ?? 0);
-            case 'amount-low': return Number(a.amount ?? 0) - Number(b.amount ?? 0);
+            case 'amount-high': return Number(b.charged_amount ?? b.amount ?? 0) - Number(a.charged_amount ?? a.amount ?? 0);
+            case 'amount-low': return Number(a.charged_amount ?? a.amount ?? 0) - Number(b.charged_amount ?? b.amount ?? 0);
             case 'status': return (a.status ?? '').localeCompare(b.status ?? '');
             case 'type': return (a.type ?? '').localeCompare(b.type ?? '');
             case 'newest':
