@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import {usePathname,useRouter} from 'next/navigation';
-import {Home,Users,FileText,Settings,Wallet,LogOut,Send,Gift,ShoppingBag,Store,ArrowLeftRight} from 'lucide-react';
+import {Home,Users,FileText,Settings,Wallet,LogOut,Send,Gift,ShoppingBag,Store,ArrowLeftRight,Activity} from 'lucide-react';
 import clsx from 'clsx';
 import {supabase} from '@/lib/supabase';
 import {useState} from 'react';
@@ -14,6 +14,7 @@ const navItems=[
  {icon:Wallet,label:'Services',href:'/admin/services'},
  {icon:FileText,label:'Trans',href:'/admin/transactions'},
  {icon:ArrowLeftRight,label:'Wallet',href:'/admin/wallet-adjustments'},
+ {icon:Activity,label:'Prices',href:'/admin/supplier-prices'},
  {icon:ShoppingBag,label:'AHM7 Orders',href:'/admin/ahm7/orders'},
  {icon:Settings,label:'Settings',href:'/admin/settings'},
  {icon:Store,label:'AHM7 Setup',href:'/admin/ahm7'},
