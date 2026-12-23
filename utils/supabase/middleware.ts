@@ -47,7 +47,7 @@ export async function updateSession(request: NextRequest) {
     }
 
     // Admin API protected routes - return JSON errors instead of redirects
-    if (request.nextUrl.pathname.startsWith('/api/admin')) {
+    if (request.nextUrl.pathname.startsWith('/api/admin') && request.nextUrl.pathname !== '/api/admin/supplier-prices') {
         if (!user) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
         }
