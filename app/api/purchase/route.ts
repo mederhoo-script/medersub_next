@@ -357,7 +357,12 @@ export async function POST(req: Request) {
                 return jsonError('Unable to save the transaction record. Please check your transaction history before retrying.', 500);
             }
 
-            return NextResponse.json({ ok: true, status: providerStatus, recorded: true });
+            return NextResponse.json({
+                ok: true,
+                status: providerStatus,
+                recorded: true,
+                message: providerResponseMessage(apiResponse),
+            });
         }
 
         // 3. Deduct Total Charge from selected balance
