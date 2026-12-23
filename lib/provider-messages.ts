@@ -4,7 +4,14 @@ export function customerFacingProviderMessage(value: unknown, fallback = 'Servic
     if (!message) return fallback;
 
     const normalized = message.toLowerCase();
-    if (normalized.includes('insufficient funds') || normalized.includes('insuffucient funds')) {
+    // Providers use several word orders, e.g. "Insufficient funds",
+    // "wallet balance is insufficient", and the misspelled "Insuffucient funds".
+    // Mask supplier wallet-funding errors without hiding ordinary service errors.
+    const isProviderFundingError =
+        /\b(insufficient|insuffucient)\b.*\b(funds?|balance|wallet)\b/i.test(normalized) ||
+        /\b(funds?|balance|wallet)\b.*\b(insufficient|insuffucient)\b/i.test(normalized);
+
+    if (isProviderFundingError) {
         return 'Service temporarily unavailable. Please try again later.';
     }
 
