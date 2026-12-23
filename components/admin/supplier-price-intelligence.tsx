@@ -15,7 +15,7 @@ const size=(n:number)=>n>=1024?(n/1024)+'GB':n+'MB';
 export default function SupplierPriceIntelligence() {
  const [groups,setGroups]=useState<any[]>([]),[health,setHealth]=useState<any[]>([]),[settings,setSettings]=useState<any[]>([]);
  const [keys,setKeys]=useState<Record<string,string>>({}),[enabled,setEnabled]=useState<Record<string,boolean>>({});
- const [search,setSearch]=useState(''),[family,setFamily]=useState('all'),[loading,setLoading]=useState(true),[refreshing,setRefreshing]=useState(false),[saving,setSaving]=useState('');
+ const [search,setSearch]=useState(''),[family,setFamily]=useState('all'),[network,setNetwork]=useState('all'),[minGb,setMinGb]=useState(''),[maxGb,setMaxGb]=useState(''),[minDays,setMinDays]=useState(''),[maxDays,setMaxDays]=useState(''),[loading,setLoading]=useState(true),[refreshing,setRefreshing]=useState(false),[saving,setSaving]=useState('');
  const [error,setError]=useState(''),[fetchedAt,setFetchedAt]=useState(''),[total,setTotal]=useState(0);
  const load=useCallback(async(refresh=false)=>{
   setError('');setGroups([]);setHealth([]);setFetchedAt('');setTotal(0);setLoading(!refresh);setRefreshing(refresh);
@@ -40,10 +40,15 @@ export default function SupplierPriceIntelligence() {
   finally {setSaving('');}
  };
  const families=[...new Set(groups.map((g)=>g.plan_family))].sort();
+ const networks=[...new Set(groups.map((g)=>g.network))].sort();
  const filtered=useMemo(()=>groups.filter((g)=>{
-  const q=search.toLowerCase();const matches=!q||[g.network,size(g.data_size_mb),g.plan_family,g.suppliers.join(' '),g.lowest_price].join(' ').toLowerCase().includes(q);
-  return matches&&(family==='all'||family===g.plan_family);
- }),[groups,search,family]);
+  const q=search.trim().toLowerCase();
+  const gb=Number(g.data_size_mb)/1024;
+  const days=g.validity_days===null||g.validity_days===undefined?null:Number(g.validity_days);
+  const matchesSearch=!q||[g.network,size(g.data_size_mb),g.data_size_mb+'mb',gb.toFixed(2)+'gb',g.validity_days,g.validity_days===null?'':g.validity_days+' days',g.plan_family,g.suppliers.join(' '),g.lowest_price].join(' ').toLowerCase().includes(q);
+  return matchesSearch&&(family==='all'||family===g.plan_family)&&(network==='all'||network===g.network)&&(minGb===''||gb>=Number(minGb))&&(maxGb===''||gb<=Number(maxGb))&&(minDays===''||(days!==null&&days>=Number(minDays)))&&(maxDays===''||(days!==null&&days<=Number(maxDays)));
+ }),[groups,search,family,network,minGb,maxGb,minDays,maxDays]);
+ const clearFilters=()=>{setSearch('');setFamily('all');setNetwork('all');setMinGb('');setMaxGb('');setMinDays('');setMaxDays('');};
  const connected=settings.filter((s)=>s.has_key&&s.enabled).length;
  return <main className="mx-auto max-w-[1450px] space-y-6 pb-10">
   <header className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-6 sm:flex-row sm:items-end">
@@ -70,7 +75,17 @@ export default function SupplierPriceIntelligence() {
    })}</div>
   </section>
   <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-   <div className="flex flex-col justify-between gap-3 border-b p-4 sm:flex-row sm:items-center"><div><h2 className="font-bold">Comparable data plans</h2><p className="text-xs text-slate-500">Matched by network, size, validity and plan family. Ambiguous validity is not inferred.</p></div><div className="flex gap-2"><div className="flex items-center gap-2 rounded-xl border px-3"><Search size={14}/><input value={search} onChange={(e)=>setSearch(e.target.value)} placeholder="Search" className="h-10 w-32 text-sm outline-none"/></div><select value={family} onChange={(e)=>setFamily(e.target.value)} className="rounded-xl border px-3 text-sm"><option value="all">All families</option>{families.map((f)=><option key={f}>{f}</option>)}</select></div></div>
+   <div className="space-y-3 border-b p-4">
+    <div><h2 className="font-bold">Comparable data plans</h2><p className="text-xs text-slate-500">Search by network, data size (e.g. 1GB or 500MB), validity (e.g. 30 days), supplier or price. Narrow results with the filters below.</p></div>
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-6">
+     <label className="flex items-center gap-2 rounded-xl border px-3 sm:col-span-2"><Search size={15} className="shrink-0 text-slate-400"/><input value={search} onChange={(e)=>setSearch(e.target.value)} placeholder="Search 1GB, 30 days, MTN…" className="h-10 min-w-0 flex-1 text-sm outline-none"/></label>
+     <select aria-label="Network" value={network} onChange={(e)=>setNetwork(e.target.value)} className="h-10 rounded-xl border px-3 text-sm"><option value="all">All networks</option>{networks.map((n)=><option key={n} value={n}>{n}</option>)}</select>
+     <select aria-label="Plan family" value={family} onChange={(e)=>setFamily(e.target.value)} className="h-10 rounded-xl border px-3 text-sm"><option value="all">All families</option>{families.map((f)=><option key={f} value={f}>{f}</option>)}</select>
+     <div className="flex items-center gap-2 rounded-xl border px-2"><span className="text-xs text-slate-500">GB</span><input aria-label="Minimum data size in GB" type="number" min="0" step="0.01" value={minGb} onChange={(e)=>setMinGb(e.target.value)} placeholder="Min" className="h-10 w-full min-w-0 text-sm outline-none"/><span className="text-slate-300">–</span><input aria-label="Maximum data size in GB" type="number" min="0" step="0.01" value={maxGb} onChange={(e)=>setMaxGb(e.target.value)} placeholder="Max" className="h-10 w-full min-w-0 text-sm outline-none"/></div>
+     <div className="flex items-center gap-2 rounded-xl border px-2"><span className="text-xs text-slate-500">Days</span><input aria-label="Minimum validity in days" type="number" min="0" step="1" value={minDays} onChange={(e)=>setMinDays(e.target.value)} placeholder="Min" className="h-10 w-full min-w-0 text-sm outline-none"/><span className="text-slate-300">–</span><input aria-label="Maximum validity in days" type="number" min="0" step="1" value={maxDays} onChange={(e)=>setMaxDays(e.target.value)} placeholder="Max" className="h-10 w-full min-w-0 text-sm outline-none"/></div>
+    </div>
+    <div className="flex items-center justify-between gap-2"><p className="text-xs text-slate-500">{filtered.length} of {groups.length} matching plans</p><button type="button" onClick={clearFilters} className="rounded-lg px-3 py-2 text-xs font-semibold text-violet-700 hover:bg-violet-50">Clear filters</button></div>
+   </div>
    {loading?<div className="flex min-h-48 items-center justify-center gap-3 text-sm text-slate-500"><LoaderCircle className="animate-spin"/> Fetching fresh catalogues…</div>:!filtered.length?<div className="p-12 text-center text-sm text-slate-500">{groups.length?'No matching plans.':'No live plans returned by the configured suppliers.'}</div>:<>
     <div className="hidden overflow-x-auto md:block"><table className="w-full min-w-[950px] text-left text-sm"><thead className="bg-slate-50 text-xs text-slate-500"><tr>{['Network','Data','Validity','Plan family','Lowest price','Suppliers carrying it','API price','Offers'].map((h)=><th key={h} className="px-4 py-3">{h}</th>)}</tr></thead><tbody className="divide-y">{filtered.map((g,i)=><tr key={i} className="hover:bg-violet-50/40"><td className="px-4 py-3 font-semibold">{g.network}</td><td className="px-4 py-3">{size(g.data_size_mb)}</td><td className="px-4 py-3">{g.validity_days===null?'Not provided':g.validity_days+' days'}</td><td className="px-4 py-3">{g.plan_family}</td><td className="px-4 py-3 font-bold text-emerald-700">{g.lowest_price}</td><td className="px-4 py-3">{g.suppliers.join(', ')}</td><td className="px-4 py-3 text-xs">{g.api_prices.map(money).join(', ')}</td><td className="px-4 py-3 text-right">{g.offers}</td></tr>)}</tbody></table></div>
     <div className="divide-y md:hidden">{filtered.map((g,i)=><article key={i} className="space-y-3 p-4"><div className="flex justify-between gap-3"><div className="font-bold">{g.network} · {size(g.data_size_mb)}<div className="mt-1 text-xs font-normal text-slate-500">{g.validity_days===null?'Validity not provided':g.validity_days+' days'} · {g.plan_family}</div></div><span className="h-fit rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">{g.lowest_price}</span></div><div className="grid grid-cols-2 gap-3 text-xs"><div><div className="text-slate-400">Suppliers</div><div className="mt-1 font-medium">{g.suppliers.join(', ')}</div></div><div><div className="text-slate-400">Offers</div><div className="mt-1 font-semibold">{g.offers}</div></div></div><div className="border-t pt-2 text-xs text-slate-500"><b>API prices:</b> {g.api_prices.map(money).join(', ')}</div></article>)}</div>
