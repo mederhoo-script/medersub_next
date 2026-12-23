@@ -117,7 +117,7 @@ export default function EducationPage() {
             if (data.error) {
                 setStatus({ type: 'error', msg: data.error });
             } else if (data.status && data.status !== 'success') {
-                setStatus({ type: 'info', msg: `Provider status recorded: ${data.status}. You can review it in transaction history.` });
+                setStatus({ type: 'info', msg: data.message || `Provider status recorded: ${data.status}. You can review it in transaction history.` });
                 router.refresh();
             } else {
                 setStatus({ type: 'success', msg: `Successfully purchased ${quantity} ${selectedService.type} pin(s)!` });
