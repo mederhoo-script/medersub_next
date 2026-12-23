@@ -1,5 +1,4 @@
 import { NextResponse } from 'next/server';
-import { requireAdmin } from '@/lib/admin-auth';
 import { supabaseAdmin } from '@/lib/supabase-admin';
 
 export const dynamic = 'force-dynamic';
@@ -72,7 +71,6 @@ function compare(offers:Offer[]) {
 }
 
 export async function GET() {
-  if(!await requireAdmin()) return NextResponse.json({error:'Forbidden'},{status:403,headers:{'Cache-Control':'no-store'}});
   try {
     const {data,error}=await supabaseAdmin.rpc('supplier_provider_credentials');
     if(error) throw new Error('Supplier credentials unavailable');
