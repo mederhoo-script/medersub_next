@@ -7,6 +7,7 @@ export type PricingSettings = {
     data_profit_over_10gb?: number | string;
     education_profit_per_pin?: number | string;
     data_profit_by_network?: Record<string, Partial<Record<'up_to_1gb' | 'up_to_3gb' | 'up_to_5gb' | 'up_to_10gb' | 'over_10gb', number | string>>>;
+    provider_data_profit?: Record<string, Record<string, Partial<Record<'up_to_1gb' | 'up_to_3gb' | 'up_to_5gb' | 'up_to_10gb' | 'over_10gb', number | string>>>>;
 };
 
 type DataProfitBucket = 'up_to_1gb' | 'up_to_3gb' | 'up_to_5gb' | 'up_to_10gb' | 'over_10gb';
@@ -75,4 +76,21 @@ export function calculateDataProfit(planName: string, settings: PricingSettings 
 
 export function educationProfitPerPin(settings: PricingSettings = {}) {
     return nonNegativeNumber(settings.education_profit_per_pin, 20);
+}
+
+
+/** API-specific data margin for a network and plan-size tier. */
+export function calculateProviderDataProfit(planName: string, provider: string | undefined, network: string | undefined, settings: PricingSettings = {}): number {
+    if (!provider || !network) return 0;
+    const name = planName.toLowerCase().replace(/\\s/g, '');
+    const match = name.match(/(\\d+(?:\\.\\d+)?)(mb|gb|tb)/);
+    if (!match) return 0;
+    const value = Number(match[1]);
+    const unit = match[2];
+    const sizeInGB = unit === 'mb' ? value / 1024 : unit === 'tb' ? value * 1024 : value;
+    const bucket = getBucketKey(sizeInGB);
+    const normalizedNetwork = normalizeNetworkKey(network);
+    const providerSettings = settings.provider_data_profit?.[provider.toLowerCase()];
+    const networkSettings = providerSettings?.[normalizedNetwork] || providerSettings?.[normalizedNetwork.toLowerCase()];
+    return nonNegativeNumber(networkSettings?.[bucket], 0);
 }
