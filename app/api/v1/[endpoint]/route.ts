@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { publicInlomax } from '@/lib/inlomax';
-import { getConfiguredServices, purchaseWithVtuProvider, resolvePublicProvider, type VtuServiceType } from '@/lib/vtu-providers';
+import { getBillamRechargePinOrder, getConfiguredServices, purchaseWithVtuProvider, resolvePublicProvider, type VtuServiceType } from '@/lib/vtu-providers';
 import {
     ApiPayload,
     applyServiceMarkup,
@@ -138,7 +138,7 @@ export async function POST(request: Request, context: { params: Promise<{ endpoi
         case 'transaction': {
             const reference = requireString(body, 'reference');
             if (!reference) return failed('reference is required', 400);
-            response = await publicInlomax.getTransaction(reference);
+            response = reference.startsWith('RPR_') ? await getBillamRechargePinOrder(reference) : await publicInlomax.getTransaction(reference);
             break;
         }
         default:
