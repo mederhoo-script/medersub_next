@@ -10,7 +10,7 @@ export async function GET() {
     try {
         const wallet = await getBillamWallet();
         if (wallet.status !== 'success') {
-            return NextResponse.json({ status: 'error', message: wallet.message || 'Unable to load Billam wallet.' }, { status: 502, headers: { 'Cache-Control': 'no-store' } });
+            return NextResponse.json({ status: 'error', message: (wallet as { message?: string }).message || 'Unable to load Billam wallet.' }, { status: 502, headers: { 'Cache-Control': 'no-store' } });
         }
         return NextResponse.json(wallet, { headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } });
     } catch {
