@@ -177,7 +177,7 @@ export async function POST(req: Request) {
             markupToApply = educationProfitPerPin(generalConfig) * qty;
         } else if (serviceType === 'RECHARGE_PIN') {
             const qty = Number(quantity || 1);
-            markupToApply = Number(generalConfig.markup || 0) * qty;
+            markupToApply = Math.max(0, Number(generalConfig.markup || 0)) * qty;
         } else {
             // Fallback to DB markup for other services
             const globalMarkup = Number(generalConfig.markup || 0);
@@ -340,6 +340,7 @@ export async function POST(req: Request) {
                     network,
                     provider,
                     provider_status: providerStatus,
+                    order_uid: apiResponse.data?.order_uid || null,
                     provider_message: providerResponseMessage(apiResponse, ''),
                     provider_response: apiResponse,
                     ...(serviceType === 'DATA' ? {
@@ -435,6 +436,7 @@ export async function POST(req: Request) {
                 network,
                 provider,
                 provider_status: String(apiResponse.status || 'success').toLowerCase(),
+                order_uid: apiResponse.data?.order_uid || null,
                 provider_message: providerResponseMessage(apiResponse, ''),
                 ...(serviceType === 'DATA' ? {
                     plan_name: planName || null,
