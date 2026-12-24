@@ -345,36 +345,46 @@ export async function getBillamRechargePinPlans() {
 
 export async function getConfiguredServices() {
     const data = await inlomax.getServices();
-    const { data: providerSetting } = await supabaseAdmin
-        .from('system_settings')
-        .select('value')
-        .eq('key', 'vtu_provider_config')
-        .maybeSingle();
+    const { data: providerSetting } = await supabaseAdmin.from('system_settings').select('value').eq('key', 'vtu_provider_config').maybeSingle();
     const providerConfig = normalizeVtuProviderConfig(providerSetting?.value);
     const networks = ['MTN', 'GLO', 'AIRTEL', 'T2MOBILE'];
-    const needsSmeApi = networks.some((network) => selectVtuProvider(providerConfig, 'DATA', network) === 'smeapi');
-    const needsBillamData = networks.some((network) => selectVtuProvider(providerConfig, 'DATA', network) === 'billam');
-    const needsBillamAirtime = networks.some((network) => selectVtuProvider(providerConfig, 'AIRTIME', network) === 'billam');
-    const [smeApiDataPlans, billamAirtimeNetworks, billamCablePlans, billamElectricity, billamDataByNetwork] = await Promise.all([
-        needsSmeApi ? getSmeApiDataPlans() : Promise.resolve(null),
-        needsBillamAirtime ? getBillamAirtimeNetworks() : Promise.resolve([]),
-        selectVtuProvider(providerConfig, 'CABLE') === 'billam' ? getBillamCablePlans() : Promise.resolve(null),
-        selectVtuProvider(providerConfig, 'ELECTRICITY') === 'billam' ? getBillamElectricityProviders() : Promise.resolve(null),
-        needsBillamData ? Promise.all(networks.filter((network) => selectVtuProvider(providerConfig, 'DATA', network) === 'billam').map((network) => getBillamDataPlans(network))) : Promise.resolve([]),
+    const allSelected = (type: VtuServiceType) => networks.flatMap((network) => selectVtuProviders(providerConfig, type, network));
+    const selectedDataProviders = [...new Set(allSelected('DATA'))];
+    const selectedAirtimeProviders = [...new Set(allSelected('AIRTIME'))];
+    const selectedCableProviders = selectVtuProviders(providerConfig, 'CABLE');
+    const selectedElectricityProviders = selectVtuProviders(providerConfig, 'ELECTRICITY');
+    const [smeApiDataPlans, billamDataByNetwork, billamAirtimeNetworks, billamCablePlans, billamElectricity, rechargePinPlans] = await Promise.all([
+        selectedDataProviders.includes('smeapi') ? getSmeApiDataPlans() : Promise.resolve(null),
+        Promise.all(networks.filter((network) => selectVtuProviders(providerConfig, 'DATA', network).includes('billam')).map((network) => getBillamDataPlans(network))),
+        selectedAirtimeProviders.includes('billam') ? getBillamAirtimeNetworks() : Promise.resolve([]),
+        selectedCableProviders.includes('billam') ? getBillamCablePlans() : Promise.resolve(null),
+        selectedElectricityProviders.includes('billam') ? getBillamElectricityProviders() : Promise.resolve(null),
+        getBillamRechargePinPlans(),
     ]);
     const inlomaxPlans = Array.isArray(data?.data?.dataPlans) ? data.data.dataPlans : [];
-    const rechargePinPlans = await getBillamRechargePinPlans();
-    const smeApiPlans = normalizeSmeApiDataPlans(smeApiDataPlans);
-    const billamPlans = billamDataByNetwork.flat();
+    const smeApiPlans = normalizeSmeApiDataPlans(smeApiDataPlans).map((plan: any) => ({ ...plan, provider: 'smeapi' }));
+    const billamPlans = billamDataByNetwork.flat().map((plan: any) => ({ ...plan, provider: 'billam' }));
     if (data?.data) {
         data.data.dataPlans = networks.flatMap((network) => {
-            const provider = selectVtuProvider(providerConfig, 'DATA', network);
-            if (provider === 'smeapi') return smeApiPlans.filter((plan: { network?: string }) => normalizeNetworkName(plan.network) === network);
-            if (provider === 'billam') return billamPlans.filter((plan: { network?: string }) => normalizeNetworkName(plan.network) === network);
-            return inlomaxPlans.filter((plan: { network?: string }) => normalizeNetworkName(plan.network) === network).map((plan: { network?: string }) => ({ ...plan, provider: 'inlomax' }));
+            const providers = selectVtuProviders(providerConfig, 'DATA', network);
+            return providers.flatMap((provider) => {
+                if (provider === 'smeapi') return smeApiPlans.filter((plan: any) => normalizeNetworkName(plan.network) === network);
+                if (provider === 'billam') return billamPlans.filter((plan: any) => normalizeNetworkName(plan.network) === network);
+                return inlomaxPlans.filter((plan: any) => normalizeNetworkName(plan.network) === network).map((plan: any) => ({ ...plan, provider: 'inlomax' }));
+            });
         });
-        if (billamCablePlans) data.data.cablePlans = billamCablePlans;
-        if (billamElectricity) data.data.electricity = billamElectricity;
+        if (billamCablePlans) {
+            const existing = Array.isArray(data.data.cablePlans) ? data.data.cablePlans.map((plan: any) => ({ ...plan, provider: 'inlomax' })) : [];
+            data.data.cablePlans = selectedCableProviders.flatMap((provider) => provider === 'billam' ? billamCablePlans : provider === 'inlomax' ? existing : []);
+        } else if (Array.isArray(data.data.cablePlans)) {
+            data.data.cablePlans = data.data.cablePlans.map((plan: any) => ({ ...plan, provider: 'inlomax' }));
+        }
+        if (billamElectricity) {
+            const existing = Array.isArray(data.data.electricity) ? data.data.electricity.map((item: any) => ({ ...item, provider: 'inlomax' })) : [];
+            data.data.electricity = selectedElectricityProviders.flatMap((provider) => provider === 'billam' ? billamElectricity : provider === 'inlomax' ? existing : []);
+        } else if (Array.isArray(data.data.electricity)) {
+            data.data.electricity = data.data.electricity.map((item: any) => ({ ...item, provider: 'inlomax' }));
+        }
         data.data.providerConfig = providerConfig;
         data.data.rechargePinPlans = rechargePinPlans || [];
         data.data.billamAirtimeNetworks = billamAirtimeNetworks || [];
