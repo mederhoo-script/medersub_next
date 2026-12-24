@@ -32,6 +32,7 @@ export default function EducationPage() {
     const [loadingServices, setLoadingServices] = useState(true);
     const [selectedService, setSelectedService] = useState<RechargePinPlan | null>(null);
     const [quantity, setQuantity] = useState(1);
+    const [requestId, setRequestId] = useState('');
     const { paymentSource, setPaymentSource } = useDefaultPaymentSource();
     const [loading, setLoading] = useState(false);
     const [status, setStatus] = useState<{ type: 'success' | 'error' | 'info', msg: string } | null>(null);
@@ -64,7 +65,7 @@ export default function EducationPage() {
     const calculateTotal = () => {
         if (!selectedService) return 0;
         const markupPerPin = Math.max(0, Number(pricing.markup || 0));
-        return (Number(selectedService.denomination) + markupPerPin) * quantity;
+        return (Number(selectedService.amount) + markupPerPin) * quantity;
     };
 
     const submitPurchase = async (approvalType: 'pin' | 'biometric') => {
@@ -80,7 +81,9 @@ export default function EducationPage() {
                 return;
             }
 
-            const totalAmount = Number(selectedService.denomination) * quantity;
+            const totalAmount = Number(selectedService.amount) * quantity;
+            const purchaseRequestId = requestId || `MSRP-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+            setRequestId(purchaseRequestId);
 
             const body: Record<string, unknown> = {
                 userId: user.id,
@@ -90,6 +93,7 @@ export default function EducationPage() {
                 serviceID: String(selectedService.denomination),
                 network: selectedService.network,
                 quantity: quantity,
+                requestId: purchaseRequestId,
                 paymentSource,
             };
 
@@ -129,6 +133,7 @@ export default function EducationPage() {
                 }
                 setSelectedService(null);
                 setQuantity(1);
+                setRequestId('');
                 router.refresh();
             }
 
@@ -173,7 +178,7 @@ export default function EducationPage() {
                         ) : (
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                 {rechargePinPlans.map((service) => {
-                                    const pricePerPin = Number(service.denomination) + Math.max(0, Number(pricing.markup || 0));
+                                    const pricePerPin = Number(service.amount) + Math.max(0, Number(pricing.markup || 0));
 
                                     return (
                                         <button
@@ -211,7 +216,7 @@ export default function EducationPage() {
                                 max="60"
                                 required
                                 value={quantity}
-                                onChange={(e) => setQuantity(Number(e.target.value))}
+                                onChange={(e) => setQuantity(Math.min(60, Math.max(1, Number(e.target.value) || 1)))}
                                 className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-green-500"
                                 placeholder="Enter quantity"
                             />
