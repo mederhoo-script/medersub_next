@@ -52,7 +52,7 @@ export default function EducationPage() {
             const res = await fetch('/api/services');
             const response = await res.json();
             console.log(response);
-            if (response.status === 'success' && response.data && Array.isArray(response.data.rechargePinPlans)) {
+            if (response.data && Array.isArray(response.data.rechargePinPlans)) {
                 setRechargePinPlans(response.data.rechargePinPlans);
             }
         } catch (error) {
