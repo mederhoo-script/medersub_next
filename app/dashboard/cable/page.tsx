@@ -125,6 +125,7 @@ export default function CablePage() {
                 amount: Number(selectedPlan.amount.toString().replace(/,/g, '')),
                 mobileNumber: iuc,
                 serviceID: selectedPlan.serviceID,
+                provider: selectedPlan.provider,
                 network: provider.id,
                 planName: selectedPlan.cablePlan,
                 paymentSource,
@@ -272,8 +273,8 @@ export default function CablePage() {
                                 {loadingPlans ? 'Loading plans...' : '-- Choose Package --'}
                             </option>
                             {availablePlans.map((plan) => (
-                                <option key={plan.serviceID} value={JSON.stringify(plan)}>
-                                    {plan.cablePlan} - ₦{Number(plan.amount.toString().replace(/,/g, '')).toLocaleString()}
+                                <option key={`${plan.provider || 'inlomax'}-${plan.serviceID}`} value={JSON.stringify(plan)}>
+                                    {plan.cablePlan}{plan.provider === 'billam' ? ' · Billam' : ''} - ₦{Number(plan.amount.toString().replace(/,/g, '')).toLocaleString()}
                                 </option>
                             ))}
                         </select>
