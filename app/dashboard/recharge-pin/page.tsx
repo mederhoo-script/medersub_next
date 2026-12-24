@@ -204,7 +204,7 @@ export default function EducationPage() {
                             </div>
                         )}
                         {rechargePinPlans.length === 0 && !loadingServices && (
-                            <p className="text-xs text-red-500 mt-1">No Billam recharge PIN plans available. Configure Billam in Admin → Supplier Price Intelligence.</p>
+                            <p className="text-xs text-red-500 mt-1">No B recharge PIN plans available. Configure B in Admin → Supplier Price Intelligence.</p>
                         )}
                     </div>
 
