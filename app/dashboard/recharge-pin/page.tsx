@@ -161,7 +161,7 @@ export default function EducationPage() {
                 <Link href="/dashboard" className="p-2 hover:bg-gray-100 rounded-full transition-colors">
                     <ArrowLeft className="h-5 w-5 text-gray-600" />
                 </Link>
-                <h1 className="text-xl font-bold text-gray-900">Buy Recharge PINs</h1>
+                <div className="min-w-0 flex-1"><h1 className="text-xl font-bold text-gray-900">Buy Recharge PINs</h1><span className="mt-1 inline-flex rounded bg-emerald-50 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-700">BILLAM SUPPLIER</span></div>
                 <h1 className="text-2xl items-right font-bold text-blue-600 tracking-tight">MEDERSUB</h1>
             </div>
 
