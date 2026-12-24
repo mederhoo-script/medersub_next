@@ -177,8 +177,8 @@ export default function SettingsPage() {
             <div className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
                 <div className="flex items-center justify-between gap-3">
                     <div>
-                        <p className="text-sm font-semibold text-emerald-900">B API Wallet</p>
-                        <p className="mt-1 text-xs text-emerald-700">Available supplier balance · live from B</p>
+                        <p className="text-sm font-semibold text-emerald-900">Billam API Wallet</p>
+                        <p className="mt-1 text-xs text-emerald-700">Available supplier balance · live from Billam</p>
                         <p className="mt-2 text-2xl font-bold tabular-nums text-emerald-950">{billamWalletLoading ? 'Loading…' : billamWallet?.available !== undefined ? billamWallet.available.toLocaleString('en-NG', { style: 'currency', currency: 'NGN' }) : 'Unavailable'}</p>
                         {billamWallet?.held !== undefined && <p className="mt-1 text-xs text-emerald-800">Held: ₦{Number(billamWallet.held).toLocaleString('en-NG', { minimumFractionDigits: 2 })} · Status: {billamWallet.status}</p>}
                         {billamWallet?.error && <p className="mt-1 text-xs text-red-700">{billamWallet.error}</p>}
@@ -393,18 +393,18 @@ export default function SettingsPage() {
 
                     <div className="pt-6 border-t border-gray-100">
                         <h3 className="text-lg font-medium text-gray-900 mb-2">VTU Provider Routing</h3>
-                        <p className="mb-4 text-sm text-gray-500">Choose the default reseller for Airtime, Data, TV and Electricity, with per-network overrides for Airtime and Data. Education pins stay on I. Connect B in Supplier Price Intelligence; S requires the server-side SMEAPI_API_KEY.</p>
+                        <p className="mb-4 text-sm text-gray-500">Choose the default reseller for Airtime, Data, TV and Electricity, with per-network overrides for Airtime and Data. Education pins stay on Inlomax. Connect Billam in Supplier Price Intelligence; SMEAPI requires the server-side SMEAPI_API_KEY.</p>
                         <label className="block text-sm font-medium text-gray-700 mb-2">Global provider</label>
                         <select value={vtuConfig.globalProvider} onChange={(e) => changeGlobalVtuProvider(e.target.value)} className="w-full border border-gray-200 rounded-lg px-3 py-2">
-                            <option value="inlomax">I</option>
-                            {vtuConfig.enabledProviders.includes('smeapi') && <option value="smeapi">S</option>}
-                            {vtuConfig.enabledProviders.includes('billam') && <option value="billam">B</option>}
+                            <option value="inlomax">Inlomax</option>
+                            {vtuConfig.enabledProviders.includes('smeapi') && <option value="smeapi">SMEAPI</option>}
+                            {vtuConfig.enabledProviders.includes('billam') && <option value="billam">Billam</option>}
                         </select>
                         <div className="mt-4 flex gap-5 text-sm">
                             {['inlomax', 'smeapi', 'billam'].map((provider) => (
                                 <label key={provider} className="flex items-center gap-2">
                                     <input type="checkbox" checked={vtuConfig.enabledProviders.includes(provider)} disabled={provider === 'inlomax'} onChange={(e) => setVtuConfig((current) => ({ ...current, enabledProviders: e.target.checked ? [...new Set([...current.enabledProviders, provider])] : current.enabledProviders.filter((item) => item !== provider), globalProvider: !e.target.checked && current.globalProvider === provider ? 'inlomax' : current.globalProvider, routes: e.target.checked ? current.routes : Object.fromEntries(Object.entries(current.routes).map(([type, entries]) => [type, Object.fromEntries(Object.entries(entries).map(([network, selected]) => [network, selected.filter((item) => item !== provider)]))])) }))} />
-                                    {provider === 'inlomax' ? 'Enable I' : provider === 'smeapi' ? 'Enable S' : 'Enable B'}
+                                    {provider === 'inlomax' ? 'Enable Inlomax' : provider === 'smeapi' ? 'Enable SMEAPI' : 'Enable Billam'}
                                 </label>
                             ))}
                         </div>
@@ -429,7 +429,7 @@ export default function SettingsPage() {
                             <p className="mt-1 text-xs text-gray-500">Set Airtime and other-service profit per API. Data profit is configured separately for each API, network and plan size, and is added to the normal data markup.</p>
                             <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
                                 {vtuConfig.enabledProviders.map((provider) => (
-                                    <label key={provider} className="text-xs font-medium text-gray-700">{provider === 'billam' ? 'B' : provider === 'inlomax' ? 'I' : 'S'} · Airtime / other services
+                                    <label key={provider} className="text-xs font-medium text-gray-700">{provider === 'billam' ? 'Billam' : provider === 'inlomax' ? 'Inlomax' : 'SMEAPI'} · Airtime / other services
                                         <input type="number" min="0" step="0.01" value={vtuConfig.providerProfit[provider] ?? 0} onChange={(e) => setVtuConfig({ ...vtuConfig, providerProfit: { ...vtuConfig.providerProfit, [provider]: Math.max(0, Number(e.target.value) || 0) } })} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm" />
                                     </label>
                                 ))}
@@ -437,7 +437,7 @@ export default function SettingsPage() {
                             <div className="mt-5 space-y-3">
                                 {vtuConfig.enabledProviders.map((provider) => (
                                     <details key={provider} className="rounded-lg border border-gray-200 p-3" open={provider === 'inlomax'}>
-                                        <summary className="cursor-pointer text-sm font-semibold text-gray-800">{provider === 'billam' ? 'B' : provider === 'inlomax' ? 'I' : 'S'} · Data profit by network and size</summary>
+                                        <summary className="cursor-pointer text-sm font-semibold text-gray-800">{provider === 'billam' ? 'Billam' : provider === 'inlomax' ? 'Inlomax' : 'SMEAPI'} · Data profit by network and size</summary>
                                         <div className="mt-3 space-y-4">
                                             {networkProfitNetworks.map((network) => (
                                                 <div key={network}>
