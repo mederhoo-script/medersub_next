@@ -82,8 +82,8 @@ export function educationProfitPerPin(settings: PricingSettings = {}) {
 /** API-specific data margin for a network and plan-size tier. */
 export function calculateProviderDataProfit(planName: string, provider: string | undefined, network: string | undefined, settings: PricingSettings = {}): number {
     if (!provider || !network) return 0;
-    const name = planName.toLowerCase().replace(/\\s/g, '');
-    const match = name.match(/(\\d+(?:\\.\\d+)?)(mb|gb|tb)/);
+    const name = planName.toLowerCase().replace(/\s/g, '');
+    const match = name.match(/(\d+(?:\.\d+)?)(mb|gb|tb)/);
     if (!match) return 0;
     const value = Number(match[1]);
     const unit = match[2];
