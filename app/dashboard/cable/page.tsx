@@ -276,7 +276,7 @@ export default function CablePage() {
                             </option>
                             {availablePlans.map((plan) => (
                                 <option key={`${plan.provider || 'inlomax'}-${plan.serviceID}`} value={JSON.stringify(plan)}>
-                                    {plan.cablePlan}{plan.provider ? ` · ${plan.provider === 'billam' ? 'B' : plan.provider === 'inlomax' ? 'I' : plan.provider === 'smeapi' ? 'S' : plan.provider.toUpperCase()}` : ''} - ₦{(Number(plan.amount.toString().replace(/,/g, '')) + Number(providerProfit[plan.provider || ''] || 0)).toLocaleString('en-NG', { maximumFractionDigits: 2 })}
+                                    {plan.cablePlan}{plan.provider ? ` · ${plan.provider === 'billam' ? 'Billam' : plan.provider === 'inlomax' ? 'Inlomax' : plan.provider === 'smeapi' ? 'SMEAPI' : plan.provider.toUpperCase()}` : ''} - ₦{(Number(plan.amount.toString().replace(/,/g, '')) + Number(providerProfit[plan.provider || ''] || 0)).toLocaleString('en-NG', { maximumFractionDigits: 2 })}
                                 </option>
                             ))}
                         </select>
