@@ -113,7 +113,6 @@ export default function ElectricityPage() {
                 mobileNumber: meterNum,
                 serviceID: selectedDisco.serviceID,
                 network: selectedDisco.disco,
-                network: selectedDisco.disco,
                 meterType: meterType.id,
                 paymentSource,
             };
