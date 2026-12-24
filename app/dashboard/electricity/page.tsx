@@ -179,8 +179,9 @@ export default function ElectricityPage() {
         const val = Number(amount.replace(/,/g, ''));
         if (!val) return 0;
         const selectedProvider = providerConfig?.routes?.ELECTRICITY?.[selectedDisco?.disco] || providerConfig?.globalProvider;
-        if (selectedProvider === 'billam') return val;
-        return val - (val * 0.002);
+        const apiProfit = Number(providerConfig?.providerProfit?.[selectedProvider] || 0);
+        if (selectedProvider === 'billam') return val + apiProfit;
+        return val - (val * 0.002) + apiProfit;
     };
 
     return (
