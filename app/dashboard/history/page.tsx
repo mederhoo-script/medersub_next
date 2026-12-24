@@ -75,6 +75,11 @@ const receiptRows = (tx: TransactionReceipt): ReceiptRow[] => [
     ...(tx.meta?.network ? ([['Network / Provider', tx.meta.network]] as ReceiptRow[]) : []),
     ...(tx.meta?.mobile ? ([['Customer / Meter / IUC', tx.meta.mobile]] as ReceiptRow[]) : []),
     ...(tx.meta?.order_uid ? ([['Billam Order ID', String(tx.meta.order_uid)]] as ReceiptRow[]) : []),
+    ...(tx.meta?.customer_name ? ([['Customer Name', String(tx.meta.customer_name)]] as ReceiptRow[]) : []),
+    ...(tx.meta?.customer_address ? ([['Customer Address', String(tx.meta.customer_address)]] as ReceiptRow[]) : []),
+    ...(tx.meta?.package_name ? ([['Package', String(tx.meta.package_name)]] as ReceiptRow[]) : []),
+    ...(tx.meta?.electricity_token ? ([['Electricity Token', String(tx.meta.electricity_token)]] as ReceiptRow[]) : []),
+    ...(tx.meta?.electricity_units ? ([['Units', String(tx.meta.electricity_units)]] as ReceiptRow[]) : []),
     ...(Array.isArray(tx.meta?.pins) ? ([['Recharge / Education PINs', JSON.stringify(tx.meta.pins)]] as ReceiptRow[]) : []),
     ...(tx.meta?.balance_before !== undefined && tx.meta?.balance_after !== undefined ? ([
         ['Balance Before', formatCurrency(tx.meta.balance_before as number | string)],
