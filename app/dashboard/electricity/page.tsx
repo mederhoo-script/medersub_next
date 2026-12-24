@@ -22,6 +22,7 @@ export default function ElectricityPage() {
     const [loadingDiscos, setLoadingDiscos] = useState(true);
 
     const [selectedDisco, setSelectedDisco] = useState<any>(null);
+    const [providerConfig, setProviderConfig] = useState<any>(null);
     const [meterType, setMeterType] = useState(METER_TYPES[0]);
     const [meterNum, setMeterNum] = useState('');
     const [amount, setAmount] = useState('');
@@ -35,6 +36,7 @@ export default function ElectricityPage() {
 
     useEffect(() => {
         fetchDiscos();
+        fetch('/api/services').then((response) => response.json()).then((response) => setProviderConfig(response?.data?.providerConfig || null)).catch(() => undefined);
     }, []);
 
     const fetchDiscos = async () => {
@@ -176,6 +178,8 @@ export default function ElectricityPage() {
     const getToPay = () => {
         const val = Number(amount.replace(/,/g, ''));
         if (!val) return 0;
+        const selectedProvider = providerConfig?.routes?.ELECTRICITY?.[selectedDisco?.disco] || providerConfig?.globalProvider;
+        if (selectedProvider === 'billam') return val;
         return val - (val * 0.002);
     };
 
