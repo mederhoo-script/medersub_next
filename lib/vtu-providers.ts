@@ -104,7 +104,7 @@ export async function purchaseWithVtuProvider(provider: string, input: PurchaseI
         if (!['MTN', 'AIRTEL', 'GLO', '9MOBILE'].includes(network) || ![100, 200, 500, 1000].includes(denomination) || !Number.isInteger(quantity) || quantity < 1 || quantity > 60) {
             return { status: 'error', message: 'Choose a supported network and denomination, and enter a quantity from 1 to 60.' };
         }
-        const idempotencyKey = input.requestId || generatedVtuReference('RECHARGE-PIN');
+        const idempotencyKey = String(input.requestId || generatedVtuReference('RECHARGE-PIN')).replace(/[^a-zA-Z0-9-]/g, '-').slice(0, 120);
         return requestBillam('reseller-recharge-pin-purchase.php', { method: 'POST', body: { network, denomination, quantity, ...(input.businessName ? { business_name: input.businessName } : {}), idempotency_key: idempotencyKey } });
     }
     if (provider === 'inlomax') {
@@ -178,6 +178,11 @@ async function requestBillam(endpoint: string, options: { method?: 'GET' | 'POST
         return { status: 'error', message: String(result?.message || result?.error || `Billam request failed (HTTP ${response.status}).`), data: result, httpStatus: response.status };
     }
     return { status: 'success', message: 'Recharge PIN purchase completed.', data: result };
+}
+
+export async function getBillamRechargePinOrder(orderUid: string) {
+    if (!/^RPR_[A-Za-z0-9_-]{8,100}$/.test(orderUid)) return { status: 'error', message: 'Invalid Billam recharge PIN order ID.' };
+    return requestBillam('reseller-recharge-pin-order.php?order_uid=' + encodeURIComponent(orderUid));
 }
 
 export async function getBillamRechargePinPlans() {
