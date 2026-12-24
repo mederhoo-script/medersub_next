@@ -6,7 +6,7 @@ import { supabaseAdmin } from '@/lib/supabase-admin';
 import { calculateDataProfit, educationProfitPerPin, type PricingSettings } from '@/utils/pricing';
 import { getRewardSpendEligibility } from '@/lib/rewards';
 import { TRANSACTION_PIN_PATTERN, verifyTransactionPin } from '@/lib/transaction-pin';
-import { generatedVtuReference, normalizeVtuProviderConfig, purchaseWithVtuProvider, selectVtuProvider, type VtuServiceType } from '@/lib/vtu-providers';
+import { generatedVtuReference, normalizeVtuProviderConfig, purchaseWithVtuProviders, selectVtuProvider, selectVtuProviders, type VtuServiceType } from '@/lib/vtu-providers';
 import { customerFacingProviderMessage, providerResponseMessage } from '@/lib/provider-messages';
 
 type SystemSettingRow = { key: string; value: unknown };
@@ -156,13 +156,19 @@ export async function POST(req: Request) {
             .eq('key', 'vtu_provider_config')
             .maybeSingle();
         const providerConfig = normalizeVtuProviderConfig(providerSetting?.value);
-        const provider = serviceType === 'RECHARGE_PIN' ? 'billam' : selectVtuProvider(providerConfig, serviceType as VtuServiceType, network);
+        const configuredProviders = serviceType === 'RECHARGE_PIN' ? ['billam'] : selectVtuProviders(providerConfig, serviceType as VtuServiceType, network);
+        const requestedPlanProvider = typeof body.provider === 'string' ? body.provider.toLowerCase() : '';
+        const providers = requestedPlanProvider && configuredProviders.includes(requestedPlanProvider)
+            ? [requestedPlanProvider, ...configuredProviders.filter((item) => item !== requestedPlanProvider)]
+            : configuredProviders;
+        const provider = providers[0] || 'inlomax';
+        const apiProfit = Math.max(0, Number(providerConfig.providerProfit?.[provider] || 0));
 
         let markupToApply = 0;
         let discount = 0;
 
         if (serviceType === 'DATA' && planName) {
-            markupToApply = calculateDataProfit(planName, generalConfig, network);
+            markupToApply = calculateDataProfit(planName, generalConfig, network) + apiProfit;
         } else if (serviceType === 'AIRTIME') {
             // Billam's live wallet rate is discounted at source; charge face value there.
             const purchaseAmount = Number(amount);
@@ -174,21 +180,21 @@ export async function POST(req: Request) {
             // DB markup for CABLE could be added here if needed, or specific logic.
             // For now, assume markup/discount logic is similar to others or standard DB config
             const globalMarkup = Number(generalConfig.markup || 0);
-            markupToApply = globalMarkup;
+            markupToApply = globalMarkup + apiProfit;
         } else if (serviceType === 'ELECTRICITY') {
             // Billam's electricity wallet settlement is provider-authoritative; don't undercharge it.
             const purchaseAmount = Number(amount);
             if (provider !== 'billam') discount = purchaseAmount * 0.005;
         } else if (serviceType === 'EDUCATION') {
             const qty = Number(quantity || 1);
-            markupToApply = educationProfitPerPin(generalConfig) * qty;
+            markupToApply = educationProfitPerPin(generalConfig) * qty + apiProfit * qty;
         } else if (serviceType === 'RECHARGE_PIN') {
             const qty = Number(quantity || 1);
-            markupToApply = Math.max(0, Number(generalConfig.markup || 0)) * qty;
+            markupToApply = (Math.max(0, Number(generalConfig.markup || 0)) + apiProfit) * qty;
         } else {
             // Fallback to DB markup for other services
             const globalMarkup = Number(generalConfig.markup || 0);
-            markupToApply = globalMarkup;
+            markupToApply = globalMarkup + apiProfit;
         }
 
         // Calculate total cost to user 
@@ -296,7 +302,7 @@ export async function POST(req: Request) {
             return jsonError('Invalid service type', 400);
         }
         const providerRequestReference = provider === 'billam' ? (typeof body.requestId === 'string' && body.requestId.trim() ? body.requestId.trim().slice(0, 120) : generatedVtuReference(serviceType)) : provider === 'smeapi' ? generatedVtuReference(serviceType) : undefined;
-        const apiResponse = await purchaseWithVtuProvider(provider, {
+        const apiResponse = await purchaseWithVtuProviders(providers, {
             requestId: providerRequestReference,
             serviceType: serviceType as VtuServiceType,
             network,
@@ -311,6 +317,7 @@ export async function POST(req: Request) {
             phone: typeof body.phone === 'string' ? body.phone.trim() : undefined,
         });
 
+        const finalProvider = String(apiResponse.selectedProvider || provider);
         if (apiResponse.status !== 'success') {
             // Keep the provider's exact status for diagnostics, but store only
             // values accepted by the existing transactions.status constraint.
@@ -339,7 +346,7 @@ export async function POST(req: Request) {
                     service_id: serviceID,
                     mobile: mobileNumber,
                     network,
-                    provider,
+                    provider: finalProvider,
                     provider_status: providerStatus,
                     order_uid: apiResponse.data?.order_uid || null,
                     provider_message: providerResponseMessage(apiResponse, ''),
