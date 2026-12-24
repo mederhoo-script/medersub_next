@@ -63,7 +63,6 @@ export default function EducationPage() {
 
     const calculateTotal = () => {
         if (!selectedService) return 0;
-        const baseAmount = Number(selectedService.amount.replace(/,/g, ''));
         const markupPerPin = Math.max(0, Number(pricing.markup || 0));
         return (Number(selectedService.denomination) + markupPerPin) * quantity;
     };
@@ -178,10 +177,10 @@ export default function EducationPage() {
 
                                     return (
                                         <button
-                                            key={service.serviceID}
+                                            key={`${service.network}-${service.serviceID}`}
                                             type="button"
                                             onClick={() => setSelectedService(service)}
-                                            className={`flex flex-col items-center p-4 rounded-xl border-2 transition-all ${selectedService?.serviceID === service.serviceID
+                                            className={`flex flex-col items-center p-4 rounded-xl border-2 transition-all ${selectedService?.serviceID === service.serviceID && selectedService?.network === service.network
                                                     ? 'border-green-600 bg-green-50'
                                                     : 'border-gray-200 bg-white hover:bg-gray-50'
                                                 }`}
