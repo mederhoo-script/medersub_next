@@ -150,18 +150,25 @@ export async function POST(req: Request) {
 
         // ... existing serviceKey logic ...
 
+        const { data: providerSetting } = await supabaseAdmin
+            .from('system_settings')
+            .select('value')
+            .eq('key', 'vtu_provider_config')
+            .maybeSingle();
+        const providerConfig = normalizeVtuProviderConfig(providerSetting?.value);
+        const provider = serviceType === 'RECHARGE_PIN' ? 'billam' : selectVtuProvider(providerConfig, serviceType as VtuServiceType, network);
+
         let markupToApply = 0;
         let discount = 0;
 
         if (serviceType === 'DATA' && planName) {
             markupToApply = calculateDataProfit(planName, generalConfig, network);
         } else if (serviceType === 'AIRTIME') {
-            // Apply Discount for Airtime
+            // Billam's live wallet rate is discounted at source; charge face value there.
             const purchaseAmount = Number(amount);
-            if (network === 'MTN' || network === 'AIRTEL') {
-                discount = purchaseAmount * 0.01; // 1%
-            } else {
-                discount = purchaseAmount * 0.02; // 2%
+            if (provider !== 'billam') {
+                if (network === 'MTN' || network === 'AIRTEL') discount = purchaseAmount * 0.01;
+                else discount = purchaseAmount * 0.02;
             }
         } else if (serviceType === 'CABLE') {
             // DB markup for CABLE could be added here if needed, or specific logic.
@@ -169,9 +176,9 @@ export async function POST(req: Request) {
             const globalMarkup = Number(generalConfig.markup || 0);
             markupToApply = globalMarkup;
         } else if (serviceType === 'ELECTRICITY') {
-            // Apply Discount for Electricity (0.5%)
+            // Billam's electricity wallet settlement is provider-authoritative; don't undercharge it.
             const purchaseAmount = Number(amount);
-            discount = purchaseAmount * 0.005;
+            if (provider !== 'billam') discount = purchaseAmount * 0.005;
         } else if (serviceType === 'EDUCATION') {
             const qty = Number(quantity || 1);
             markupToApply = educationProfitPerPin(generalConfig) * qty;
@@ -279,13 +286,6 @@ export async function POST(req: Request) {
             return jsonError(`Insufficient ${selectedPaymentSource} balance. Required: ₦${totalCharge}`, 400);
         }
 
-        const { data: providerSetting } = await supabaseAdmin
-            .from('system_settings')
-            .select('value')
-            .eq('key', 'vtu_provider_config')
-            .maybeSingle();
-        const providerConfig = normalizeVtuProviderConfig(providerSetting?.value);
-        const provider = serviceType === 'RECHARGE_PIN' ? 'billam' : selectVtuProvider(providerConfig, serviceType as VtuServiceType, network);
         console.log('[vtu] provider selection', {
             serviceType,
             network,
@@ -308,6 +308,7 @@ export async function POST(req: Request) {
             quantity: Number(quantity || 1),
             portedNumber,
             businessName: typeof body.businessName === 'string' ? body.businessName.trim().slice(0, 80) : undefined,
+            phone: typeof body.phone === 'string' ? body.phone.trim() : undefined,
         });
 
         if (apiResponse.status !== 'success') {
