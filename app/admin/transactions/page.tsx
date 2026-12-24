@@ -100,6 +100,8 @@ export default function AdminTransactionsPage() {
             ['Meter Type', formatReceiptValue(selectedReceipt.meta?.meter_type)],
             ['Quantity', formatReceiptValue(selectedReceipt.meta?.quantity)],
             ['Education PINs', formatReceiptValue(selectedReceipt.meta?.pins)],
+            ['Billam Order ID', formatReceiptValue(selectedReceipt.meta?.order_uid)],
+            ['Recharge PINs', formatReceiptValue(selectedReceipt.meta?.pins)],
         ]),
         ['Ported Number', selectedReceipt.meta?.ported_number === undefined ? '' : selectedReceipt.meta.ported_number ? 'Yes' : 'No'],
     ] as [string, string][]).filter(([, value]) => value.length > 0) : [];
