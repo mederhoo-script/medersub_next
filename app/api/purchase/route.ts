@@ -66,7 +66,7 @@ export async function POST(req: Request) {
         }
 
         const requestedAmount = Number(amount);
-        if (!Number.isFinite(requestedAmount) || requestedAmount <= 0 || !Number.isInteger(requestedAmount)) {
+        if (!Number.isFinite(requestedAmount) || requestedAmount <= 0 || (serviceType !== 'RECHARGE_PIN' && !Number.isInteger(requestedAmount))) {
             return jsonError('Enter a valid whole-naira purchase amount.', 400);
         }
 
@@ -295,7 +295,7 @@ export async function POST(req: Request) {
         if (!provider) {
             return jsonError('Invalid service type', 400);
         }
-        const providerRequestReference = provider === 'smeapi' || provider === 'billam' ? generatedVtuReference(serviceType) : undefined;
+        const providerRequestReference = provider === 'billam' ? (typeof body.requestId === 'string' && body.requestId.trim() ? body.requestId.trim().slice(0, 120) : generatedVtuReference(serviceType)) : provider === 'smeapi' ? generatedVtuReference(serviceType) : undefined;
         const apiResponse = await purchaseWithVtuProvider(provider, {
             requestId: providerRequestReference,
             serviceType: serviceType as VtuServiceType,
@@ -316,7 +316,8 @@ export async function POST(req: Request) {
             const providerStatus = String(apiResponse.status || 'unknown').trim().toLowerCase() || 'unknown';
             const failedProviderStatuses = new Set(['fail', 'failed', 'failure', 'error', 'cancelled', 'canceled', 'expired', 'rejected']);
             const recordedStatus = failedProviderStatuses.has(providerStatus) ? 'failed' : 'pending';
-            const providerReference = apiResponse.data?.reference
+            const providerReference = apiResponse.data?.order_uid
+                || apiResponse.data?.reference
                 || apiResponse.reference
                 || apiResponse.data?.ref
                 || apiResponse.ref
@@ -331,7 +332,7 @@ export async function POST(req: Request) {
                 status: recordedStatus,
                 reference: providerReference,
                 provider,
-                provider_ref: apiResponse.data?.reference || apiResponse.reference || providerRequestReference || null,
+                provider_ref: apiResponse.data?.order_uid || apiResponse.data?.reference || apiResponse.reference || providerRequestReference || null,
                 meta: {
                     service_type: serviceType,
                     service_id: serviceID,
@@ -425,7 +426,7 @@ export async function POST(req: Request) {
             charged_amount: totalCharge,
             service_type: serviceType,
             status: transactionStatus,
-            reference: apiResponse.data?.reference || apiResponse.reference || providerRequestReference || `REF-${Date.now()}`,
+            reference: apiResponse.data?.order_uid || apiResponse.data?.reference || apiResponse.reference || providerRequestReference || `REF-${Date.now()}`,
             provider,
             provider_ref: apiResponse.data?.reference || apiResponse.reference || providerRequestReference || null,
             meta: {
@@ -446,7 +447,7 @@ export async function POST(req: Request) {
                 balance_type: selectedPaymentSource,
                 settlement_error: balanceUpdateError?.message || null,
                 inlomax_id: apiResponse.data?.id || null,
-                provider_ref: apiResponse.data?.reference || apiResponse.reference || providerRequestReference || null,
+                provider_ref: apiResponse.data?.order_uid || apiResponse.data?.reference || apiResponse.reference || providerRequestReference || null,
                 markup_applied: markupToApply,
                 profit: markupToApply,
                 ...(serviceType === 'EDUCATION' && apiResponse.data?.pins ? { pins: apiResponse.data.pins } : {}),
