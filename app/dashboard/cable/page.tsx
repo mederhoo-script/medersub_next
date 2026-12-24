@@ -31,6 +31,7 @@ export default function CablePage() {
     const [status, setStatus] = useState<{ type: 'success' | 'error' | 'info', msg: string } | null>(null);
 
     const [allPlans, setAllPlans] = useState<any[]>([]);
+    const [providerProfit, setProviderProfit] = useState<Record<string, number>>({});
     const [loadingPlans, setLoadingPlans] = useState(true);
 
     useEffect(() => {
@@ -44,6 +45,7 @@ export default function CablePage() {
             const response = await res.json();
             if (response.status === 'success' && response.data && response.data.cablePlans) {
                 setAllPlans(response.data.cablePlans);
+                setProviderProfit(response.data.providerConfig?.providerProfit || {});
             }
         } catch (error) {
             console.error("Failed to fetch services", error);
@@ -274,7 +276,7 @@ export default function CablePage() {
                             </option>
                             {availablePlans.map((plan) => (
                                 <option key={`${plan.provider || 'inlomax'}-${plan.serviceID}`} value={JSON.stringify(plan)}>
-                                    {plan.cablePlan}{plan.provider === 'billam' ? ' · Billam' : ''} - ₦{Number(plan.amount.toString().replace(/,/g, '')).toLocaleString()}
+                                    {plan.cablePlan}{plan.provider === 'billam' ? ' · Billam' : ''} - ₦{(Number(plan.amount.toString().replace(/,/g, '')) + Number(providerProfit[plan.provider || ''] || 0)).toLocaleString('en-NG', { maximumFractionDigits: 2 })}
                                 </option>
                             ))}
                         </select>
