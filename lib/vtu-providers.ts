@@ -9,6 +9,7 @@ export type VtuProviderConfig = {
     enabledProviders: string[];
     routes: Record<string, Record<string, string[]>>;
     providerProfit?: Record<string, number>;
+    providerDataProfit?: Record<string, Record<string, Record<string, number>>>;
 };
 
 type PurchaseInput = {
@@ -66,6 +67,7 @@ export function normalizeVtuProviderConfig(value: unknown): VtuProviderConfig {
         globalProvider,
         enabledProviders,
         routes,
+        providerDataProfit: input.providerDataProfit && typeof input.providerDataProfit === 'object' ? input.providerDataProfit : {},
         providerProfit: input.providerProfit && typeof input.providerProfit === 'object'
             ? Object.fromEntries(Object.entries(input.providerProfit).filter(([provider, value]) => enabledProviders.includes(provider) && Number.isFinite(Number(value))).map(([provider, value]) => [provider, Math.max(0, Number(value))]))
             : {},
