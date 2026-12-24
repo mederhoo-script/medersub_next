@@ -131,8 +131,10 @@ export async function POST(request: Request, context: { params: Promise<{ endpoi
         }
         case 'rechargepin': {
             const quantity = requirePositiveNumber(body, 'quantity');
-            if (!['MTN', 'AIRTEL', 'GLO', '9MOBILE'].includes(String(network || '').toUpperCase()) || !['100', '200', '500', '1000'].includes(serviceID) || !quantity || !Number.isInteger(quantity) || quantity > 60) return failed('network, a supported denomination serviceID, and quantity from 1 to 60 are required', 400);
-            response = await purchaseWithVtuProvider('billam', { serviceType: 'RECHARGE_PIN', network, serviceID, mobileNumber: '', quantity, requestId: purchaseRequestId, businessName: requireString(body, 'businessName') || undefined });
+            const pinNetwork = String(network || '').toUpperCase();
+            const denomination = String(serviceID || '');
+            if (!['MTN', 'AIRTEL', 'GLO', '9MOBILE'].includes(pinNetwork) || !['100', '200', '500', '1000'].includes(denomination) || !quantity || !Number.isInteger(quantity) || quantity > 60) return failed('network, a supported denomination serviceID, and quantity from 1 to 60 are required', 400);
+            response = await purchaseWithVtuProvider('billam', { serviceType: 'RECHARGE_PIN', network: pinNetwork, serviceID: denomination, mobileNumber: '', quantity, requestId: purchaseRequestId, businessName: requireString(body, 'businessName') || undefined });
             break;
         }
         case 'transaction': {
