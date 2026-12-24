@@ -83,6 +83,7 @@ export default function DataPage() {
     const { requestPin, requestBiometricApproval, PinDialog, biometricSupported, biometricSupportMessage } = useTransactionPin();
     const router = useRouter();
     const [pricing, setPricing] = useState<PricingSettings>({});
+    const [providerProfit, setProviderProfit] = useState<Record<string, number>>({});
     const [network, setNetwork] = useState('MTN');
     const [plans, setPlans] = useState<DataPlan[]>([]);
     const [loadingPlans, setLoadingPlans] = useState(true);
@@ -190,6 +191,7 @@ export default function DataPage() {
             const response = await res.json();
             console.log(response);
             if (response.status === 'success' && response.data && response.data.dataPlans) {
+                setProviderProfit(response.data.providerConfig?.providerProfit || {});
                 const fetchedPlans = response.data.dataPlans as DataPlan[];
                 const smeApiPlans = Array.isArray(response.data.smeApiDataPlans) ? response.data.smeApiDataPlans : [];
                 const normalizedSmeApiPlans = smeApiPlans.map((item: any) => ({
@@ -261,6 +263,7 @@ export default function DataPage() {
                 mobileNumber: phone,
                 serviceID: plan.serviceID,
                 providerServiceID: plan.smeapiServiceID || plan.providerServiceID,
+                provider: plan.provider,
                 network,
                 planName: plan.dataPlan,
                 dataType: plan.dataType,
@@ -402,11 +405,11 @@ export default function DataPage() {
                         <div className="h-5"></div>
                         {loadingPlans ? <div className="flex justify-center py-10"><Loader2 className="h-7 w-7 animate-spin text-blue-600" /></div> : <div className="grid grid-cols-2 gap-3 sm:gap-4">
                             {visiblePlans.map((item) => {
-                                const amount = Number(item.amount.toString().replace(/,/g, '')) + calculateDataProfit(item.dataPlan, pricing, network);
-                                const selected = plan?.serviceID === item.serviceID;
+                                const amount = Number(item.amount.toString().replace(/,/g, '')) + calculateDataProfit(item.dataPlan, pricing, network) + Number(providerProfit[item.provider || ''] || 0);
+                                const selected = plan?.serviceID === item.serviceID && plan?.provider === item.provider;
                                 const isAirtelSme2 = normalizeNetworkKey(item.network) === 'AIRTEL' && item.dataType?.trim().toUpperCase() === 'SME2';
-                                return <button key={item.serviceID} type="button" onClick={() => setPlan(item)} className={`min-h-[135px] rounded-2xl bg-blue-100 p-3 text-left transition-all sm:min-h-[165px] sm:rounded-[21px] ${selected ? 'border-2 border-[#0965df] bg-cyan-300' : 'border-2.5 border-transparent bg-white'}`}>
-                                    <span className="block text-sm text-[#202632] sm:text-[17px]">{item.validity || 'Flexible'}</span>
+                                return <button key={`${item.provider || 'unknown'}-${item.serviceID}`} type="button" onClick={() => setPlan(item)} className={`min-h-[135px] rounded-2xl bg-blue-100 p-3 text-left transition-all sm:min-h-[165px] sm:rounded-[21px] ${selected ? 'border-2 border-[#0965df] bg-cyan-300' : 'border-2.5 border-transparent bg-white'}`}>
+                                    <span className="flex items-center justify-between gap-1 text-sm text-[#202632] sm:text-[17px]">{item.validity || 'Flexible'}{item.provider === 'billam' && <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-700">Billam</span>}</span>
                                     <strong className="mt-5 block text-center text-lg font-medium text-[#171d2a] sm:mt-7 sm:text-[20px]">{item.dataPlan}</strong>
                                     <span className="mt-4 block text-right text-sm font-bold text-[#202632] sm:mt-6 sm:text-[17px]">₦{amount.toLocaleString('en-NG', { minimumFractionDigits: 2 })}</span>
                                     {(isAirtelSme2 || (category === 'HOT' && item.dataType?.trim())) && <span className="mt-1 flex min-h-[12px] items-center justify-between gap-1">
