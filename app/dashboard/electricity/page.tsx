@@ -68,6 +68,7 @@ export default function ElectricityPage() {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     serviceID: selectedDisco.serviceID,
+                    network: selectedDisco.disco,
                     meterNum: meterNum,
                     meterType: meterType.id
                 })
@@ -75,8 +76,8 @@ export default function ElectricityPage() {
             const data = await res.json();
 
             if (data.success) {
-                setCustomerName(data.data.customerName || 'Customer');
-                setStatus({ type: 'success', msg: `Verified: ${data.data.customerName}` });
+                setCustomerName(data.data.customer_name || data.data.customerName || 'Customer');
+                setStatus({ type: 'success', msg: `Verified: ${data.data.customer_name || data.data.customerName || 'Customer'}` });
             } else {
                 setStatus({ type: 'error', msg: data.error || 'Could not verify Meter number' });
             }
@@ -109,6 +110,7 @@ export default function ElectricityPage() {
                 amount: Number(amount.replace(/,/g, '')),
                 mobileNumber: meterNum,
                 serviceID: selectedDisco.serviceID,
+                network: selectedDisco.disco,
                 network: selectedDisco.disco,
                 meterType: meterType.id,
                 paymentSource,
