@@ -16,6 +16,7 @@ export default function SettingsPage() {
         enabledProviders: ['inlomax'] as string[],
         routes: {} as Record<string, Record<string, string[]>>,
         providerProfit: {} as Record<string, number>,
+        providerDataProfit: {} as Record<string, Record<string, Record<string, number>>>,
     });
 
     const networkProfitBuckets = [
@@ -51,6 +52,7 @@ export default function SettingsPage() {
                         enabledProviders: ['inlomax', ...['smeapi', 'billam'].filter((provider) => Array.isArray(data.vtu_provider_config.enabledProviders) && data.vtu_provider_config.enabledProviders.includes(provider))],
                         routes: Object.fromEntries(Object.entries(data.vtu_provider_config.routes || {}).map(([type, entries]: [string, any]) => [type, Object.fromEntries(Object.entries(entries || {}).map(([network, providers]) => [network, (Array.isArray(providers) ? providers : [providers]).filter(Boolean)]))])),
                         providerProfit: data.vtu_provider_config.providerProfit || {},
+                        providerDataProfit: data.vtu_provider_config.providerDataProfit || {},
                     });
                 } else {
                     const text = await res.text();
@@ -424,12 +426,39 @@ export default function SettingsPage() {
                         <p className="mt-3 text-xs text-gray-500">Select more than one API for a network. Airtime uses the selected order for safe fallback; Data loads plans from every selected API and shows which supplier owns each plan.</p>
                         <div className="mt-5 rounded-xl border border-gray-200 p-4">
                             <h4 className="text-sm font-semibold text-gray-900">Profit per API (₦)</h4>
-                            <p className="mt-1 text-xs text-gray-500">Additional profit added to the normal markup. For Airtime failover, the highest margin among selected APIs is used; Data plans keep their own supplier and margin.</p>
+                            <p className="mt-1 text-xs text-gray-500">Set Airtime and other-service profit per API. Data profit is configured separately for each API, network and plan size, and is added to the normal data markup.</p>
                             <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
                                 {vtuConfig.enabledProviders.map((provider) => (
-                                    <label key={provider} className="text-xs font-medium capitalize text-gray-700">{provider}
+                                    <label key={provider} className="text-xs font-medium text-gray-700">{provider === 'billam' ? 'B' : provider === 'inlomax' ? 'I' : 'S'} · Airtime / other services
                                         <input type="number" min="0" step="0.01" value={vtuConfig.providerProfit[provider] ?? 0} onChange={(e) => setVtuConfig({ ...vtuConfig, providerProfit: { ...vtuConfig.providerProfit, [provider]: Math.max(0, Number(e.target.value) || 0) } })} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm" />
                                     </label>
+                                ))}
+                            </div>
+                            <div className="mt-5 space-y-3">
+                                {vtuConfig.enabledProviders.map((provider) => (
+                                    <details key={provider} className="rounded-lg border border-gray-200 p-3" open={provider === 'inlomax'}>
+                                        <summary className="cursor-pointer text-sm font-semibold text-gray-800">{provider === 'billam' ? 'B' : provider === 'inlomax' ? 'I' : 'S'} · Data profit by network and size</summary>
+                                        <div className="mt-3 space-y-4">
+                                            {networkProfitNetworks.map((network) => (
+                                                <div key={network}>
+                                                    <p className="mb-2 text-xs font-semibold text-gray-700">{network}</p>
+                                                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                                                        {networkProfitBuckets.map(([bucket, label]) => (
+                                                            <label key={bucket} className="text-[11px] text-gray-600">{label}
+                                                                <input type="number" min="0" step="0.01" value={vtuConfig.providerDataProfit[provider]?.[network]?.[bucket] ?? 0} onChange={(e) => {
+                                                                    const byProvider = { ...vtuConfig.providerDataProfit };
+                                                                    const byNetwork = { ...(byProvider[provider] || {}) };
+                                                                    byNetwork[network] = { ...(byNetwork[network] || {}), [bucket]: Math.max(0, Number(e.target.value) || 0) };
+                                                                    byProvider[provider] = byNetwork;
+                                                                    setVtuConfig({ ...vtuConfig, providerDataProfit: byProvider });
+                                                                }} className="mt-1 w-full rounded-lg border border-gray-200 px-2 py-2 text-sm" />
+                                                            </label>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </details>
                                 ))}
                             </div>
                         </div>
