@@ -69,7 +69,12 @@ export function normalizeVtuProviderConfig(value: unknown): VtuProviderConfig {
 export function selectVtuProvider(config: VtuProviderConfig, serviceType: VtuServiceType, network?: string) {
     const selected = network ? config.routes[serviceType]?.[network.toUpperCase()] : undefined;
     if (selected && config.enabledProviders.includes(selected)) return selected;
-    return config.enabledProviders.includes(config.globalProvider) ? config.globalProvider : config.enabledProviders[0];
+    // Billam does not sell education pins; keep that service on Inlomax even
+    // when Billam is selected as the default reseller provider.
+    if (serviceType === 'EDUCATION') return 'inlomax';
+    // SMEAPI currently supports only airtime and mobile data.
+    if ((serviceType === 'CABLE' || serviceType === 'ELECTRICITY') && config.globalProvider === 'smeapi') return 'inlomax';
+    return config.enabledProviders.includes(config.globalProvider) ? config.globalProvider : 'inlomax';
 }
 
 async function requestSmeApi(endpoint: string, payload: Record<string, unknown>) {
