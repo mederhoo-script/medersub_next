@@ -183,10 +183,10 @@ export async function purchaseWithVtuProviders(providers: string[], input: Purch
     for (const provider of ordered) {
         const result = await purchaseWithVtuProvider(provider, input);
         if (result.status === 'success' || result.status === 'pending') return { ...result, selectedProvider: provider };
-        last = result;
+        last = { ...result, selectedProvider: provider };
         // Fail over only for explicit request rejection. Never retry after an
         // ambiguous timeout/server failure because the supplier may have billed.
-        if (![400, 401, 402, 403, 404, 422].includes(Number(result.httpStatus))) break;
+        if (input.serviceType !== 'AIRTIME' || ![400, 401, 402, 403, 404, 422].includes(Number(result.httpStatus))) break;
     }
     return last || { status: 'error', message: 'All configured suppliers rejected this purchase.' };
 }
