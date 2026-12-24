@@ -401,7 +401,7 @@ export default function SettingsPage() {
                         <div className="mt-4 flex gap-5 text-sm">
                             {['inlomax', 'smeapi', 'billam'].map((provider) => (
                                 <label key={provider} className="flex items-center gap-2">
-                                    <input type="checkbox" checked={vtuConfig.enabledProviders.includes(provider)} disabled={provider === 'inlomax'} onChange={(e) => setVtuConfig({ ...vtuConfig, enabledProviders: e.target.checked ? [...new Set([...vtuConfig.enabledProviders, provider])] : vtuConfig.enabledProviders.filter((item) => item !== provider), globalProvider: provider === 'smeapi' && !e.target.checked ? 'inlomax' : vtuConfig.globalProvider })} />
+                                    <input type="checkbox" checked={vtuConfig.enabledProviders.includes(provider)} disabled={provider === 'inlomax'} onChange={(e) => setVtuConfig({ ...vtuConfig, enabledProviders: e.target.checked ? [...new Set([...vtuConfig.enabledProviders, provider])] : vtuConfig.enabledProviders.filter((item) => item !== provider), globalProvider: !e.target.checked && vtuConfig.globalProvider === provider ? 'inlomax' : vtuConfig.globalProvider })} />
                                     {provider === 'inlomax' ? 'Enable Inlomax' : provider === 'smeapi' ? 'Enable SMEAPI' : 'Enable Billam'}
                                 </label>
                             ))}
