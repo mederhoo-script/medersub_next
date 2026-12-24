@@ -162,7 +162,9 @@ export async function POST(req: Request) {
             ? [requestedPlanProvider, ...configuredProviders.filter((item) => item !== requestedPlanProvider)]
             : configuredProviders;
         const provider = providers[0] || 'inlomax';
-        const apiProfit = Math.max(0, ...providers.map((item) => Number(providerConfig.providerProfit?.[item] || 0)));
+        const apiProfit = serviceType === 'AIRTIME'
+            ? Math.max(0, ...providers.map((item) => Number(providerConfig.providerProfit?.[item] || 0)))
+            : Math.max(0, Number(providerConfig.providerProfit?.[provider] || 0));
 
         let markupToApply = 0;
         let discount = 0;
