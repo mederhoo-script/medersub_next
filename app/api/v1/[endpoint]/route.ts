@@ -15,8 +15,8 @@ import { customerFacingProviderResponse } from '@/lib/provider-messages';
 
 export const dynamic = 'force-dynamic';
 
-const endpoints = new Set(['services', 'balance', 'airtime', 'data', 'validatecable', 'subcable', 'validatemeter', 'payelectric', 'education', 'transaction']);
-const purchases = new Set(['airtime', 'data', 'subcable', 'payelectric', 'education']);
+const endpoints = new Set(['services', 'balance', 'airtime', 'data', 'validatecable', 'subcable', 'validatemeter', 'payelectric', 'education', 'rechargepin', 'transaction']);
+const purchases = new Set(['airtime', 'data', 'subcable', 'payelectric', 'education', 'rechargepin']);
 
 function failed(message: string, status: number) {
     return NextResponse.json({ status: 'failed', message }, { status });
@@ -127,6 +127,12 @@ export async function POST(request: Request, context: { params: Promise<{ endpoi
             const quantity = requirePositiveNumber(body, 'quantity');
             if (!serviceID || !quantity || !Number.isInteger(quantity)) return failed('serviceID and a whole-number quantity are required', 400);
             response = await publicInlomax.purchaseEducation(serviceID, quantity, purchaseRequestId);
+            break;
+        }
+        case 'rechargepin': {
+            const quantity = requirePositiveNumber(body, 'quantity');
+            if (!['MTN', 'AIRTEL', 'GLO', '9MOBILE'].includes(String(network || '').toUpperCase()) || !['100', '200', '500', '1000'].includes(serviceID) || !quantity || !Number.isInteger(quantity) || quantity > 60) return failed('network, a supported denomination serviceID, and quantity from 1 to 60 are required', 400);
+            response = await purchaseWithVtuProvider('billam', { serviceType: 'RECHARGE_PIN', network, serviceID, mobileNumber: '', quantity, requestId: purchaseRequestId, businessName: requireString(body, 'businessName') || undefined });
             break;
         }
         case 'transaction': {
