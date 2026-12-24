@@ -22,6 +22,7 @@ type PurchaseInput = {
     requestId?: string;
     portedNumber?: boolean;
     businessName?: string;
+    phone?: string;
 };
 
 const DEFAULT_CONFIG: VtuProviderConfig = {
@@ -40,10 +41,11 @@ export function normalizeVtuProviderConfig(value: unknown): VtuProviderConfig {
     const enabledProviders: string[] = ['inlomax'];
     if (Array.isArray(input.enabledProviders)) {
         for (const provider of input.enabledProviders) {
-            if ((provider === 'inlomax' || provider === 'smeapi') && !enabledProviders.includes(provider)) enabledProviders.push(provider);
+            if ((provider === 'inlomax' || provider === 'smeapi' || provider === 'billam') && !enabledProviders.includes(provider)) enabledProviders.push(provider);
         }
     }
-    const globalProvider = String(input.globalProvider || '').toLowerCase() === 'smeapi' && enabledProviders.includes('smeapi') ? 'smeapi' : 'inlomax';
+    const requestedGlobal = String(input.globalProvider || '').toLowerCase();
+    const globalProvider = enabledProviders.includes(requestedGlobal) ? requestedGlobal : 'inlomax';
     const routes: Record<string, Record<string, string>> = {};
     if (input.routes && typeof input.routes === 'object') {
         for (const serviceType of ['AIRTIME', 'DATA', 'CABLE', 'ELECTRICITY', 'EDUCATION'] as VtuServiceType[]) {
@@ -117,7 +119,7 @@ export async function purchaseWithVtuProvider(provider: string, input: PurchaseI
             return requestBillam('reseller-purchase.php', { method: 'POST', body: { plan_id: Number(input.providerServiceID || input.serviceID), phone: input.mobileNumber, idempotency_key } });
         }
         if (input.serviceType === 'CABLE') {
-            return requestBillam('reseller-cable-purchase.php', { method: 'POST', body: { provider: String(input.network || '').toUpperCase(), decoder: input.mobileNumber, service_code: input.providerServiceID || input.serviceID, phone: input.phone || '', idempotency_key } });
+            return requestBillam('reseller-cable-purchase.php', { method: 'POST', body: { provider: String(input.network || '').toUpperCase(), decoder: input.mobileNumber, service_code: input.providerServiceID || input.serviceID, ...(input.phone ? { phone: input.phone } : {}), idempotency_key } });
         }
         if (input.serviceType === 'ELECTRICITY') {
             return requestBillam('reseller-electricity-purchase.php', { method: 'POST', body: { disco: String(input.network || '').toUpperCase(), meter_type: input.meterType === 2 ? 'POSTPAID' : 'PREPAID', meter_number: input.mobileNumber, amount: Number(input.amount || 0), idempotency_key } });
@@ -305,24 +307,34 @@ export async function getConfiguredServices() {
     const providerConfig = normalizeVtuProviderConfig(providerSetting?.value);
     const networks = ['MTN', 'GLO', 'AIRTEL', 'T2MOBILE'];
     const needsSmeApi = networks.some((network) => selectVtuProvider(providerConfig, 'DATA', network) === 'smeapi');
-    const smeApiDataPlans = needsSmeApi ? await getSmeApiDataPlans() : null;
+    const needsBillamData = networks.some((network) => selectVtuProvider(providerConfig, 'DATA', network) === 'billam');
+    const needsBillamAirtime = networks.some((network) => selectVtuProvider(providerConfig, 'AIRTIME', network) === 'billam');
+    const [smeApiDataPlans, billamAirtimeNetworks, billamCablePlans, billamElectricity, billamDataByNetwork] = await Promise.all([
+        needsSmeApi ? getSmeApiDataPlans() : Promise.resolve(null),
+        needsBillamAirtime ? getBillamAirtimeNetworks() : Promise.resolve([]),
+        selectVtuProvider(providerConfig, 'CABLE') === 'billam' ? getBillamCablePlans() : Promise.resolve(null),
+        selectVtuProvider(providerConfig, 'ELECTRICITY') === 'billam' ? getBillamElectricityProviders() : Promise.resolve(null),
+        needsBillamData ? Promise.all(networks.filter((network) => selectVtuProvider(providerConfig, 'DATA', network) === 'billam').map((network) => getBillamDataPlans(network))) : Promise.resolve([]),
+    ]);
     const inlomaxPlans = Array.isArray(data?.data?.dataPlans) ? data.data.dataPlans : [];
     const rechargePinPlans = await getBillamRechargePinPlans();
     const smeApiPlans = normalizeSmeApiDataPlans(smeApiDataPlans);
-
+    const billamPlans = billamDataByNetwork.flat();
     if (data?.data) {
         data.data.dataPlans = networks.flatMap((network) => {
             const provider = selectVtuProvider(providerConfig, 'DATA', network);
-            return provider === 'smeapi'
-                ? smeApiPlans.filter((plan: { network?: string }) => normalizeNetworkName(plan.network) === network)
-                : inlomaxPlans.filter((plan: { network?: string }) => normalizeNetworkName(plan.network) === network).map((plan: { network?: string }) => ({ ...plan, provider: 'inlomax' }));
+            if (provider === 'smeapi') return smeApiPlans.filter((plan: { network?: string }) => normalizeNetworkName(plan.network) === network);
+            if (provider === 'billam') return billamPlans.filter((plan: { network?: string }) => normalizeNetworkName(plan.network) === network);
+            return inlomaxPlans.filter((plan: { network?: string }) => normalizeNetworkName(plan.network) === network).map((plan: { network?: string }) => ({ ...plan, provider: 'inlomax' }));
         });
+        if (billamCablePlans) data.data.cablePlans = billamCablePlans;
+        if (billamElectricity) data.data.electricity = billamElectricity;
         data.data.providerConfig = providerConfig;
         data.data.rechargePinPlans = rechargePinPlans || [];
+        data.data.billamAirtimeNetworks = billamAirtimeNetworks || [];
     } else if (data && typeof data === 'object') {
-        data.data = { rechargePinPlans: rechargePinPlans || [] };
+        data.data = { rechargePinPlans: rechargePinPlans || [], providerConfig, billamAirtimeNetworks: billamAirtimeNetworks || [] };
     }
-
     return data;
 }
 
