@@ -99,7 +99,7 @@ export default function AdminTransactionsPage() {
         ] : [
             ['Meter Type', formatReceiptValue(selectedReceipt.meta?.meter_type)],
             ['Quantity', formatReceiptValue(selectedReceipt.meta?.quantity)],
-            ['Education PINs', formatReceiptValue(selectedReceipt.meta?.pins)],
+            ['Education PINs', selectedReceipt.meta?.service_type === 'EDUCATION' ? formatReceiptValue(selectedReceipt.meta?.pins) : ''],
             ['Billam Order ID', formatReceiptValue(selectedReceipt.meta?.order_uid)],
             ['Recharge PINs', formatReceiptValue(selectedReceipt.meta?.pins)],
         ]),
