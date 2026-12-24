@@ -216,7 +216,7 @@ async function billamIdempotencyKey(input: PurchaseInput) {
 }
 
 export async function getBillamDataPlans(network?: string) {
-    const suffix = network ? '?network=' + encodeURIComponent(network) : '';
+    const suffix = network ? '?network=' + encodeURIComponent(billamNetworkName(network)) : '';
     const result = await requestBillam('reseller-plans.php' + suffix);
     if (result.status !== 'success') return [];
     const payload = result.data as Record<string, unknown>;
