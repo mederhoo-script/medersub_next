@@ -107,6 +107,24 @@ export async function purchaseWithVtuProvider(provider: string, input: PurchaseI
         const idempotencyKey = String(input.requestId || generatedVtuReference('RECHARGE-PIN')).replace(/[^a-zA-Z0-9-]/g, '-').slice(0, 120);
         return requestBillam('reseller-recharge-pin-purchase.php', { method: 'POST', body: { network, denomination, quantity, ...(input.businessName ? { business_name: input.businessName } : {}), idempotency_key: idempotencyKey } });
     }
+
+    if (provider === 'billam') {
+        const idempotency_key = await billamIdempotencyKey(input);
+        if (input.serviceType === 'AIRTIME') {
+            return requestBillam('reseller-airtime-purchase.php', { method: 'POST', body: { network: String(input.network || '').toUpperCase(), phone: input.mobileNumber, amount: Number(input.amount || 0), idempotency_key } });
+        }
+        if (input.serviceType === 'DATA') {
+            return requestBillam('reseller-purchase.php', { method: 'POST', body: { plan_id: Number(input.providerServiceID || input.serviceID), phone: input.mobileNumber, idempotency_key } });
+        }
+        if (input.serviceType === 'CABLE') {
+            return requestBillam('reseller-cable-purchase.php', { method: 'POST', body: { provider: String(input.network || '').toUpperCase(), decoder: input.mobileNumber, service_code: input.providerServiceID || input.serviceID, phone: input.phone || '', idempotency_key } });
+        }
+        if (input.serviceType === 'ELECTRICITY') {
+            return requestBillam('reseller-electricity-purchase.php', { method: 'POST', body: { disco: String(input.network || '').toUpperCase(), meter_type: input.meterType === 2 ? 'POSTPAID' : 'PREPAID', meter_number: input.mobileNumber, amount: Number(input.amount || 0), idempotency_key } });
+        }
+        return { status: 'error', message: `Billam routing is not available for ${input.serviceType}.` };
+    }
+
     if (provider === 'inlomax') {
         if (input.serviceType === 'AIRTIME') return inlomax.purchaseAirtime(input.mobileNumber, input.amount || 0, input.serviceID, input.requestId);
         if (input.serviceType === 'DATA') return inlomax.purchaseData(input.mobileNumber, input.serviceID, input.requestId || generatedVtuReference(input.serviceType));
@@ -172,17 +190,95 @@ async function requestBillam(endpoint: string, options: { method?: 'GET' | 'POST
     });
     const result = await response.json().catch(() => ({ success: false, error: 'Billam returned an invalid response.' }));
     if (response.status === 202 || result?.status === 'pending' || result?.error === 'purchase_processing') {
-        return { status: 'pending', message: 'Your recharge PIN order is being processed. Do not submit it again; check transaction history for updates.', data: result, httpStatus: response.status };
+        return { status: 'pending', message: 'Your Billam order is being processed. Do not submit it again; check transaction history for updates.', data: result, httpStatus: response.status };
     }
     if (!response.ok || result?.success === false) {
         return { status: 'error', message: String(result?.message || result?.error || `Billam request failed (HTTP ${response.status}).`), data: result, httpStatus: response.status };
     }
-    return { status: 'success', message: 'Recharge PIN purchase completed.', data: result };
+    return { status: 'success', message: 'Billam purchase completed.', data: result };
 }
 
 export async function getBillamRechargePinOrder(orderUid: string) {
     if (!/^RPR_[A-Za-z0-9_-]{8,100}$/.test(orderUid)) return { status: 'error', message: 'Invalid Billam recharge PIN order ID.' };
     return requestBillam('reseller-recharge-pin-order.php?order_uid=' + encodeURIComponent(orderUid));
+}
+
+
+async function billamIdempotencyKey(input: PurchaseInput) {
+    return String(input.requestId || generatedVtuReference(input.serviceType)).replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 120);
+}
+
+export async function getBillamDataPlans(network?: string) {
+    const suffix = network ? '?network=' + encodeURIComponent(network) : '';
+    const result = await requestBillam('reseller-plans.php' + suffix);
+    if (result.status !== 'success') return [];
+    const payload = result.data as Record<string, unknown>;
+    const plans = Array.isArray(payload?.plans) ? payload.plans : [];
+    return plans.flatMap((plan: any) => {
+        const id = String(plan?.plan_id ?? plan?.id ?? '');
+        const net = normalizeNetworkName(String(plan?.network || ''));
+        const price = Number(plan?.price);
+        if (!id || !net || !Number.isFinite(price) || price <= 0) return [];
+        return [{ serviceID: id, providerServiceID: id, network: net, dataPlan: String(plan?.name || plan?.size || 'Data plan'), dataType: String(plan?.plan_type || 'DATA'), validity: String(plan?.validity || ''), amount: price, provider: 'billam' }];
+    });
+}
+
+export async function getBillamAirtimeNetworks() {
+    const result = await requestBillam('reseller-airtime-networks.php');
+    if (result.status !== 'success') return [];
+    const payload = result.data as Record<string, unknown>;
+    return Array.isArray(payload?.networks) ? payload.networks : [];
+}
+
+export async function getBillamCablePlans() {
+    const result = await requestBillam('reseller-cable-plans.php');
+    if (result.status !== 'success') return [];
+    const payload = result.data as Record<string, unknown>;
+    const providers = Array.isArray(payload?.providers) ? payload.providers : [];
+    const packages = await Promise.all(providers.map(async (item: any) => {
+        const provider = String(item?.provider || item?.code || item?.id || '').toUpperCase();
+        if (!provider) return [];
+        const plansResult = await requestBillam('reseller-cable-plans.php?provider=' + encodeURIComponent(provider));
+        if (plansResult.status !== 'success') return [];
+        const planPayload = plansResult.data as Record<string, unknown>;
+        const plans = Array.isArray(planPayload?.plans) ? planPayload.plans : [];
+        return plans.flatMap((plan: any) => {
+            const serviceID = String(plan?.service_code || plan?.serviceCode || plan?.plan_id || '');
+            const price = Number(plan?.reseller_price ?? plan?.effective_price ?? plan?.price ?? plan?.amount);
+            if (!serviceID || !Number.isFinite(price) || price <= 0) return [];
+            return [{ cable: provider, serviceID, cablePlan: String(plan?.package_name || plan?.name || plan?.plan_name || serviceID), amount: price, provider: 'billam', providerServiceID: serviceID }];
+        });
+    }));
+    return packages.flat();
+}
+
+export async function getBillamElectricityProviders() {
+    const result = await requestBillam('reseller-electricity-providers.php');
+    if (result.status !== 'success') return [];
+    const payload = result.data as Record<string, unknown>;
+    const providers = Array.isArray(payload?.providers) ? payload.providers : [];
+    return providers.map((item: any) => ({
+        disco: String(item?.code || ''),
+        name: String(item?.name || item?.code || ''),
+        serviceID: String(item?.code || ''),
+        meterTypes: Array.isArray(item?.meter_types) ? item.meter_types : ['PREPAID', 'POSTPAID'],
+        minAmount: Number(item?.min_amount || 100),
+        maxAmount: Number(item?.max_amount || 50000),
+        provider: 'billam',
+    })).filter((item: any) => item.serviceID);
+}
+
+export async function validateBillamCable(provider: string, decoder: string) {
+    return requestBillam('reseller-cable-validate.php', { method: 'POST', body: { provider: provider.toUpperCase(), decoder } });
+}
+
+export async function validateBillamMeter(disco: string, meterNumber: string, meterType: number) {
+    return requestBillam('reseller-electricity-validate.php', { method: 'POST', body: { disco: disco.toUpperCase(), meter_type: meterType === 2 ? 'POSTPAID' : 'PREPAID', meter_number: meterNumber } });
+}
+
+export async function getBillamOrder(orderUid: string) {
+    if (!/^RS[A-Z]_[A-Za-z0-9_-]{8,100}$/.test(orderUid)) return { status: 'error', message: 'Invalid Billam order ID.' };
+    return requestBillam('reseller-order-status.php?order_uid=' + encodeURIComponent(orderUid));
 }
 
 export async function getBillamRechargePinPlans() {
