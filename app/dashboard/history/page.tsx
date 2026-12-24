@@ -74,6 +74,8 @@ const receiptRows = (tx: TransactionReceipt): ReceiptRow[] => [
     ...(tx.meta?.payment_source ? ([['Payment Source', tx.meta.payment_source]] as ReceiptRow[]) : []),
     ...(tx.meta?.network ? ([['Network / Provider', tx.meta.network]] as ReceiptRow[]) : []),
     ...(tx.meta?.mobile ? ([['Customer / Meter / IUC', tx.meta.mobile]] as ReceiptRow[]) : []),
+    ...(tx.meta?.order_uid ? ([['Billam Order ID', String(tx.meta.order_uid)]] as ReceiptRow[]) : []),
+    ...(Array.isArray(tx.meta?.pins) ? ([['Recharge / Education PINs', JSON.stringify(tx.meta.pins)]] as ReceiptRow[]) : []),
     ...(tx.meta?.balance_before !== undefined && tx.meta?.balance_after !== undefined ? ([
         ['Balance Before', formatCurrency(tx.meta.balance_before as number | string)],
         ['Balance After', formatCurrency(tx.meta.balance_after as number | string)],
