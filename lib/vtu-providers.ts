@@ -7,7 +7,8 @@ export type VtuServiceType = 'AIRTIME' | 'DATA' | 'CABLE' | 'ELECTRICITY' | 'EDU
 export type VtuProviderConfig = {
     globalProvider: string;
     enabledProviders: string[];
-    routes: Record<string, Record<string, string>>;
+    routes: Record<string, Record<string, string[]>>;
+    providerProfit?: Record<string, number>;
 };
 
 type PurchaseInput = {
@@ -46,16 +47,18 @@ export function normalizeVtuProviderConfig(value: unknown): VtuProviderConfig {
     }
     const requestedGlobal = String(input.globalProvider || '').toLowerCase();
     const globalProvider = enabledProviders.includes(requestedGlobal) ? requestedGlobal : 'inlomax';
-    const routes: Record<string, Record<string, string>> = {};
+    const routes: Record<string, Record<string, string[]>> = {};
     if (input.routes && typeof input.routes === 'object') {
         for (const serviceType of ['AIRTIME', 'DATA', 'CABLE', 'ELECTRICITY', 'EDUCATION'] as VtuServiceType[]) {
             const serviceRoutes = (input.routes as Record<string, unknown>)[serviceType];
             if (!serviceRoutes || typeof serviceRoutes !== 'object') continue;
             routes[serviceType] = {};
-            for (const [network, provider] of Object.entries(serviceRoutes)) {
-                if (typeof provider === 'string' && enabledProviders.includes(provider.toLowerCase())) {
-                    routes[serviceType][network.toUpperCase()] = provider.toLowerCase();
-                }
+            for (const [network, providerValue] of Object.entries(serviceRoutes)) {
+                const providers = (Array.isArray(providerValue) ? providerValue : [providerValue])
+                    .filter((provider): provider is string => typeof provider === 'string')
+                    .map((provider) => provider.toLowerCase())
+                    .filter((provider, index, list) => enabledProviders.includes(provider) && list.indexOf(provider) === index);
+                if (providers.length) routes[serviceType][network.toUpperCase()] = providers;
             }
         }
     }
@@ -63,18 +66,21 @@ export function normalizeVtuProviderConfig(value: unknown): VtuProviderConfig {
         globalProvider,
         enabledProviders,
         routes,
+        providerProfit: input.providerProfit && typeof input.providerProfit === 'object'
+            ? Object.fromEntries(Object.entries(input.providerProfit).filter(([provider, value]) => enabledProviders.includes(provider) && Number.isFinite(Number(value))).map(([provider, value]) => [provider, Math.max(0, Number(value))]))
+            : {},
     } as VtuProviderConfig;
 }
 
-export function selectVtuProvider(config: VtuProviderConfig, serviceType: VtuServiceType, network?: string) {
+export function selectVtuProviders(config: VtuProviderConfig, serviceType: VtuServiceType, network?: string) {
     const selected = network ? config.routes[serviceType]?.[network.toUpperCase()] : undefined;
-    if (selected && config.enabledProviders.includes(selected)) return selected;
-    // Billam does not sell education pins; keep that service on Inlomax even
-    // when Billam is selected as the default reseller provider.
-    if (serviceType === 'EDUCATION') return 'inlomax';
-    // SMEAPI currently supports only airtime and mobile data.
-    if ((serviceType === 'CABLE' || serviceType === 'ELECTRICITY') && config.globalProvider === 'smeapi') return 'inlomax';
-    return config.enabledProviders.includes(config.globalProvider) ? config.globalProvider : 'inlomax';
+    if (selected?.length) return selected.filter((provider) => config.enabledProviders.includes(provider));
+    if (serviceType === 'EDUCATION') return ['inlomax'];
+    if ((serviceType === 'CABLE' || serviceType === 'ELECTRICITY') && config.globalProvider === 'smeapi') return ['inlomax'];
+    return [config.enabledProviders.includes(config.globalProvider) ? config.globalProvider : 'inlomax'];
+}
+export function selectVtuProvider(config: VtuProviderConfig, serviceType: VtuServiceType, network?: string) {
+    return selectVtuProviders(config, serviceType, network)[0] || 'inlomax';
 }
 
 async function requestSmeApi(endpoint: string, payload: Record<string, unknown>) {
@@ -170,6 +176,21 @@ export async function purchaseWithVtuProvider(provider: string, input: PurchaseI
     return { status: 'error', message: `SMEAPI routing is not configured for ${input.serviceType}.` };
 }
 
+export async function purchaseWithVtuProviders(providers: string[], input: PurchaseInput) {
+    const ordered = [...new Set(providers)].filter(Boolean);
+    if (!ordered.length) return { status: 'error', message: 'No supplier is configured for this network.' };
+    let last: any = null;
+    for (const provider of ordered) {
+        const result = await purchaseWithVtuProvider(provider, input);
+        if (result.status === 'success' || result.status === 'pending') return { ...result, selectedProvider: provider };
+        last = result;
+        // Fail over only for explicit request rejection. Never retry after an
+        // ambiguous timeout/server failure because the supplier may have billed.
+        if (![400, 401, 402, 403, 404, 422].includes(Number(result.httpStatus))) break;
+    }
+    return last || { status: 'error', message: 'All configured suppliers rejected this purchase.' };
+}
+
 export async function getSmeApiDataPlans() {
     const apiKey = process.env.SMEAPI_API_KEY;
     if (!apiKey) return null;
@@ -208,6 +229,21 @@ async function requestBillam(endpoint: string, options: { method?: 'GET' | 'POST
         return { status: 'error', message: String(result?.message || result?.error || `Billam request failed (HTTP ${response.status}).`), data: result, httpStatus: response.status };
     }
     return { status: 'success', message: 'Billam purchase completed.', data: result };
+}
+
+export async function getBillamWallet() {
+    const result = await requestBillam('reseller-wallet.php');
+    if (result.status !== 'success') return result;
+    const wallet = (result.data as Record<string, unknown>)?.wallet as Record<string, unknown> | undefined;
+    return {
+        status: 'success',
+        data: {
+            currency: String(wallet?.currency || 'NGN'),
+            available: Number(wallet?.available ?? 0),
+            held: Number(wallet?.held ?? 0),
+            status: String(wallet?.status || 'unknown'),
+        },
+    };
 }
 
 export async function getBillamRechargePinOrder(orderUid: string) {
