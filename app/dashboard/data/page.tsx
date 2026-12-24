@@ -8,7 +8,7 @@ import Image from 'next/image';
 import SpendingBalances from '@/components/dashboard/spending-balances';
 import { useDefaultPaymentSource } from '@/components/dashboard/use-default-payment-source';
 import { useTransactionPin } from '@/components/dashboard/use-transaction-pin';
-import { calculateDataProfit, type PricingSettings } from '@/utils/pricing';
+import { calculateDataProfit, calculateProviderDataProfit, type PricingSettings } from '@/utils/pricing';
 
 type DataPlan = {
     serviceID: string;
@@ -84,6 +84,7 @@ export default function DataPage() {
     const router = useRouter();
     const [pricing, setPricing] = useState<PricingSettings>({});
     const [providerProfit, setProviderProfit] = useState<Record<string, number>>({});
+    const [providerDataProfit, setProviderDataProfit] = useState<Record<string, Record<string, Record<string, number>>>>({});
     const [network, setNetwork] = useState('MTN');
     const [plans, setPlans] = useState<DataPlan[]>([]);
     const [loadingPlans, setLoadingPlans] = useState(true);
@@ -192,6 +193,7 @@ export default function DataPage() {
             console.log(response);
             if (response.status === 'success' && response.data && response.data.dataPlans) {
                 setProviderProfit(response.data.providerConfig?.providerProfit || {});
+                setProviderDataProfit(response.data.providerConfig?.providerDataProfit || {});
                 const fetchedPlans = response.data.dataPlans as DataPlan[];
                 const smeApiPlans = Array.isArray(response.data.smeApiDataPlans) ? response.data.smeApiDataPlans : [];
                 const normalizedSmeApiPlans = smeApiPlans.map((item: any) => ({
@@ -405,7 +407,7 @@ export default function DataPage() {
                         <div className="h-5"></div>
                         {loadingPlans ? <div className="flex justify-center py-10"><Loader2 className="h-7 w-7 animate-spin text-blue-600" /></div> : <div className="grid grid-cols-2 gap-3 sm:gap-4">
                             {visiblePlans.map((item) => {
-                                const amount = Number(item.amount.toString().replace(/,/g, '')) + calculateDataProfit(item.dataPlan, pricing, network) + Number(providerProfit[item.provider || ''] || 0);
+                                const amount = Number(item.amount.toString().replace(/,/g, '')) + calculateDataProfit(item.dataPlan, pricing, network) + calculateProviderDataProfit(item.dataPlan, item.provider, network, { provider_data_profit: providerDataProfit });
                                 const selected = plan?.serviceID === item.serviceID && plan?.provider === item.provider;
                                 const isAirtelSme2 = normalizeNetworkKey(item.network) === 'AIRTEL' && item.dataType?.trim().toUpperCase() === 'SME2';
                                 return <button key={`${item.provider || 'unknown'}-${item.serviceID}`} type="button" onClick={() => setPlan(item)} className={`min-h-[135px] rounded-2xl bg-blue-100 p-3 text-left transition-all sm:min-h-[165px] sm:rounded-[21px] ${selected ? 'border-2 border-[#0965df] bg-cyan-300' : 'border-2.5 border-transparent bg-white'}`}>
