@@ -70,7 +70,7 @@ export async function POST(req: Request) {
             return jsonError('Enter a valid whole-naira purchase amount.', 400);
         }
 
-        if (serviceType !== 'EDUCATION' && !mobileNumber) {
+        if (serviceType !== 'EDUCATION' && serviceType !== 'RECHARGE_PIN' && !mobileNumber) {
             return jsonError('Mobile number is required', 400);
         }
 
