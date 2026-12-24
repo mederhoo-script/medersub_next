@@ -369,7 +369,7 @@ export default function SettingsPage() {
 
                     <div className="pt-6 border-t border-gray-100">
                         <h3 className="text-lg font-medium text-gray-900 mb-2">VTU Provider Routing</h3>
-                        <p className="mb-4 text-sm text-gray-500">Choose the default provider and override it for Airtime and Data networks. Billam must be connected in Supplier Price Intelligence; SMEAPI requires the server-side SMEAPI_API_KEY.</p>
+                        <p className="mb-4 text-sm text-gray-500">Choose the default reseller for Airtime, Data, TV and Electricity, with per-network overrides for Airtime and Data. Education pins stay on Inlomax. Connect Billam in Supplier Price Intelligence; SMEAPI requires the server-side SMEAPI_API_KEY.</p>
                         <label className="block text-sm font-medium text-gray-700 mb-2">Global provider</label>
                         <select value={vtuConfig.globalProvider} onChange={(e) => changeGlobalVtuProvider(e.target.value)} className="w-full border border-gray-200 rounded-lg px-3 py-2">
                             <option value="inlomax">Inlomax</option>
