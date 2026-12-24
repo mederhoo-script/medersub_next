@@ -4,11 +4,12 @@ import Link from 'next/link';
 const services = [
     { icon: Smartphone, label: 'Airtime', color: 'bg-orange-100 text-orange-600', href: '/dashboard/airtime' },
     { icon: Wifi, label: 'Data', color: 'bg-green-100 text-green-600', href: '/dashboard/data' },
+    { icon: CreditCard, label: 'Recharge PIN', color: 'bg-pink-100 text-pink-600', href: '/dashboard/recharge-pin' },
     { icon: Tv, label: 'TV', color: 'bg-purple-100 text-purple-600', href: '/dashboard/cable' },
     { brand: 'capcut', label: 'CapCut Pro', color: 'bg-gray-100', href: '/dashboard/digital-products?search=CapCut' },
     { icon: Zap, label: 'Electricity', color: 'bg-yellow-100 text-yellow-600', href: '/dashboard/electricity' },
     { icon: GraduationCap, label: 'Education', color: 'bg-blue-100 text-blue-600', href: '/dashboard/education' },
-    { icon: CreditCard, label: 'Recharge PIN', color: 'bg-pink-100 text-pink-600', href: '/dashboard/recharge-pin' },
+
     { brand: 'gemini', label: 'Gemini', color: 'bg-blue-50', href: '/dashboard/digital-products?search=Gemini' },
     { brand: 'openai', label: 'GPT Pro', color: 'bg-emerald-50', href: '/dashboard/digital-products?search=GPT' },
     { brand: 'claude', label: 'Claude Pro', color: 'bg-orange-50', href: '/dashboard/digital-products?search=Claude' },
