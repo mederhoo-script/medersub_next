@@ -107,9 +107,8 @@ export async function POST(request: Request, context: { params: Promise<{ endpoi
             const iucNum = requireString(body, 'iucNum');
             if (!serviceID || !iucNum) return failed('serviceID and iucNum are required', 400);
             const route = await resolvePublicProvider('CABLE', serviceID, network);
-            response = route
-                ? await purchaseWithVtuProvider(route.provider, { serviceType: 'CABLE', network: route.network || network, serviceID, mobileNumber: iucNum, requestId: purchaseRequestId })
-                : failed('Provider route is unavailable. Include a valid network and refresh the service catalog.', 400);
+            if (!route) return failed('Provider route is unavailable. Include a valid network and refresh the service catalog.', 400);
+            response = await purchaseWithVtuProvider(route.provider, { serviceType: 'CABLE', network: route.network || network, serviceID, mobileNumber: iucNum, requestId: purchaseRequestId });
             break;
         }
         case 'validatemeter': {
@@ -126,9 +125,8 @@ export async function POST(request: Request, context: { params: Promise<{ endpoi
             const amount = requirePositiveNumber(body, 'amount');
             if (!serviceID || !meterNum || !meterType || !amount) return failed('serviceID, meterNum, meterType, and amount are required', 400);
             const route = await resolvePublicProvider('ELECTRICITY', serviceID, network);
-            response = route
-                ? await purchaseWithVtuProvider(route.provider, { serviceType: 'ELECTRICITY', network: route.network || network, serviceID, mobileNumber: meterNum, meterType, amount, requestId: purchaseRequestId })
-                : failed('Provider route is unavailable. Include a valid disco code and refresh the service catalog.', 400);
+            if (!route) return failed('Provider route is unavailable. Include a valid disco code and refresh the service catalog.', 400);
+            response = await purchaseWithVtuProvider(route.provider, { serviceType: 'ELECTRICITY', network: route.network || network, serviceID, mobileNumber: meterNum, meterType, amount, requestId: purchaseRequestId });
             break;
         }
         case 'education': {
