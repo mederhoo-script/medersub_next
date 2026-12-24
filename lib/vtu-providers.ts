@@ -86,6 +86,11 @@ async function requestSmeApi(endpoint: string, payload: Record<string, unknown>)
     return result;
 }
 
+function billamNetworkName(network?: string) {
+    const normalized = normalizeNetworkName(network);
+    return normalized === 'T2MOBILE' ? '9MOBILE' : normalized;
+}
+
 export function normalizeNetworkName(network?: string) {
     const value = String(network ?? '').trim().replace(/[_\-\s]+/g, '').toUpperCase();
     if (!value) return '';
@@ -113,7 +118,7 @@ export async function purchaseWithVtuProvider(provider: string, input: PurchaseI
     if (provider === 'billam') {
         const idempotency_key = await billamIdempotencyKey(input);
         if (input.serviceType === 'AIRTIME') {
-            return requestBillam('reseller-airtime-purchase.php', { method: 'POST', body: { network: String(input.network || '').toUpperCase(), phone: input.mobileNumber, amount: Number(input.amount || 0), idempotency_key } });
+            return requestBillam('reseller-airtime-purchase.php', { method: 'POST', body: { network: billamNetworkName(input.network), phone: input.mobileNumber, amount: Number(input.amount || 0), idempotency_key } });
         }
         if (input.serviceType === 'DATA') {
             return requestBillam('reseller-purchase.php', { method: 'POST', body: { plan_id: Number(input.providerServiceID || input.serviceID), phone: input.mobileNumber, idempotency_key } });
