@@ -218,6 +218,8 @@ export async function getConfiguredServices() {
         });
         data.data.providerConfig = providerConfig;
         data.data.rechargePinPlans = rechargePinPlans || [];
+    } else if (data && typeof data === 'object') {
+        data.data = { rechargePinPlans: rechargePinPlans || [] };
     }
 
     return data;
