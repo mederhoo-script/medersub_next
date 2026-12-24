@@ -439,6 +439,12 @@ export async function POST(req: Request) {
                 provider_status: String(apiResponse.status || 'success').toLowerCase(),
                 order_uid: apiResponse.data?.order_uid || null,
                 provider_message: providerResponseMessage(apiResponse, ''),
+                provider_response: apiResponse.data || null,
+                customer_name: apiResponse.data?.customer_name || apiResponse.data?.customerName || null,
+                customer_address: apiResponse.data?.customer_address || apiResponse.data?.customerAddress || null,
+                package_name: apiResponse.data?.package_name || apiResponse.data?.packageName || null,
+                electricity_token: apiResponse.data?.token || null,
+                electricity_units: apiResponse.data?.units || null,
                 ...(serviceType === 'DATA' ? {
                     plan_name: planName || null,
                     data_type: body.dataType || null,
