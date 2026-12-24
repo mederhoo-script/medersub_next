@@ -9,7 +9,7 @@ const endpoints = [
   ['POST', '/api/v1/payelectric', 'Pay electricity: serviceID, meterNum, meterType, amount, request-id.'],
   ['POST', '/api/v1/education', 'Buy education pins: serviceID, quantity, request-id.'],
   ['POST', '/api/v1/rechargepin', 'Buy Billam recharge cards: serviceID (100, 200, 500, 1000), network, quantity (1–60), optional businessName, request-id.'],
-  ['POST', '/api/v1/transaction', 'Look up a transaction: reference.'],
+  ['POST', '/api/v1/transaction', 'Look up a transaction: reference. Billam Recharge PIN order IDs (RPR_…) return the original PINs and serial numbers when completed.'],
 ] as const;
 
 const examples: Record<string, string> = {
