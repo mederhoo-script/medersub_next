@@ -3,7 +3,7 @@ import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 // Force rebuild
 import { supabaseAdmin } from '@/lib/supabase-admin';
-import { calculateDataProfit, educationProfitPerPin, type PricingSettings } from '@/utils/pricing';
+import { calculateDataProfit, calculateProviderDataProfit, educationProfitPerPin, type PricingSettings } from '@/utils/pricing';
 import { getRewardSpendEligibility } from '@/lib/rewards';
 import { TRANSACTION_PIN_PATTERN, verifyTransactionPin } from '@/lib/transaction-pin';
 import { generatedVtuReference, normalizeVtuProviderConfig, purchaseWithVtuProviders, selectVtuProviders, type VtuServiceType } from '@/lib/vtu-providers';
@@ -170,7 +170,7 @@ export async function POST(req: Request) {
         let discount = 0;
 
         if (serviceType === 'DATA' && planName) {
-            markupToApply = calculateDataProfit(planName, generalConfig, network) + apiProfit;
+            markupToApply = calculateDataProfit(planName, generalConfig, network) + calculateProviderDataProfit(planName, provider, network, { provider_data_profit: providerConfig.providerDataProfit });
         } else if (serviceType === 'AIRTIME') {
             // Billam's live wallet rate is discounted at source; charge face value there.
             markupToApply = apiProfit;
