@@ -90,8 +90,9 @@ export default function CablePage() {
             const data = await res.json();
 
             if (data.success) {
-                setCustomerName(data.data.customerName || 'Customer');
-                setStatus({ type: 'success', msg: `Verified: ${data.data.customerName}` });
+                const verifiedName = data.data.customer_name || data.data.customerName || 'Customer';
+                setCustomerName(verifiedName);
+                setStatus({ type: 'success', msg: `Verified: ${verifiedName}` });
             } else {
                 setStatus({ type: 'error', msg: data.error || 'Could not verify IUC number' });
             }
