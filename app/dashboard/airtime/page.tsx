@@ -37,11 +37,16 @@ export default function AirtimePage() {
     const [amount, setAmount] = useState('');
     const [phone, setPhone] = useState('');
     const [portedNumber, setPortedNumber] = useState(true);
+    const [providerConfig, setProviderConfig] = useState<any>(null);
     const [beneficiaries, setBeneficiaries] = useState<string[]>([]);
     const [beneficiaryOpen, setBeneficiaryOpen] = useState(false);
     const { paymentSource, setPaymentSource } = useDefaultPaymentSource();
     const [loading, setLoading] = useState(false);
     const [status, setStatus] = useState<{ type: 'success' | 'error' | 'info', msg: string } | null>(null);
+
+    useEffect(() => {
+        fetch('/api/services').then((response) => response.json()).then((response) => setProviderConfig(response?.data?.providerConfig || null)).catch(() => undefined);
+    }, []);
 
     useEffect(() => {
         const fetchBeneficiaries = async () => {
@@ -78,6 +83,8 @@ export default function AirtimePage() {
     const getDiscountedAmount = (amt: string, netId: string) => {
         const val = Number(amt);
         if (!val) return 0;
+        const selectedProvider = providerConfig?.routes?.AIRTIME?.[netId] || providerConfig?.globalProvider;
+        if (selectedProvider === 'billam') return val;
 
         let discountPercent = 0;
         if (netId === 'MTN' || netId === 'AIRTEL') {
