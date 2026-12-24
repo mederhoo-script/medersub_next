@@ -105,6 +105,7 @@ export default function DashboardPage() {
             case 'CABLE': return <Tv className="h-4 w-4" />;
             case 'ELECTRICITY': return <Zap className="h-4 w-4" />;
             case 'EDUCATION': return <GraduationCap className="h-4 w-4" />;
+            case 'RECHARGE_PIN': return <Smartphone className="h-4 w-4" />;
             default: return <Smartphone className="h-4 w-4" />;
         }
     };
@@ -116,6 +117,7 @@ export default function DashboardPage() {
             case 'CABLE': return 'bg-purple-100 text-purple-600';
             case 'ELECTRICITY': return 'bg-yellow-100 text-yellow-600';
             case 'EDUCATION': return 'bg-indigo-100 text-indigo-600';
+            case 'RECHARGE_PIN': return 'bg-pink-100 text-pink-600';
             default: return 'bg-gray-100 text-gray-600';
         }
     };
