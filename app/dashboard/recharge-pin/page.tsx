@@ -29,6 +29,7 @@ export default function EducationPage() {
     const router = useRouter();
     const [rechargePinPlans, setRechargePinPlans] = useState<RechargePinPlan[]>([]);
     const [pricing, setPricing] = useState<PricingSettings>({});
+    const [providerProfit, setProviderProfit] = useState<Record<string, number>>({});
     const [loadingServices, setLoadingServices] = useState(true);
     const [selectedService, setSelectedService] = useState<RechargePinPlan | null>(null);
     const [quantity, setQuantity] = useState(1);
@@ -54,6 +55,7 @@ export default function EducationPage() {
             console.log(response);
             if (response.data && Array.isArray(response.data.rechargePinPlans)) {
                 setRechargePinPlans(response.data.rechargePinPlans);
+                setProviderProfit(response.data.providerConfig?.providerProfit || {});
             }
         } catch (error) {
             console.error("Failed to fetch services", error);
@@ -64,7 +66,7 @@ export default function EducationPage() {
 
     const calculateTotal = () => {
         if (!selectedService) return 0;
-        const markupPerPin = Math.max(0, Number(pricing.markup || 0));
+        const markupPerPin = Math.max(0, Number(pricing.markup || 0)) + Number(providerProfit.billam || 0);
         return (Number(selectedService.amount) + markupPerPin) * quantity;
     };
 
@@ -178,7 +180,7 @@ export default function EducationPage() {
                         ) : (
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                 {rechargePinPlans.map((service) => {
-                                    const pricePerPin = Number(service.amount) + Math.max(0, Number(pricing.markup || 0));
+                                    const pricePerPin = Number(service.amount) + Math.max(0, Number(pricing.markup || 0)) + Number(providerProfit.billam || 0);
 
                                     return (
                                         <button
