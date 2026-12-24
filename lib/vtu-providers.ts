@@ -2,7 +2,7 @@ import { randomBytes } from 'crypto';
 import { inlomax } from '@/lib/inlomax';
 import { supabaseAdmin } from '@/lib/supabase-admin';
 
-export type VtuServiceType = 'AIRTIME' | 'DATA' | 'CABLE' | 'ELECTRICITY' | 'EDUCATION';
+export type VtuServiceType = 'AIRTIME' | 'DATA' | 'CABLE' | 'ELECTRICITY' | 'EDUCATION' | 'RECHARGE_PIN';
 
 export type VtuProviderConfig = {
     globalProvider: string;
@@ -21,6 +21,7 @@ type PurchaseInput = {
     quantity?: number;
     requestId?: string;
     portedNumber?: boolean;
+    businessName?: string;
 };
 
 const DEFAULT_CONFIG: VtuProviderConfig = {
@@ -96,12 +97,23 @@ function smeNetworkId(network?: string) {
 }
 
 export async function purchaseWithVtuProvider(provider: string, input: PurchaseInput) {
+    if (input.serviceType === 'RECHARGE_PIN') {
+        const quantity = Number(input.quantity || 1);
+        const denomination = Number(input.serviceID);
+        const network = String(input.network || '').toUpperCase();
+        if (!['MTN', 'AIRTEL', 'GLO', '9MOBILE'].includes(network) || ![100, 200, 500, 1000].includes(denomination) || !Number.isInteger(quantity) || quantity < 1 || quantity > 60) {
+            return { status: 'error', message: 'Choose a supported network and denomination, and enter a quantity from 1 to 60.' };
+        }
+        const idempotencyKey = input.requestId || generatedVtuReference('RECHARGE-PIN');
+        return requestBillam('reseller-recharge-pin-purchase.php', { method: 'POST', body: { network, denomination, quantity, ...(input.businessName ? { business_name: input.businessName } : {}), idempotency_key: idempotencyKey } });
+    }
     if (provider === 'inlomax') {
         if (input.serviceType === 'AIRTIME') return inlomax.purchaseAirtime(input.mobileNumber, input.amount || 0, input.serviceID, input.requestId);
         if (input.serviceType === 'DATA') return inlomax.purchaseData(input.mobileNumber, input.serviceID, input.requestId || generatedVtuReference(input.serviceType));
         if (input.serviceType === 'CABLE') return inlomax.purchaseCable(input.mobileNumber, input.serviceID, input.requestId);
         if (input.serviceType === 'ELECTRICITY') return inlomax.payElectricity(input.mobileNumber, input.serviceID, input.meterType || 1, input.amount || 0, input.requestId);
-        return inlomax.purchaseEducation(input.serviceID, input.quantity || 1, input.requestId);
+        if (input.serviceType === 'EDUCATION') return inlomax.purchaseEducation(input.serviceID, input.quantity || 1, input.requestId);
+        return { status: 'error', message: 'Recharge PIN purchases must use the Billam provider.' };
     }
 
     const network = smeNetworkId(input.network);
@@ -140,6 +152,48 @@ export async function getSmeApiDataPlans() {
 }
 
 /** Builds the service catalog using the provider routes configured by an admin. */
+async function getBillamApiKey(): Promise<string | null> {
+    const { data, error } = await supabaseAdmin.rpc('supplier_provider_credentials');
+    if (error || !Array.isArray(data)) return null;
+    const billam = data.find((item: any) => item?.provider_id === 'billam' && item?.enabled === true);
+    const key = billam?.secrets?.api_key;
+    return typeof key === 'string' && key.trim() ? key.trim() : null;
+}
+
+async function requestBillam(endpoint: string, options: { method?: 'GET' | 'POST'; body?: Record<string, unknown> } = {}) {
+    const apiKey = await getBillamApiKey();
+    if (!apiKey) return { status: 'error', message: 'Billam is not configured. Ask an administrator to connect the Billam API key in Supplier Price Intelligence.' };
+    const response = await fetch(`https://billam.com.ng/api/${endpoint}`, {
+        method: options.method || 'GET',
+        headers: { Authorization: `Bearer ${apiKey}`, Accept: 'application/json', ...(options.body ? { 'Content-Type': 'application/json' } : {}) },
+        ...(options.body ? { body: JSON.stringify(options.body) } : {}),
+        cache: 'no-store',
+        signal: AbortSignal.timeout(20000),
+    });
+    const result = await response.json().catch(() => ({ success: false, error: 'Billam returned an invalid response.' }));
+    if (response.status === 202 || result?.status === 'pending' || result?.error === 'purchase_processing') {
+        return { status: 'pending', message: 'Your recharge PIN order is being processed. Do not submit it again; check transaction history for updates.', data: result, httpStatus: response.status };
+    }
+    if (!response.ok || result?.success === false) {
+        return { status: 'error', message: String(result?.message || result?.error || `Billam request failed (HTTP ${response.status}).`), data: result, httpStatus: response.status };
+    }
+    return { status: 'success', message: 'Recharge PIN purchase completed.', data: result };
+}
+
+export async function getBillamRechargePinPlans() {
+    const result = await requestBillam('reseller-recharge-pin-plans.php');
+    if (result.status !== 'success') return null;
+    const payload = result.data as Record<string, unknown>;
+    const plans = Array.isArray(payload?.plans) ? payload.plans : [];
+    return plans.flatMap((plan: any) => {
+        const network = String(plan?.network || '').trim().toUpperCase();
+        const denomination = Number(plan?.denomination);
+        const unitPrice = Number(plan?.unit_price);
+        if (!['MTN', 'AIRTEL', 'GLO', '9MOBILE'].includes(network) || ![100, 200, 500, 1000].includes(denomination) || !Number.isFinite(unitPrice) || unitPrice <= 0) return [];
+        return [{ serviceID: String(denomination), network, denomination, amount: String(unitPrice), faceValue: denomination, discountPercent: Number(plan.discount_percent || 0), minQuantity: Math.max(1, Number(plan.min_quantity || 1)), maxQuantity: Math.min(60, Number(plan.max_quantity || 60)), provider: 'billam' }];
+    });
+}
+
 export async function getConfiguredServices() {
     const data = await inlomax.getServices();
     const { data: providerSetting } = await supabaseAdmin
@@ -152,6 +206,7 @@ export async function getConfiguredServices() {
     const needsSmeApi = networks.some((network) => selectVtuProvider(providerConfig, 'DATA', network) === 'smeapi');
     const smeApiDataPlans = needsSmeApi ? await getSmeApiDataPlans() : null;
     const inlomaxPlans = Array.isArray(data?.data?.dataPlans) ? data.data.dataPlans : [];
+    const rechargePinPlans = await getBillamRechargePinPlans();
     const smeApiPlans = normalizeSmeApiDataPlans(smeApiDataPlans);
 
     if (data?.data) {
@@ -162,6 +217,7 @@ export async function getConfiguredServices() {
                 : inlomaxPlans.filter((plan: { network?: string }) => normalizeNetworkName(plan.network) === network).map((plan: { network?: string }) => ({ ...plan, provider: 'inlomax' }));
         });
         data.data.providerConfig = providerConfig;
+        data.data.rechargePinPlans = rechargePinPlans || [];
     }
 
     return data;
