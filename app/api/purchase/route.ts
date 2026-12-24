@@ -6,7 +6,7 @@ import { supabaseAdmin } from '@/lib/supabase-admin';
 import { calculateDataProfit, educationProfitPerPin, type PricingSettings } from '@/utils/pricing';
 import { getRewardSpendEligibility } from '@/lib/rewards';
 import { TRANSACTION_PIN_PATTERN, verifyTransactionPin } from '@/lib/transaction-pin';
-import { generatedVtuReference, normalizeVtuProviderConfig, purchaseWithVtuProviders, selectVtuProvider, selectVtuProviders, type VtuServiceType } from '@/lib/vtu-providers';
+import { generatedVtuReference, normalizeVtuProviderConfig, purchaseWithVtuProviders, selectVtuProviders, type VtuServiceType } from '@/lib/vtu-providers';
 import { customerFacingProviderMessage, providerResponseMessage } from '@/lib/provider-messages';
 
 type SystemSettingRow = { key: string; value: unknown };
