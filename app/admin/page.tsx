@@ -1,6 +1,6 @@
 import { inlomax } from '@/lib/inlomax';
 import { supabaseAdmin } from '@/lib/supabase-admin';
-import { getSmeApiAccount } from '@/lib/vtu-providers';
+import { getBillamWallet, getSmeApiAccount } from '@/lib/vtu-providers';
 import { CreditCard, Users, Activity, ExternalLink, Plus, RefreshCw, AlertTriangle } from 'lucide-react';
 import Link from 'next/link';
 
@@ -17,9 +17,10 @@ function parseProviderBalance(value: unknown) {
 
 export default async function AdminDashboardPage() {
     // 1. Fetch Data in Parallel
-    const [inlomaxData, smeApiData, userStats, walletStats, recentTx] = await Promise.all([
+    const [inlomaxData, smeApiData, billamData, userStats, walletStats, recentTx] = await Promise.all([
         inlomax.getBalance(),
         getSmeApiAccount(),
+        getBillamWallet(),
         supabaseAdmin.from('profiles').select('*', { count: 'exact', head: true }),
         supabaseAdmin.from('wallets').select('balance'),
         supabaseAdmin.from('transactions').select('*, profiles(email)').order('created_at', { ascending: false }).limit(5)
@@ -31,12 +32,14 @@ export default async function AdminDashboardPage() {
         smeApiPayload?.balance ?? smeApiPayload?.wallet_balance ?? smeApiPayload?.funds
     );
     const smeApiAvailable = smeApiData?.status === 'success';
+    const billamAvailable = billamData?.status === 'success';
+    const billamBalance = billamAvailable ? parseProviderBalance(billamData?.data?.available) : 0;
     const userCount = userStats.count || 0;
     const totalUserWallet = walletStats.data?.reduce((acc, curr) => acc + (Number(curr.balance) || 0), 0) || 0;
     const transactions = recentTx.data || [];
 
     // Low Balance Warning
-    const lowBalance = smeApiBalance < 3000 || providerBalance < 5000;
+    const lowBalance = smeApiBalance < 3000 || providerBalance < 5000 || (billamAvailable && billamBalance < 5000);
 
     return (
         <div className="space-y-8">
@@ -56,7 +59,7 @@ export default async function AdminDashboardPage() {
                 </div>
             )}
 
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-6">
                 {/* Cards */}
                 <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
                     <div className="flex justify-between items-start">
@@ -91,6 +94,25 @@ export default async function AdminDashboardPage() {
                     <div className="mt-4 text-xs text-gray-400 flex items-center">
                         <span className={`w-2 h-2 rounded-full mr-2 ${smeApiAvailable ? 'bg-green-500' : 'bg-gray-400'}`}></span>
                         {smeApiAvailable ? 'Connected to SMEAPI' : 'Configure SMEAPI_API_KEY'}
+                    </div>
+                </div>
+
+                <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+                    <div className="flex justify-between items-start">
+                        <div>
+                            <p className="text-sm font-medium text-gray-500">Billam Balance</p>
+                            <h3 className="text-3xl font-bold text-gray-900 mt-2">
+                                {billamAvailable ? `₦${billamBalance.toLocaleString(undefined, { minimumFractionDigits: 2 })}` : 'Unavailable'}
+                            </h3>
+                            {billamAvailable && billamData?.data?.held !== undefined && <p className="mt-1 text-xs text-gray-400">Held: ₦{parseProviderBalance(billamData.data.held).toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>}
+                        </div>
+                        <div className="p-3 bg-emerald-50 rounded-lg text-emerald-600">
+                            <Activity className="h-6 w-6" />
+                        </div>
+                    </div>
+                    <div className="mt-4 text-xs text-gray-400 flex items-center">
+                        <span className={`w-2 h-2 rounded-full mr-2 ${billamAvailable ? 'bg-green-500' : 'bg-gray-400'}`}></span>
+                        {billamAvailable ? 'Connected to Billam' : 'Billam wallet unavailable'}
                     </div>
                 </div>
 
