@@ -44,8 +44,8 @@ export default function SettingsPage() {
                         setActiveProvider(savedProvider === 'korapay' ? 'korapay' : savedProvider === 'squad' ? 'squad' : savedProvider === 'none' || savedProvider === 'manual' ? 'none' : 'monnify');
                     }
                     if (data.vtu_provider_config) setVtuConfig({
-                        globalProvider: data.vtu_provider_config.globalProvider === 'smeapi' ? 'smeapi' : 'inlomax',
-                        enabledProviders: Array.isArray(data.vtu_provider_config.enabledProviders) && data.vtu_provider_config.enabledProviders.includes('smeapi') ? ['inlomax', 'smeapi'] : ['inlomax'],
+                        globalProvider: ['inlomax', 'smeapi', 'billam'].includes(data.vtu_provider_config.globalProvider) ? data.vtu_provider_config.globalProvider : 'inlomax',
+                        enabledProviders: ['inlomax', ...['smeapi', 'billam'].filter((provider) => Array.isArray(data.vtu_provider_config.enabledProviders) && data.vtu_provider_config.enabledProviders.includes(provider))],
                         routes: data.vtu_provider_config.routes || {},
                     });
                 } else {
@@ -369,17 +369,18 @@ export default function SettingsPage() {
 
                     <div className="pt-6 border-t border-gray-100">
                         <h3 className="text-lg font-medium text-gray-900 mb-2">VTU Provider Routing</h3>
-                        <p className="mb-4 text-sm text-gray-500">Choose the default provider and override it for specific Airtime or Data networks. SMEAPI must be configured with the server-side SMEAPI_API_KEY.</p>
+                        <p className="mb-4 text-sm text-gray-500">Choose the default provider and override it for Airtime and Data networks. Billam must be connected in Supplier Price Intelligence; SMEAPI requires the server-side SMEAPI_API_KEY.</p>
                         <label className="block text-sm font-medium text-gray-700 mb-2">Global provider</label>
                         <select value={vtuConfig.globalProvider} onChange={(e) => changeGlobalVtuProvider(e.target.value)} className="w-full border border-gray-200 rounded-lg px-3 py-2">
                             <option value="inlomax">Inlomax</option>
                             {vtuConfig.enabledProviders.includes('smeapi') && <option value="smeapi">SMEAPI</option>}
+                            {vtuConfig.enabledProviders.includes('billam') && <option value="billam">Billam</option>}
                         </select>
                         <div className="mt-4 flex gap-5 text-sm">
-                            {['inlomax', 'smeapi'].map((provider) => (
+                            {['inlomax', 'smeapi', 'billam'].map((provider) => (
                                 <label key={provider} className="flex items-center gap-2">
                                     <input type="checkbox" checked={vtuConfig.enabledProviders.includes(provider)} disabled={provider === 'inlomax'} onChange={(e) => setVtuConfig({ ...vtuConfig, enabledProviders: e.target.checked ? [...new Set([...vtuConfig.enabledProviders, provider])] : vtuConfig.enabledProviders.filter((item) => item !== provider), globalProvider: provider === 'smeapi' && !e.target.checked ? 'inlomax' : vtuConfig.globalProvider })} />
-                                    {provider === 'inlomax' ? 'Enable Inlomax' : 'Enable SMEAPI'}
+                                    {provider === 'inlomax' ? 'Enable Inlomax' : provider === 'smeapi' ? 'Enable SMEAPI' : 'Enable Billam'}
                                 </label>
                             ))}
                         </div>
