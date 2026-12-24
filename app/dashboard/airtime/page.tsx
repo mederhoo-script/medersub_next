@@ -83,8 +83,10 @@ export default function AirtimePage() {
     const getDiscountedAmount = (amt: string, netId: string) => {
         const val = Number(amt);
         if (!val) return 0;
-        const selectedProvider = providerConfig?.routes?.AIRTIME?.[netId] || providerConfig?.globalProvider;
-        if (selectedProvider === 'billam') return val;
+        const route = providerConfig?.routes?.AIRTIME?.[netId];
+        const selectedProvider = Array.isArray(route) ? route[0] : route || providerConfig?.globalProvider;
+        const apiProfit = Number(providerConfig?.providerProfit?.[selectedProvider] || 0);
+        if (selectedProvider === 'billam') return val + apiProfit;
 
         let discountPercent = 0;
         if (netId === 'MTN' || netId === 'AIRTEL') {
@@ -93,7 +95,7 @@ export default function AirtimePage() {
             discountPercent = 0.02; // 2%
         }
 
-        return val - (val * discountPercent);
+        return val - (val * discountPercent) + apiProfit;
     };
 
     const toPay = getDiscountedAmount(amount, network.id);
