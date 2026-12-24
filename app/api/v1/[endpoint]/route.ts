@@ -100,6 +100,7 @@ export async function POST(request: Request, context: { params: Promise<{ endpoi
             const iucNum = requireString(body, 'iucNum');
             if (!serviceID || !iucNum) return failed('serviceID and iucNum are required', 400);
             const route = await resolvePublicProvider('CABLE', serviceID, network);
+            if (route?.provider === 'billam' && !network) return failed('network is required for Billam TV validation. Use the provider code from GET /api/v1/services.', 400);
             response = route?.provider === 'billam' ? await validateBillamCable(route.network || network || '', iucNum) : await publicInlomax.validateCable(iucNum, serviceID);
             break;
         }
@@ -108,6 +109,7 @@ export async function POST(request: Request, context: { params: Promise<{ endpoi
             if (!serviceID || !iucNum) return failed('serviceID and iucNum are required', 400);
             const route = await resolvePublicProvider('CABLE', serviceID, network);
             if (!route) return failed('Provider route is unavailable. Include a valid network and refresh the service catalog.', 400);
+            if (route.provider === 'billam' && !network) return failed('network is required for Billam TV purchases. Use the provider code from GET /api/v1/services.', 400);
             response = await purchaseWithVtuProvider(route.provider, { serviceType: 'CABLE', network: route.network || network, serviceID, mobileNumber: iucNum, requestId: purchaseRequestId });
             break;
         }
