@@ -178,7 +178,8 @@ export default function ElectricityPage() {
     const getToPay = () => {
         const val = Number(amount.replace(/,/g, ''));
         if (!val) return 0;
-        const selectedProvider = providerConfig?.routes?.ELECTRICITY?.[selectedDisco?.disco] || providerConfig?.globalProvider;
+        const route = providerConfig?.routes?.ELECTRICITY?.[selectedDisco?.disco];
+        const selectedProvider = Array.isArray(route) ? route[0] : route || selectedDisco?.provider || providerConfig?.globalProvider;
         const apiProfit = Number(providerConfig?.providerProfit?.[selectedProvider] || 0);
         if (selectedProvider === 'billam') return val + apiProfit;
         return val - (val * 0.002) + apiProfit;
