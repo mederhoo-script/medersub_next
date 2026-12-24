@@ -112,6 +112,7 @@ export default function ElectricityPage() {
                 amount: Number(amount.replace(/,/g, '')),
                 mobileNumber: meterNum,
                 serviceID: selectedDisco.serviceID,
+                provider: selectedDisco.provider,
                 network: selectedDisco.disco,
                 meterType: meterType.id,
                 paymentSource,
