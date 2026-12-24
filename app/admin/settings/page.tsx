@@ -421,9 +421,10 @@ export default function SettingsPage() {
                                 </div>
                             )))}
                         </div>
+                        <p className="mt-3 text-xs text-gray-500">Select more than one API for a network. Airtime uses the selected order for safe fallback; Data loads plans from every selected API and shows which supplier owns each plan.</p>
                         <div className="mt-5 rounded-xl border border-gray-200 p-4">
                             <h4 className="text-sm font-semibold text-gray-900">Profit per API (₦)</h4>
-                            <p className="mt-1 text-xs text-gray-500">Additional profit added to the normal service markup when this supplier fulfils an order.</p>
+                            <p className="mt-1 text-xs text-gray-500">Additional profit added to the normal markup. For Airtime failover, the highest margin among selected APIs is used; Data plans keep their own supplier and margin.</p>
                             <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
                                 {vtuConfig.enabledProviders.map((provider) => (
                                     <label key={provider} className="text-xs font-medium capitalize text-gray-700">{provider}
