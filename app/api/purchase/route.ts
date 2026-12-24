@@ -162,7 +162,7 @@ export async function POST(req: Request) {
             ? [requestedPlanProvider, ...configuredProviders.filter((item) => item !== requestedPlanProvider)]
             : configuredProviders;
         const provider = providers[0] || 'inlomax';
-        const apiProfit = Math.max(0, Number(providerConfig.providerProfit?.[provider] || 0));
+        const apiProfit = Math.max(0, ...providers.map((item) => Number(providerConfig.providerProfit?.[item] || 0)));
 
         let markupToApply = 0;
         let discount = 0;
@@ -171,6 +171,7 @@ export async function POST(req: Request) {
             markupToApply = calculateDataProfit(planName, generalConfig, network) + apiProfit;
         } else if (serviceType === 'AIRTIME') {
             // Billam's live wallet rate is discounted at source; charge face value there.
+            markupToApply = apiProfit;
             const purchaseAmount = Number(amount);
             if (provider !== 'billam') {
                 if (network === 'MTN' || network === 'AIRTEL') discount = purchaseAmount * 0.01;
@@ -183,6 +184,7 @@ export async function POST(req: Request) {
             markupToApply = globalMarkup + apiProfit;
         } else if (serviceType === 'ELECTRICITY') {
             // Billam's electricity wallet settlement is provider-authoritative; don't undercharge it.
+            markupToApply = apiProfit;
             const purchaseAmount = Number(amount);
             if (provider !== 'billam') discount = purchaseAmount * 0.005;
         } else if (serviceType === 'EDUCATION') {
