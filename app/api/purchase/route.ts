@@ -175,6 +175,9 @@ export async function POST(req: Request) {
         } else if (serviceType === 'EDUCATION') {
             const qty = Number(quantity || 1);
             markupToApply = educationProfitPerPin(generalConfig) * qty;
+        } else if (serviceType === 'RECHARGE_PIN') {
+            const qty = Number(quantity || 1);
+            markupToApply = Number(generalConfig.markup || 0) * qty;
         } else {
             // Fallback to DB markup for other services
             const globalMarkup = Number(generalConfig.markup || 0);
@@ -282,7 +285,7 @@ export async function POST(req: Request) {
             .eq('key', 'vtu_provider_config')
             .maybeSingle();
         const providerConfig = normalizeVtuProviderConfig(providerSetting?.value);
-        const provider = selectVtuProvider(providerConfig, serviceType as VtuServiceType, network);
+        const provider = serviceType === 'RECHARGE_PIN' ? 'billam' : selectVtuProvider(providerConfig, serviceType as VtuServiceType, network);
         console.log('[vtu] provider selection', {
             serviceType,
             network,
@@ -292,7 +295,7 @@ export async function POST(req: Request) {
         if (!provider) {
             return jsonError('Invalid service type', 400);
         }
-        const providerRequestReference = provider === 'smeapi' ? generatedVtuReference(serviceType) : undefined;
+        const providerRequestReference = provider === 'smeapi' || provider === 'billam' ? generatedVtuReference(serviceType) : undefined;
         const apiResponse = await purchaseWithVtuProvider(provider, {
             requestId: providerRequestReference,
             serviceType: serviceType as VtuServiceType,
@@ -304,6 +307,7 @@ export async function POST(req: Request) {
             meterType: meterType || 1,
             quantity: Number(quantity || 1),
             portedNumber,
+            businessName: typeof body.businessName === 'string' ? body.businessName.trim().slice(0, 80) : undefined,
         });
 
         if (apiResponse.status !== 'success') {
@@ -445,7 +449,8 @@ export async function POST(req: Request) {
                 provider_ref: apiResponse.data?.reference || apiResponse.reference || providerRequestReference || null,
                 markup_applied: markupToApply,
                 profit: markupToApply,
-                ...(serviceType === 'EDUCATION' && apiResponse.data?.pins ? { pins: apiResponse.data.pins } : {})
+                ...(serviceType === 'EDUCATION' && apiResponse.data?.pins ? { pins: apiResponse.data.pins } : {}),
+                ...(serviceType === 'RECHARGE_PIN' && apiResponse.data?.pins ? { pins: apiResponse.data.pins } : {})
             }
         });
 
