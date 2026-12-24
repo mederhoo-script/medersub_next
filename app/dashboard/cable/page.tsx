@@ -83,6 +83,7 @@ export default function CablePage() {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     serviceID: validationServiceId,
+                    network: provider.id,
                     iucNum: iuc
                 })
             });
