@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { publicInlomax } from '@/lib/inlomax';
-import { getBillamRechargePinOrder, getConfiguredServices, purchaseWithVtuProvider, resolvePublicProvider, type VtuServiceType } from '@/lib/vtu-providers';
+import { getBillamOrder, getBillamRechargePinOrder, getConfiguredServices, purchaseWithVtuProvider, resolvePublicProvider, validateBillamCable, validateBillamMeter, type VtuServiceType } from '@/lib/vtu-providers';
 import {
     ApiPayload,
     applyServiceMarkup,
@@ -99,20 +99,25 @@ export async function POST(request: Request, context: { params: Promise<{ endpoi
         case 'validatecable': {
             const iucNum = requireString(body, 'iucNum');
             if (!serviceID || !iucNum) return failed('serviceID and iucNum are required', 400);
-            response = await publicInlomax.validateCable(iucNum, serviceID);
+            const route = await resolvePublicProvider('CABLE', serviceID, network);
+            response = route?.provider === 'billam' ? await validateBillamCable(route.network || network || '', iucNum) : await publicInlomax.validateCable(iucNum, serviceID);
             break;
         }
         case 'subcable': {
             const iucNum = requireString(body, 'iucNum');
             if (!serviceID || !iucNum) return failed('serviceID and iucNum are required', 400);
-            response = await publicInlomax.purchaseCable(iucNum, serviceID, purchaseRequestId);
+            const route = await resolvePublicProvider('CABLE', serviceID, network);
+            response = route
+                ? await purchaseWithVtuProvider(route.provider, { serviceType: 'CABLE', network: route.network || network, serviceID, mobileNumber: iucNum, requestId: purchaseRequestId })
+                : failed('Provider route is unavailable. Include a valid network and refresh the service catalog.', 400);
             break;
         }
         case 'validatemeter': {
             const meterNum = requireString(body, 'meterNum');
             const meterType = requirePositiveNumber(body, 'meterType');
             if (!serviceID || !meterNum || !meterType) return failed('serviceID, meterNum, and meterType are required', 400);
-            response = await publicInlomax.validateMeter(meterNum, serviceID, meterType);
+            const route = await resolvePublicProvider('ELECTRICITY', serviceID, network);
+            response = route?.provider === 'billam' ? await validateBillamMeter(route.network || network || serviceID, meterNum, meterType) : await publicInlomax.validateMeter(meterNum, serviceID, meterType);
             break;
         }
         case 'payelectric': {
@@ -120,7 +125,10 @@ export async function POST(request: Request, context: { params: Promise<{ endpoi
             const meterType = requirePositiveNumber(body, 'meterType');
             const amount = requirePositiveNumber(body, 'amount');
             if (!serviceID || !meterNum || !meterType || !amount) return failed('serviceID, meterNum, meterType, and amount are required', 400);
-            response = await publicInlomax.payElectricity(meterNum, serviceID, meterType, amount, purchaseRequestId);
+            const route = await resolvePublicProvider('ELECTRICITY', serviceID, network);
+            response = route
+                ? await purchaseWithVtuProvider(route.provider, { serviceType: 'ELECTRICITY', network: route.network || network, serviceID, mobileNumber: meterNum, meterType, amount, requestId: purchaseRequestId })
+                : failed('Provider route is unavailable. Include a valid disco code and refresh the service catalog.', 400);
             break;
         }
         case 'education': {
@@ -140,7 +148,7 @@ export async function POST(request: Request, context: { params: Promise<{ endpoi
         case 'transaction': {
             const reference = requireString(body, 'reference');
             if (!reference) return failed('reference is required', 400);
-            response = reference.startsWith('RPR_') ? await getBillamRechargePinOrder(reference) : await publicInlomax.getTransaction(reference);
+            response = reference.startsWith('RPR_') ? await getBillamRechargePinOrder(reference) : /^RS[A-Z]_/.test(reference) ? await getBillamOrder(reference) : await publicInlomax.getTransaction(reference);
             break;
         }
         default:
