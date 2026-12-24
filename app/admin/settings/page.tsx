@@ -9,10 +9,13 @@ export default function SettingsPage() {
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [profitData, setProfitData] = useState<any | null>(null);
+    const [billamWallet, setBillamWallet] = useState<any | null>(null);
+    const [billamWalletLoading, setBillamWalletLoading] = useState(false);
     const [vtuConfig, setVtuConfig] = useState({
         globalProvider: 'inlomax',
         enabledProviders: ['inlomax'] as string[],
-        routes: {} as Record<string, Record<string, string>>,
+        routes: {} as Record<string, Record<string, string[]>>,
+        providerProfit: {} as Record<string, number>,
     });
 
     const networkProfitBuckets = [
@@ -46,7 +49,8 @@ export default function SettingsPage() {
                     if (data.vtu_provider_config) setVtuConfig({
                         globalProvider: ['inlomax', 'smeapi', 'billam'].includes(data.vtu_provider_config.globalProvider) ? data.vtu_provider_config.globalProvider : 'inlomax',
                         enabledProviders: ['inlomax', ...['smeapi', 'billam'].filter((provider) => Array.isArray(data.vtu_provider_config.enabledProviders) && data.vtu_provider_config.enabledProviders.includes(provider))],
-                        routes: data.vtu_provider_config.routes || {},
+                        routes: Object.fromEntries(Object.entries(data.vtu_provider_config.routes || {}).map(([type, entries]: [string, any]) => [type, Object.fromEntries(Object.entries(entries || {}).map(([network, providers]) => [network, (Array.isArray(providers) ? providers : [providers]).filter(Boolean)]))])),
+                        providerProfit: data.vtu_provider_config.providerProfit || {},
                     });
                 } else {
                     const text = await res.text();
@@ -59,6 +63,13 @@ export default function SettingsPage() {
             }
         };
         fetchSettings();
+        const fetchBillamWallet = async () => {
+            setBillamWalletLoading(true);
+            try { const response = await fetch('/api/admin/billam-wallet', { cache: 'no-store' }); const data = await response.json(); setBillamWallet(response.ok && data.status === 'success' ? data.data : { error: data.message || 'Wallet unavailable' }); }
+            catch { setBillamWallet({ error: 'Wallet unavailable' }); }
+            finally { setBillamWalletLoading(false); }
+        };
+        fetchBillamWallet();
 
         const fetchProfits = async () => {
             try {
@@ -138,16 +149,15 @@ export default function SettingsPage() {
         }
     };
 
-    const changeGlobalVtuProvider = (provider: string) => {
+    const changeGlobalVtuProvider = (provider: string) => setVtuConfig((current) => ({ ...current, globalProvider: provider }));
+    const toggleNetworkProvider = (type: string, network: string, provider: string, checked: boolean) => {
         setVtuConfig((current) => {
-            const routes = Object.fromEntries(Object.entries(current.routes).map(([type, networkRoutes]) => [
-                type,
-                Object.fromEntries(Object.entries(networkRoutes).map(([network, selectedProvider]) => [
-                    network,
-                    selectedProvider === current.globalProvider ? provider : selectedProvider,
-                ])),
-            ]));
-            return { ...current, globalProvider: provider, routes };
+            const currentProviders = current.routes[type]?.[network] || [current.globalProvider];
+            const nextProviders = checked
+                ? [...new Set([...currentProviders, provider])]
+                : currentProviders.filter((item) => item !== provider);
+            const safeProviders = nextProviders.length ? nextProviders : ['inlomax'];
+            return { ...current, routes: { ...current.routes, [type]: { ...(current.routes[type] || {}), [network]: safeProviders } } };
         });
     };
 
@@ -162,6 +172,18 @@ export default function SettingsPage() {
         <div className="max-w-2xl">
             <h1 className="text-2xl font-bold text-gray-900 mb-6">System Settings</h1>
 
+            <div className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+                <div className="flex items-center justify-between gap-3">
+                    <div>
+                        <p className="text-sm font-semibold text-emerald-900">Billam API Wallet</p>
+                        <p className="mt-1 text-xs text-emerald-700">Available supplier balance · live from Billam</p>
+                        <p className="mt-2 text-2xl font-bold tabular-nums text-emerald-950">{billamWalletLoading ? 'Loading…' : billamWallet?.available !== undefined ? billamWallet.available.toLocaleString('en-NG', { style: 'currency', currency: 'NGN' }) : 'Unavailable'}</p>
+                        {billamWallet?.held !== undefined && <p className="mt-1 text-xs text-emerald-800">Held: ₦{Number(billamWallet.held).toLocaleString('en-NG', { minimumFractionDigits: 2 })} · Status: {billamWallet.status}</p>}
+                        {billamWallet?.error && <p className="mt-1 text-xs text-red-700">{billamWallet.error}</p>}
+                    </div>
+                    <button type="button" onClick={async () => { setBillamWalletLoading(true); try { const response = await fetch('/api/admin/billam-wallet', { cache: 'no-store' }); const data = await response.json(); setBillamWallet(response.ok && data.status === 'success' ? data.data : { error: data.message || 'Wallet unavailable' }); } catch { setBillamWallet({ error: 'Wallet unavailable' }); } finally { setBillamWalletLoading(false); } }} className="rounded-lg border border-emerald-300 bg-white px-3 py-2 text-xs font-semibold text-emerald-900">Refresh</button>
+                </div>
+            </div>
             <Link href="/admin/settings/billstack" className="mb-6 flex items-center justify-between rounded-xl border border-blue-200 bg-blue-50 p-4 text-blue-900 hover:bg-blue-100">
                 <span><strong className="block">BillStack Virtual Accounts</strong><span className="text-sm text-blue-700">Configure API credentials, automatic Providus accounts and supported banks.</span></span>
                 <span className="text-sm font-semibold">Configure →</span>
@@ -384,15 +406,31 @@ export default function SettingsPage() {
                                 </label>
                             ))}
                         </div>
-                        <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div className="mt-5 space-y-3">
                             {['AIRTIME', 'DATA'].map((type) => ['MTN', 'GLO', 'AIRTEL', 'T2MOBILE'].map((network) => (
-                                <label key={`${type}-${network}`} className="flex items-center justify-between rounded-lg border border-gray-200 px-3 py-2 text-sm">
-                                    <span>{network} {type.toLowerCase()}</span>
-                                    <select value={vtuConfig.routes[type]?.[network] || vtuConfig.globalProvider} onChange={(e) => setVtuConfig({ ...vtuConfig, routes: { ...vtuConfig.routes, [type]: { ...(vtuConfig.routes[type] || {}), [network]: e.target.value } } })} className="rounded border border-gray-200 px-2 py-1 text-xs">
-                                        {vtuConfig.enabledProviders.map((provider) => <option key={provider} value={provider}>{provider}</option>)}
-                                    </select>
-                                </label>
-                            ))) }
+                                <div key={`${type}-${network}`} className="rounded-lg border border-gray-200 p-3">
+                                    <p className="mb-2 text-sm font-semibold text-gray-800">{network} {type.toLowerCase()} <span className="font-normal text-gray-400">· order is fallback priority</span></p>
+                                    <div className="flex flex-wrap gap-x-4 gap-y-2">
+                                        {vtuConfig.enabledProviders.map((provider) => (
+                                            <label key={provider} className="flex items-center gap-2 text-xs capitalize text-gray-700">
+                                                <input type="checkbox" checked={(vtuConfig.routes[type]?.[network] || [vtuConfig.globalProvider]).includes(provider)} onChange={(e) => toggleNetworkProvider(type, network, provider, e.target.checked)} />
+                                                {provider}
+                                            </label>
+                                        ))}
+                                    </div>
+                                </div>
+                            )))}
+                        </div>
+                        <div className="mt-5 rounded-xl border border-gray-200 p-4">
+                            <h4 className="text-sm font-semibold text-gray-900">Profit per API (₦)</h4>
+                            <p className="mt-1 text-xs text-gray-500">Additional profit added to the normal service markup when this supplier fulfils an order.</p>
+                            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                                {vtuConfig.enabledProviders.map((provider) => (
+                                    <label key={provider} className="text-xs font-medium capitalize text-gray-700">{provider}
+                                        <input type="number" min="0" step="0.01" value={vtuConfig.providerProfit[provider] ?? 0} onChange={(e) => setVtuConfig({ ...vtuConfig, providerProfit: { ...vtuConfig.providerProfit, [provider]: Math.max(0, Number(e.target.value) || 0) } })} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm" />
+                                    </label>
+                                ))}
+                            </div>
                         </div>
                     </div>
 
