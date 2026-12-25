@@ -90,7 +90,7 @@ export default function AirtimePage() {
         const route = providerConfig?.routes?.AIRTIME?.[netId];
         const selectedProviders = Array.isArray(route) ? route : [route || providerConfig?.globalProvider];
         const selectedProvider = selectedProviders[0];
-        const apiProfit = Math.max(0, ...selectedProviders.map((provider: string) => Number(providerConfig?.providerProfit?.[provider] || 0)));
+        const apiProfit = Math.max(0, Number(providerConfig?.providerAirtimeProfit?.[selectedProvider] ?? providerConfig?.providerProfit?.[selectedProvider] ?? 0));
         if (selectedProvider === 'billam') return val + apiProfit;
 
         let discountPercent = 0;
