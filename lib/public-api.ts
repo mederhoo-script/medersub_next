@@ -78,11 +78,6 @@ export function requirePositiveNumber(body: ApiPayload, name: string) {
 }
 
 type GeneralSettings = PricingSettings & {
-    public_api_data_profit_up_to_1gb?: number | string;
-    public_api_data_profit_up_to_3gb?: number | string;
-    public_api_data_profit_up_to_5gb?: number | string;
-    public_api_data_profit_up_to_10gb?: number | string;
-    public_api_data_profit_over_10gb?: number | string;
     public_api_education_profit_per_pin?: number | string;
     public_api_data_profit_by_network?: PricingSettings['data_profit_by_network'];
 };
@@ -91,15 +86,32 @@ type GeneralSettings = PricingSettings & {
 export async function publicApiPricing(): Promise<PricingSettings> {
     const { data } = await supabaseAdmin.from('system_settings').select('value').eq('key', 'general').maybeSingle();
     const settings = (data?.value || {}) as GeneralSettings;
-    return {
-        data_profit_up_to_1gb: settings.public_api_data_profit_up_to_1gb ?? 10,
-        data_profit_up_to_3gb: settings.public_api_data_profit_up_to_3gb ?? 20,
-        data_profit_up_to_5gb: settings.public_api_data_profit_up_to_5gb ?? 30,
-        data_profit_up_to_10gb: settings.public_api_data_profit_up_to_10gb ?? 50,
-        data_profit_over_10gb: settings.public_api_data_profit_over_10gb ?? 100,
+    const raw = settings as Record<string, unknown>;
+    const buckets = [
+        'under_1gb', 'exactly_1gb', 'between_1_2gb', 'exactly_2gb', 'between_2_3gb',
+        'exactly_3gb', 'between_3_4gb', 'exactly_4gb', 'between_4_5gb', 'exactly_5gb',
+        'between_5_6gb', 'exactly_6gb', 'between_6_7gb', 'exactly_7gb', 'between_7_8gb',
+        'exactly_8gb', 'between_8_9gb', 'exactly_9gb', 'between_9_10gb', 'exactly_10gb', 'over_10gb',
+    ];
+    const legacyBucket = (bucket: string) => {
+        if (bucket === 'under_1gb') return 'up_to_1gb';
+        if (bucket === 'over_10gb') return 'over_10gb';
+        const match = bucket.match(/(?:between_\\d+_|exactly_)(\\d+)/);
+        const upper = Number(match?.[1] || 1);
+        return upper <= 3 ? 'up_to_3gb' : upper <= 5 ? 'up_to_5gb' : 'up_to_10gb';
+    };
+    const fallback = (bucket: string) => {
+        const legacy = legacyBucket(bucket);
+        return legacy === 'up_to_1gb' ? 10 : legacy === 'up_to_3gb' ? 20 : legacy === 'up_to_5gb' ? 30 : legacy === 'up_to_10gb' ? 50 : 100;
+    };
+    const pricing: Record<string, unknown> = {
         education_profit_per_pin: settings.public_api_education_profit_per_pin ?? 20,
         data_profit_by_network: settings.public_api_data_profit_by_network ?? {},
     };
+    for (const bucket of buckets) {
+        pricing[`data_profit_${bucket}`] = raw[`public_api_data_profit_${bucket}`] ?? raw[`public_api_data_profit_${legacyBucket(bucket)}`] ?? fallback(bucket);
+    }
+    return pricing as PricingSettings;
 }
 
 function markedAmount(value: unknown, profit: number) {
