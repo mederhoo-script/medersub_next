@@ -38,6 +38,7 @@ export default function AirtimePage() {
     const [phone, setPhone] = useState('');
     const [portedNumber, setPortedNumber] = useState(true);
     const [providerConfig, setProviderConfig] = useState<any>(null);
+    const [billamAirtimeNetworks, setBillamAirtimeNetworks] = useState<any[]>([]);
     const [beneficiaries, setBeneficiaries] = useState<string[]>([]);
     const [beneficiaryOpen, setBeneficiaryOpen] = useState(false);
     const { paymentSource, setPaymentSource } = useDefaultPaymentSource();
@@ -45,7 +46,10 @@ export default function AirtimePage() {
     const [status, setStatus] = useState<{ type: 'success' | 'error' | 'info', msg: string } | null>(null);
 
     useEffect(() => {
-        fetch('/api/services').then((response) => response.json()).then((response) => setProviderConfig(response?.data?.providerConfig || null)).catch(() => undefined);
+        fetch('/api/services').then((response) => response.json()).then((response) => {
+            setProviderConfig(response?.data?.providerConfig || null);
+            setBillamAirtimeNetworks(Array.isArray(response?.data?.billamAirtimeNetworks) ? response.data.billamAirtimeNetworks : []);
+        }).catch(() => undefined);
     }, []);
 
     useEffect(() => {
@@ -169,6 +173,25 @@ export default function AirtimePage() {
 
     const handlePurchase = async (e: React.FormEvent) => {
         e.preventDefault();
+        const route = providerConfig?.routes?.AIRTIME?.[network.id];
+        const selectedProviders = Array.isArray(route) ? route : [route || providerConfig?.globalProvider];
+        if (selectedProviders[0] === 'billam') {
+            const billamNetwork = network.id === 'T2MOBILE' ? '9MOBILE' : network.id;
+            const rate = billamAirtimeNetworks.find((item) =>
+                String(item?.network || item?.code || '').trim().toUpperCase() === billamNetwork
+            );
+            const purchaseAmount = Number(amount);
+            const minimum = Number(rate?.min_amount);
+            const maximum = Number(rate?.max_amount);
+            if (Number.isFinite(minimum) && minimum > 0 && purchaseAmount < minimum) {
+                setStatus({ type: 'error', msg: `Billam's minimum ${network.name} airtime purchase is ₦${minimum.toLocaleString('en-NG')}.` });
+                return;
+            }
+            if (Number.isFinite(maximum) && maximum > 0 && purchaseAmount > maximum) {
+                setStatus({ type: 'error', msg: `Billam's maximum ${network.name} airtime purchase is ₦${maximum.toLocaleString('en-NG')}.` });
+                return;
+            }
+        }
         await submitPurchase('pin');
     };
 
