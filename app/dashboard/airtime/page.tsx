@@ -91,7 +91,14 @@ export default function AirtimePage() {
         const selectedProviders = Array.isArray(route) ? route : [route || providerConfig?.globalProvider];
         const selectedProvider = selectedProviders[0];
         const apiProfit = Math.max(0, Number(providerConfig?.providerAirtimeProfit?.[selectedProvider] ?? providerConfig?.providerProfit?.[selectedProvider] ?? 0));
-        if (selectedProvider === 'billam') return val + apiProfit;
+        if (selectedProvider === 'billam') {
+            const rate = billamAirtimeNetworks.find((item: any) => String(item?.network || item?.name || '').replace(/[\\s_-]+/g, '').toUpperCase() === (netId === 'T2MOBILE' ? '9MOBILE' : netId));
+            const supplierDiscount = Number(rate?.discount_percent);
+            if (!Number.isFinite(supplierDiscount)) return val;
+            const profitPercent = Math.ceil((supplierDiscount / 2) * 2) / 2;
+            const customerDiscountPercent = Math.max(0, supplierDiscount - profitPercent);
+            return val - (val * customerDiscountPercent / 100);
+        }
 
         let discountPercent = 0;
         if (netId === 'MTN' || netId === 'AIRTEL') {
