@@ -338,7 +338,7 @@ export default function SettingsPage() {
                                                     type="number"
                                                     min="0"
                                                     step="0.01"
-                                                    value={Number(config.data_profit_by_network?.[network]?.[bucket] ?? 0)}
+                                                    value={Number(config.data_profit_by_network?.[network]?.[bucket] ?? config.data_profit_by_network?.[network]?.[legacyProfitBucket(bucket)] ?? 0)}
                                                     onChange={(e) => {
                                                         const value = e.target.value === '' ? 0 : Number(e.target.value);
                                                         const nextByNetwork = { ...(config.data_profit_by_network || {}) };
@@ -416,7 +416,7 @@ export default function SettingsPage() {
                                                         type="number"
                                                         min="0"
                                                         step="0.01"
-                                                        value={Number(config.public_api_data_profit_by_network?.[network]?.[bucket] ?? 0)}
+                                                        value={Number(config.public_api_data_profit_by_network?.[network]?.[bucket] ?? config.public_api_data_profit_by_network?.[network]?.[legacyProfitBucket(bucket)] ?? 0)}
                                                         onChange={(e) => {
                                                             const value = e.target.value === '' ? 0 : Number(e.target.value);
                                                             const nextByNetwork = { ...(config.public_api_data_profit_by_network || {}) };
