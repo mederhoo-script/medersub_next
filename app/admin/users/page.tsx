@@ -53,7 +53,7 @@ export default function AdminUsersPage() {
     useEffect(() => {
         if (editingUser) fetchUserEarnings(editingUser.id);
         else setUserEarnings([]);
-    }, [editingUser]);
+    }, [editingUser?.id]);
 
     const fetchUsers = async () => {
         try {
