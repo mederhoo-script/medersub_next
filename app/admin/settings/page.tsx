@@ -20,13 +20,20 @@ export default function SettingsPage() {
         providerDataProfit: {} as Record<string, Record<string, Record<string, number>>>,
     });
 
-    const networkProfitBuckets = [
-        ['under_1gb', '0–0.9GB', 'Plans below 1GB'],
+    const providerDataProfitBuckets = [
+        ['under_1gb', 'Below 1GB', '0–0.9GB'],
         ['exactly_1gb', 'Exactly 1GB', '1GB plans only'],
-        ['between_1_2gb', '1.01–1.99GB', 'Above 1GB and below 2GB'],
+        ['between_1_2gb', 'Above 1GB to below 2GB', '1.01–1.99GB'],
         ['exactly_2gb', 'Exactly 2GB', '2GB plans only'],
-        ['between_2_3gb', '2.01–2.99GB', 'Above 2GB and below 3GB'],
-        ['three_gb_plus', '3GB+', '3GB and larger plans'],
+        ['between_2_3gb', 'Above 2GB to below 3GB', '2.01–2.99GB'],
+        ['three_gb_plus', '3GB and above', '3GB+'],
+    ] as const;
+    const generalProfitBuckets = [
+        ['up_to_1gb', 'Up to 1GB'],
+        ['up_to_3gb', 'Above 1GB to 3GB'],
+        ['up_to_5gb', 'Above 3GB to 5GB'],
+        ['up_to_10gb', 'Above 5GB to 10GB'],
+        ['over_10gb', 'Above 10GB'],
     ] as const;
     const networkProfitNetworks = ['MTN', 'AIRTEL', 'GLO', 'T2MOBILE'];
 
@@ -174,8 +181,11 @@ export default function SettingsPage() {
     const maxDailyProfit = Math.max(...dailyList.map((entry: any) => Number(entry?.profit || 0)), 0) || 1;
 
     return (
-        <div className="max-w-2xl">
-            <h1 className="text-2xl font-bold text-gray-900 mb-6">System Settings</h1>
+        <div className="mx-auto max-w-5xl space-y-6 pb-10">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                <div><h1 className="text-2xl font-bold tracking-tight text-gray-950">System Settings</h1><p className="mt-1 text-sm text-gray-500">Manage pricing, suppliers, payments and platform controls.</p></div>
+                <Link href="/dashboard" className="inline-flex w-fit items-center justify-center rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-violet-700">Open User Panel</Link>
+            </div>
 
             <div className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
                 <div className="flex items-center justify-between gap-3">
@@ -194,14 +204,9 @@ export default function SettingsPage() {
                 <span className="text-sm font-semibold">Configure →</span>
             </Link>
 
-                         <Link
-                                                    href="/dashboard"
-                          className="inline-flex items-center justify-center rounded-lg bg-purple-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-purple-700"
-                        >
-                          Open User Panel
-                        </Link>
 
-            <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
                 <form onSubmit={handleSave} className="space-y-6">
 
                     <div>
@@ -295,7 +300,7 @@ export default function SettingsPage() {
                                 <div key={network} className="rounded-xl border border-gray-200 bg-gray-50 p-3">
                                     <h4 className="mb-3 text-sm font-semibold text-gray-800">{network}</h4>
                                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                        {networkProfitBuckets.map(([bucket, label]) => (
+                                        {generalProfitBuckets.map(([bucket, label]) => (
                                             <label key={`${network}-${bucket}`} className="block text-xs font-medium text-gray-700">
                                                 {label}
                                                 <input
@@ -365,7 +370,7 @@ export default function SettingsPage() {
                                     <div key={`public-${network}`} className="rounded-xl border border-gray-200 bg-gray-50 p-3">
                                         <h5 className="mb-3 text-sm font-semibold text-gray-800">{network}</h5>
                                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                            {networkProfitBuckets.map(([bucket, label]) => (
+                                            {generalProfitBuckets.map(([bucket, label]) => (
                                                 <label key={`public-${network}-${bucket}`} className="block text-xs font-medium text-gray-700">
                                                     {label}
                                                     <input
@@ -463,7 +468,7 @@ export default function SettingsPage() {
                                                 <section key={network} className="rounded-xl border border-slate-200 p-3 sm:p-4">
                                                     <div className="mb-3 flex items-center justify-between gap-2"><h5 className="text-sm font-semibold text-slate-900">{network}</h5><span className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Profit · NGN</span></div>
                                                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
-                                                        {networkProfitBuckets.map(([bucket, label, description]) => (
+                                                        {providerDataProfitBuckets.map(([bucket, label, description]) => (
                                                             <label key={bucket} className="block min-w-0 rounded-xl bg-slate-50 p-2.5 text-xs font-medium text-slate-700">
                                                                 <span className="block min-h-8 leading-4">{label}</span>
                                                                 <span className="relative mt-2 block"><span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400">₦</span><input aria-label={`${provider} ${network} ${description} profit in naira`} type="number" min="0" step="1" value={vtuConfig.providerDataProfit[provider]?.[network]?.[bucket] ?? 0} onChange={(e) => {
