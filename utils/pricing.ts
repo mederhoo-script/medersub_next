@@ -46,6 +46,18 @@ function getBucketKey(sizeInGB: number): DataProfitBucket {
     return 'over_10gb';
 }
 
+type ProviderDataProfitBucket = 'under_1gb' | 'exactly_1gb' | 'between_1_2gb' | 'exactly_2gb' | 'between_2_3gb' | 'three_gb_plus';
+
+function getProviderDataProfitBucket(sizeInGB: number): ProviderDataProfitBucket {
+    const isExact = (target: number) => Math.abs(sizeInGB - target) < 0.001;
+    if (sizeInGB < 1 && !isExact(1)) return 'under_1gb';
+    if (isExact(1)) return 'exactly_1gb';
+    if (sizeInGB < 2 && !isExact(2)) return 'between_1_2gb';
+    if (isExact(2)) return 'exactly_2gb';
+    if (sizeInGB < 3) return 'between_2_3gb';
+    return 'three_gb_plus';
+}
+
 function nonNegativeNumber(value: unknown, fallback: number) {
     const number = Number(value);
     return Number.isFinite(number) && number >= 0 ? number : fallback;
@@ -90,12 +102,21 @@ export function calculateProviderDataProfit(planName: string, provider: string |
     const value = Number(match[1]);
     const unit = match[2];
     const sizeInGB = unit === 'mb' ? value / 1024 : unit === 'tb' ? value * 1024 : value;
-    const bucket = getBucketKey(sizeInGB);
+    const bucket = getProviderDataProfitBucket(sizeInGB);
     const normalizedNetwork = normalizeNetworkKey(network);
     const configured = settings.provider_data_profit || settings.providerDataProfit || {};
     const providerEntry = Object.entries(configured).find(([key]) => key.trim().toLowerCase() === provider.trim().toLowerCase());
     const providerSettings = providerEntry?.[1];
     const networkEntry = Object.entries(providerSettings || {}).find(([key]) => normalizeNetworkKey(key) === normalizedNetwork);
-    const networkSettings = networkEntry?.[1];
-    return nonNegativeNumber(networkSettings?.[bucket], 0);
+    const networkSettings = networkEntry?.[1] as Record<string, number | string> | undefined;
+    if (!networkSettings) return 0;
+    if (networkSettings[bucket] !== undefined) return nonNegativeNumber(networkSettings[bucket], 0);
+
+    // Backward compatibility for existing saved provider margins.
+    const legacyBucket = bucket === 'under_1gb' ? 'up_to_1gb'
+        : bucket === 'exactly_1gb' || bucket === 'between_1_2gb' || bucket === 'exactly_2gb' || bucket === 'between_2_3gb' ? 'up_to_3gb'
+        : sizeInGB <= 5 ? 'up_to_5gb'
+        : sizeInGB <= 10 ? 'up_to_10gb'
+        : 'over_10gb';
+    return nonNegativeNumber(networkSettings[legacyBucket], 0);
 }
