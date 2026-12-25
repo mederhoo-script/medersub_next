@@ -134,7 +134,9 @@ export async function purchaseWithVtuProvider(provider: string, input: PurchaseI
             return requestBillam('reseller-airtime-purchase.php', { method: 'POST', body: { network: billamNetworkName(input.network), phone: input.mobileNumber, amount: Number(input.amount || 0), idempotency_key } });
         }
         if (input.serviceType === 'DATA') {
-            return requestBillam('reseller-purchase.php', { method: 'POST', body: { plan_id: Number(input.providerServiceID || input.serviceID), phone: input.mobileNumber, idempotency_key } });
+            const planId = String(input.providerServiceID || input.serviceID || '').trim();
+            if (!planId) return { status: 'error', message: 'Billam data-plan ID is missing. Refresh the data plans and try again.' };
+            return requestBillam('reseller-purchase.php', { method: 'POST', body: { plan_id: planId, phone: input.mobileNumber, idempotency_key } });
         }
         if (input.serviceType === 'CABLE') {
             return requestBillam('reseller-cable-purchase.php', { method: 'POST', body: { provider: String(input.network || '').toUpperCase(), decoder: input.mobileNumber, service_code: input.providerServiceID || input.serviceID, ...(input.phone ? { phone: input.phone } : {}), idempotency_key } });
@@ -227,10 +229,17 @@ async function requestBillam(endpoint: string, options: { method?: 'GET' | 'POST
     if (response.status === 202 || result?.status === 'pending' || result?.error === 'purchase_processing') {
         return { status: 'pending', message: 'Your Billam order is being processed. Do not submit it again; check transaction history for updates.', data: result, httpStatus: response.status };
     }
-    if (!response.ok || result?.success === false) {
-        return { status: 'error', message: String(result?.message || result?.error || `Billam request failed (HTTP ${response.status}).`), data: result, httpStatus: response.status };
+    const providerStatus = String(result?.status || '').trim().toLowerCase();
+    const explicitlyFailed = ['error', 'failed', 'fail', 'failure', 'rejected', 'cancelled', 'canceled'].includes(providerStatus);
+    if (!response.ok || result?.success === false || explicitlyFailed) {
+        return {
+            status: 'error',
+            message: String(result?.message || result?.error || result?.detail || `Billam request failed (HTTP ${response.status}).`),
+            data: result,
+            httpStatus: response.status,
+        };
     }
-    return { status: 'success', message: 'Billam purchase completed.', data: result };
+    return { status: 'success', message: String(result?.message || 'Billam purchase completed.'), data: result, httpStatus: response.status };
 }
 
 export async function getBillamWallet() {
@@ -265,11 +274,27 @@ export async function getBillamDataPlans(network?: string) {
     const payload = result.data as Record<string, unknown>;
     const plans = Array.isArray(payload?.plans) ? payload.plans : [];
     return plans.flatMap((plan: any) => {
-        const id = String(plan?.plan_id ?? plan?.id ?? '');
-        const net = normalizeNetworkName(String(plan?.network || ''));
-        const price = Number(plan?.price);
+        const id = String(plan?.plan_id ?? plan?.id ?? plan?.planId ?? '').trim();
+        const net = normalizeNetworkName(String(plan?.network || plan?.network_name || ''));
+        // Billam catalogue variants may expose reseller/effective pricing rather than "price".
+        const price = Number(plan?.reseller_price ?? plan?.effective_price ?? plan?.selling_price ?? plan?.price ?? plan?.amount);
         if (!id || !net || !Number.isFinite(price) || price <= 0) return [];
-        return [{ serviceID: id, providerServiceID: id, network: net, dataPlan: String(plan?.name || plan?.size || 'Data plan'), dataType: String(plan?.plan_type || 'DATA'), validity: String(plan?.validity || ''), amount: price, provider: 'billam' }];
+        const rawName = String(plan?.name || plan?.plan_name || '').trim();
+        const rawSize = String(plan?.size || plan?.data_size || plan?.volume || '').trim();
+        // Keep the data size in the visible plan name so provider-specific size margins
+        // can be resolved even when Billam returns a generic name such as "Special Data".
+        const hasSize = /\\d+(?:\\.\\d+)?\\s*(?:mb|gb|tb)\\b/i.test(rawName);
+        const dataPlan = [rawName || rawSize || 'Data plan', !hasSize && rawSize && rawName ? rawSize : ''].filter(Boolean).join(' ');
+        return [{
+            serviceID: id,
+            providerServiceID: id,
+            network: net,
+            dataPlan,
+            dataType: String(plan?.plan_type || plan?.type || plan?.category || 'DATA'),
+            validity: String(plan?.validity || plan?.duration || ''),
+            amount: price,
+            provider: 'billam',
+        }];
     });
 }
 
