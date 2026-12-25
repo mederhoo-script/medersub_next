@@ -3,6 +3,16 @@ import { useState, useEffect } from 'react';
 import { Loader2, Search, Edit, FileText, X, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 
+type AdminVirtualAccount = {
+    id: string;
+    provider: string;
+    account_number: string;
+    account_name?: string | null;
+    bank_name?: string | null;
+    bank_code?: string | null;
+    status?: string | null;
+};
+
 type AdminUser = {
     id: string;
     email?: string | null;
@@ -33,6 +43,8 @@ export default function AdminUsersPage() {
     const [loadingEarnings, setLoadingEarnings] = useState(false);
     const [earningForm, setEarningForm] = useState({ amount: '', reference: '', note: '' });
     const [earningProcessing, setEarningProcessing] = useState(false);
+    const [virtualAccounts, setVirtualAccounts] = useState<AdminVirtualAccount[]>([]);
+    const [loadingVirtualAccounts, setLoadingVirtualAccounts] = useState(false);
 
     useEffect(() => {
         fetchUsers();
@@ -118,6 +130,42 @@ export default function AdminUsersPage() {
             setNotice('Error updating user.');
         } finally {
             setSaving(false);
+        }
+    };
+
+    const fetchUserVirtualAccounts = async (userId: string) => {
+        setLoadingVirtualAccounts(true);
+        try {
+            const res = await fetch(`/api/admin/users/virtual-accounts?userId=${encodeURIComponent(userId)}`);
+            const payload = await res.json();
+            if (!res.ok) throw new Error(payload.error || 'Unable to load virtual accounts.');
+            setVirtualAccounts(Array.isArray(payload.accounts) ? payload.accounts : []);
+        } catch (error) {
+            setNotice(error instanceof Error ? error.message : 'Unable to load virtual accounts.');
+            setVirtualAccounts([]);
+        } finally {
+            setLoadingVirtualAccounts(false);
+        }
+    };
+
+    const handleDeleteVirtualAccount = async (account: AdminVirtualAccount) => {
+        const provider = account.provider.toUpperCase();
+        const confirmed = confirm(
+            `Before removing this account from Medersub, confirm that ${provider} has closed/deactivated it externally.\\n\\n${account.bank_name || ''} · ${account.account_number}\\n\\nBillStack has no documented self-service deletion endpoint; contact BillStack support first. KoraPay also requires support. Continue only after provider closure is confirmed.`
+        );
+        if (!confirmed) return;
+        try {
+            const res = await fetch('/api/admin/users/virtual-accounts', {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ accountId: account.id, providerClosureConfirmed: true })
+            });
+            const payload = await res.json();
+            if (!res.ok) throw new Error(payload.error || 'Unable to remove virtual account.');
+            setVirtualAccounts(current => current.filter(item => item.id !== account.id));
+            setNotice('Virtual account record removed from Medersub. Provider closure was confirmed by the admin.');
+        } catch (error) {
+            setNotice(error instanceof Error ? error.message : 'Unable to remove virtual account.');
         }
     };
 
@@ -207,21 +255,36 @@ export default function AdminUsersPage() {
     const getNormalizedRole = (role: string | null | undefined) => String(role || '').toLowerCase();
 
     const handleDeleteUser = async (user: AdminUser) => {
-        if (!confirm(`Are you sure you want to permanently delete user "${user.full_name || user.email}"? This action cannot be undone.`)) return;
         try {
+            const accountsRes = await fetch(`/api/admin/users/virtual-accounts?userId=${encodeURIComponent(user.id)}`);
+            const accountsPayload = await accountsRes.json();
+            if (!accountsRes.ok) throw new Error(accountsPayload.error || 'Unable to inspect user virtual accounts.');
+            const accounts: AdminVirtualAccount[] = Array.isArray(accountsPayload.accounts) ? accountsPayload.accounts : [];
+            const accountSummary = accounts.length
+                ? '\\n\\nVirtual accounts that must first be closed with their providers:\\n' + accounts.map(a => `• ${a.provider.toUpperCase()} — ${a.bank_name || a.bank_code || 'Bank'} — ${a.account_number}`).join('\\n')
+                : '';
+            const providerWarning = accounts.length
+                ? '\\n\\nIMPORTANT: This does not call provider deletion APIs. BillStack has no documented delete endpoint, and some providers require support requests. Do not continue until every listed account has actually been closed by its provider.'
+                : '';
+            if (!confirm(`Permanently delete "${user.full_name || user.email}" and all Medersub data? This cannot be undone.${accountSummary}${providerWarning}`)) return;
+            const providerClosureConfirmed = accounts.length > 0;
+            if (providerClosureConfirmed && !confirm('Confirm that every listed virtual account has already been closed/deactivated by its provider. Only then will Medersub delete the local records and user data.')) return;
             const res = await fetch('/api/admin/users', {
                 method: 'DELETE',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ id: user.id })
+                body: JSON.stringify({
+                    id: user.id,
+                    providerClosureConfirmed,
+                    providerClosureAccountIds: accounts.map(account => account.id)
+                })
             });
-            if (res.ok) {
-                fetchUsers();
-            } else {
-                const data = await res.json();
-                setNotice('Failed to delete user: ' + (data.error || 'Unknown error'));
-            }
-        } catch {
-            setNotice('Error deleting user.');
+            const payload = await res.json();
+            if (!res.ok) throw new Error(payload.error || 'Unknown error');
+            setNotice('User and all Medersub-owned data deleted successfully.');
+            setEditingUser(null);
+            fetchUsers();
+        } catch (error) {
+            setNotice(error instanceof Error ? error.message : 'Error deleting user.');
         }
     };
 
@@ -508,6 +571,33 @@ export default function AdminUsersPage() {
                                 </div>
                             </div>
                             <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6 sm:px-8">
+                            <section className="mb-6 rounded-2xl border border-slate-200 bg-white p-4">
+                                <div className="flex items-center justify-between gap-3">
+                                    <div>
+                                        <h4 className="text-sm font-semibold text-slate-900">Virtual accounts</h4>
+                                        <p className="mt-1 text-xs text-slate-500">Close each account with its provider before removing its Medersub record.</p>
+                                    </div>
+                                    <button type="button" onClick={() => fetchUserVirtualAccounts(editingUser.id)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700">Refresh</button>
+                                </div>
+                                {loadingVirtualAccounts ? (
+                                    <p className="mt-3 text-xs text-slate-500">Loading accounts…</p>
+                                ) : virtualAccounts.length === 0 ? (
+                                    <p className="mt-3 text-xs text-slate-500">No virtual accounts found for this user.</p>
+                                ) : (
+                                    <div className="mt-3 space-y-3">
+                                        {virtualAccounts.map(account => (
+                                            <div key={account.id} className="flex flex-col gap-2 rounded-xl border border-slate-100 bg-slate-50 p-3 sm:flex-row sm:items-center sm:justify-between">
+                                                <div className="min-w-0">
+                                                    <p className="text-sm font-semibold text-slate-900">{account.bank_name || account.bank_code || 'Virtual account'} · {account.account_number}</p>
+                                                    <p className="text-xs text-slate-500">{account.provider.toUpperCase()} · {account.account_name || '—'} · {account.status || 'unknown'}</p>
+                                                </div>
+                                                <button type="button" onClick={() => handleDeleteVirtualAccount(account)} className="shrink-0 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">Remove after provider closure</button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                                <p className="mt-3 text-[11px] leading-5 text-amber-700">BillStack: contact provider support to close; no public delete endpoint is documented. KoraPay: support request required. This button only removes the local Medersub record after external closure.</p>
+                            </section>
                             <form id="user-profile-form" onSubmit={handleUpdateUser} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                 <div>
                                     <label className="block text-xs font-medium text-gray-700">Full Name</label>
