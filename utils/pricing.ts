@@ -7,8 +7,8 @@ export type PricingSettings = {
     data_profit_over_10gb?: number | string;
     education_profit_per_pin?: number | string;
     data_profit_by_network?: Record<string, Partial<Record<'up_to_1gb' | 'up_to_3gb' | 'up_to_5gb' | 'up_to_10gb' | 'over_10gb', number | string>>>;
-    provider_data_profit?: Record<string, Record<string, Partial<Record<'up_to_1gb' | 'up_to_3gb' | 'up_to_5gb' | 'up_to_10gb' | 'over_10gb', number | string>>>>;
-    providerDataProfit?: Record<string, Record<string, Partial<Record<'up_to_1gb' | 'up_to_3gb' | 'up_to_5gb' | 'up_to_10gb' | 'over_10gb', number | string>>>>;
+    provider_data_profit?: Record<string, Record<string, Record<string, number | string>>>;
+    providerDataProfit?: Record<string, Record<string, Record<string, number | string>>>;
 };
 
 type DataProfitBucket = 'up_to_1gb' | 'up_to_3gb' | 'up_to_5gb' | 'up_to_10gb' | 'over_10gb';
