@@ -136,7 +136,8 @@ export async function purchaseWithVtuProvider(provider: string, input: PurchaseI
         if (input.serviceType === 'DATA') {
             const planId = String(input.providerServiceID || input.serviceID || '').trim();
             if (!planId) return { status: 'error', message: 'Billam data-plan ID is missing. Refresh the data plans and try again.' };
-            return requestBillam('reseller-purchase.php', { method: 'POST', body: { plan_id: planId, phone: input.mobileNumber, idempotency_key } });
+            const billamPlanId: string | number = /^\\d+$/.test(planId) ? Number(planId) : planId;
+            return requestBillam('reseller-purchase.php', { method: 'POST', body: { plan_id: billamPlanId, phone: input.mobileNumber, idempotency_key } });
         }
         if (input.serviceType === 'CABLE') {
             return requestBillam('reseller-cable-purchase.php', { method: 'POST', body: { provider: String(input.network || '').toUpperCase(), decoder: input.mobileNumber, service_code: input.providerServiceID || input.serviceID, ...(input.phone ? { phone: input.phone } : {}), idempotency_key } });
