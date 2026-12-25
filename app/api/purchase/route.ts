@@ -6,7 +6,7 @@ import { supabaseAdmin } from '@/lib/supabase-admin';
 import { calculateDataProfit, calculateProviderDataProfit, educationProfitPerPin, type PricingSettings } from '@/utils/pricing';
 import { getRewardSpendEligibility } from '@/lib/rewards';
 import { TRANSACTION_PIN_PATTERN, verifyTransactionPin } from '@/lib/transaction-pin';
-import { generatedVtuReference, normalizeVtuProviderConfig, purchaseWithVtuProviders, selectVtuProviders, type VtuServiceType } from '@/lib/vtu-providers';
+import { generatedVtuReference, getBillamAirtimeRate, normalizeVtuProviderConfig, purchaseWithVtuProviders, selectVtuProviders, type VtuServiceType } from '@/lib/vtu-providers';
 import { customerFacingProviderMessage, providerResponseMessage } from '@/lib/provider-messages';
 
 type SystemSettingRow = { key: string; value: unknown };
@@ -168,14 +168,22 @@ export async function POST(req: Request) {
 
         let markupToApply = 0;
         let discount = 0;
+        const billamAirtimeRate = serviceType === 'AIRTIME' && provider === 'billam'
+            ? await getBillamAirtimeRate(network)
+            : null;
+        if (serviceType === 'AIRTIME' && provider === 'billam' && !billamAirtimeRate) {
+            return jsonError('Billam airtime rates are unavailable right now. Please try again later.', 503);
+        }
 
         if (serviceType === 'DATA' && planName) {
             markupToApply = calculateDataProfit(planName, generalConfig, network) + calculateProviderDataProfit(planName, provider, network, { provider_data_profit: providerConfig.providerDataProfit });
         } else if (serviceType === 'AIRTIME') {
-            // Billam's live wallet rate is discounted at source; charge face value there.
-            markupToApply = apiProfit;
             const purchaseAmount = Number(amount);
-            if (provider !== 'billam') {
+            if (provider === 'billam' && billamAirtimeRate) {
+                // Billam's supplier discount is split between platform profit and customer discount.
+                discount = purchaseAmount * (billamAirtimeRate.customerDiscountPercent / 100);
+            } else {
+                markupToApply = apiProfit;
                 if (network === 'MTN' || network === 'AIRTEL') discount = purchaseAmount * 0.01;
                 else discount = purchaseAmount * 0.02;
             }
