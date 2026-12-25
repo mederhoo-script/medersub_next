@@ -272,20 +272,32 @@ async function billamIdempotencyKey(input: PurchaseInput) {
     return String(input.requestId || generatedVtuReference(input.serviceType)).replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 120);
 }
 
+function billamCatalogueRows(value: any, depth = 0): any[] {
+    if (Array.isArray(value)) return value.filter((item) => item && typeof item === 'object');
+    if (!value || typeof value !== 'object' || depth > 4) return [];
+    for (const key of ['plans', 'dataPlans', 'data_plans', 'products', 'bundles', 'results', 'items', 'data', 'pricing']) {
+        if (value[key] !== undefined) {
+            const found = billamCatalogueRows(value[key], depth + 1);
+            if (found.length) return found;
+        }
+    }
+    return [];
+}
+
 export async function getBillamDataPlans(network?: string) {
     const suffix = network ? '?network=' + encodeURIComponent(billamNetworkName(network)) : '';
     const result = await requestBillam('reseller-plans.php' + suffix);
     if (result.status !== 'success') return [];
     const payload = result.data as Record<string, unknown>;
-    const plans = Array.isArray(payload?.plans) ? payload.plans : [];
+    const plans = billamCatalogueRows(payload);
     return plans.flatMap((plan: any) => {
         const id = String(plan?.plan_id ?? plan?.id ?? plan?.planId ?? '').trim();
-        const net = normalizeNetworkName(String(plan?.network || plan?.network_name || ''));
-        // Billam catalogue variants may expose reseller/effective pricing rather than "price".
-        const price = Number(plan?.reseller_price ?? plan?.effective_price ?? plan?.selling_price ?? plan?.price ?? plan?.amount);
+        const net = normalizeNetworkName(String(plan?.network || plan?.network_name || plan?.operator || plan?.provider_name || plan?.biller || ''));
+        // Match the real supplier-price comparison fields, including reseller_cost/cost_price.
+        const price = Number(plan?.reseller_price ?? plan?.effective_price ?? plan?.reseller_cost ?? plan?.cost_price ?? plan?.selling_price ?? plan?.sellingPrice ?? plan?.price ?? plan?.amount);
         if (!id || !net || !Number.isFinite(price) || price <= 0) return [];
-        const rawName = String(plan?.name || plan?.plan_name || '').trim();
-        const rawSize = String(plan?.size || plan?.data_size || plan?.volume || '').trim();
+        const rawName = String(plan?.name || plan?.plan_name || plan?.planName || plan?.product_name || plan?.title || plan?.bundle_name || plan?.description || '').trim();
+        const rawSize = String(plan?.size || plan?.data_size || plan?.volume || plan?.data || plan?.bundle || '').trim();
         // Keep the data size in the visible plan name so provider-specific size margins
         // can be resolved even when Billam returns a generic name such as "Special Data".
         const hasSize = /\d+(?:\.\d+)?\s*(?:mb|gb|tb)\b/i.test(rawName);
@@ -295,8 +307,8 @@ export async function getBillamDataPlans(network?: string) {
             providerServiceID: id,
             network: net,
             dataPlan,
-            dataType: String(plan?.plan_type || plan?.type || plan?.category || 'DATA'),
-            validity: String(plan?.validity || plan?.duration || ''),
+            dataType: String(plan?.plan_type || plan?.planType || plan?.data_type || plan?.dataType || plan?.type || plan?.category || 'DATA'),
+            validity: String(plan?.validity || plan?.duration || plan?.validity_text || plan?.expiry || ''),
             amount: price,
             provider: 'billam',
         }];
