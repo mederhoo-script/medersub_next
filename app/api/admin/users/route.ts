@@ -62,18 +62,59 @@ export async function PUT(req: Request) {
 
 export async function DELETE(req: Request) {
     try {
-        if (!await requireAdmin()) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-        const { id } = await req.json();
-
+        const admin = await requireAdmin();
+        if (!admin) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+        const body = await req.json().catch(() => ({}));
+        const id = String(body.id || '');
         if (!id) return NextResponse.json({ error: 'User ID required' }, { status: 400 });
+        if (id === admin.id) return NextResponse.json({ error: 'You cannot delete your own admin account.' }, { status: 400 });
 
-        // Delete from Supabase Auth (profiles/wallets cascade via DB foreign keys)
-        const { error } = await supabaseAdmin.auth.admin.deleteUser(id);
+        const { data: targetProfile, error: targetError } = await supabaseAdmin
+            .from('profiles').select('role,email,full_name').eq('id', id).maybeSingle();
+        if (targetError) throw targetError;
+        if (!targetProfile) return NextResponse.json({ error: 'User not found.' }, { status: 404 });
+        if (String(targetProfile.role || '').toLowerCase() === 'admin') {
+            return NextResponse.json({ error: 'Admin accounts cannot be deleted from this screen. Change the role first.' }, { status: 403 });
+        }
 
-        if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+        const { data: accounts, error: accountError } = await supabaseAdmin.from('virtual_accounts')
+            .select('id,provider,account_number,bank_name,bank_code')
+            .eq('user_id', id);
+        if (accountError) throw accountError;
+        const accountIds = (accounts || []).map((account) => account.id);
+        const confirmedIds = Array.isArray(body.providerClosureAccountIds)
+            ? body.providerClosureAccountIds.map(String).sort()
+            : [];
+        if (accountIds.length && (body.providerClosureConfirmed !== true ||
+            JSON.stringify([...accountIds].sort()) !== JSON.stringify(confirmedIds))) {
+            return NextResponse.json({
+                error: 'This user has virtual accounts. Close/deactivate every account with its provider first, then confirm the exact account IDs before deleting the user.',
+                virtualAccounts: accounts,
+                providerDeletionLimitations: {
+                    billstack: 'No public deletion endpoint is documented; contact BillStack support to request closure.',
+                    korapay: 'KoraPay requires a support request for suspension/deletion.',
+                    squad: 'No verified customer virtual-account deletion endpoint was found.',
+                    billam: 'No deletion endpoint is documented in its published virtual-account API.',
+                    inlomax: 'No virtual-account deletion endpoint was found in its published API documentation.'
+                }
+            }, { status: 409 });
+        }
 
-        return NextResponse.json({ success: true });
+        // Remove all public-schema records owned by this user before deleting Auth.
+        // The database function is service_role-only and deletes every UUID user_id row.
+        const { data: deletedRows, error: cleanupError } = await supabaseAdmin.rpc('admin_delete_user_owned_data', { p_user_id: id });
+        if (cleanupError) throw new Error(`User data cleanup failed: ${cleanupError.message}`);
+
+        const { error: authDeleteError } = await supabaseAdmin.auth.admin.deleteUser(id);
+        if (authDeleteError) {
+            return NextResponse.json({
+                error: `User-owned data was cleaned, but Supabase Auth deletion failed: ${authDeleteError.message}. Do not retry blindly; inspect the Auth user before continuing.`,
+                deletedRows
+            }, { status: 500 });
+        }
+
+        return NextResponse.json({ success: true, deletedRows, externalAccountsConfirmedClosed: accountIds.length });
     } catch (err: any) {
-        return NextResponse.json({ error: err.message }, { status: 500 });
+        return NextResponse.json({ error: err.message || 'Failed to delete user and their data.' }, { status: 500 });
     }
 }
