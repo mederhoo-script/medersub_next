@@ -9,6 +9,7 @@ export type VtuProviderConfig = {
     enabledProviders: string[];
     routes: Record<string, Record<string, string[]>>;
     providerProfit?: Record<string, number>;
+    providerAirtimeProfit?: Record<string, number>;
     providerDataProfit?: Record<string, Record<string, Record<string, number>>>;
 };
 
@@ -68,6 +69,9 @@ export function normalizeVtuProviderConfig(value: unknown): VtuProviderConfig {
         enabledProviders,
         routes,
         providerDataProfit: input.providerDataProfit && typeof input.providerDataProfit === 'object' ? input.providerDataProfit : {},
+        providerAirtimeProfit: input.providerAirtimeProfit && typeof input.providerAirtimeProfit === 'object'
+            ? Object.fromEntries(Object.entries(input.providerAirtimeProfit).filter(([provider, value]) => enabledProviders.includes(provider) && Number.isFinite(Number(value))).map(([provider, value]) => [provider, Math.max(0, Number(value))]))
+            : (input.providerProfit && typeof input.providerProfit === 'object' ? input.providerProfit : {}),
         providerProfit: input.providerProfit && typeof input.providerProfit === 'object'
             ? Object.fromEntries(Object.entries(input.providerProfit).filter(([provider, value]) => enabledProviders.includes(provider) && Number.isFinite(Number(value))).map(([provider, value]) => [provider, Math.max(0, Number(value))]))
             : {},
