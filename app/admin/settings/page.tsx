@@ -51,6 +51,30 @@ export default function SettingsPage() {
     };
     const getProfitValue = (source: Record<string, any>, prefix: string, bucket: string) =>
         source[`${prefix}_${bucket}`] ?? source[`${prefix}_${legacyProfitBucket(bucket)}`] ?? profitFallback(bucket);
+    const expandLegacyProfitSettings = (source: Record<string, any>) => {
+        const expanded = { ...source };
+        for (const [bucket] of generalProfitBuckets) {
+            const websiteKey = `data_profit_${bucket}`;
+            const publicApiKey = `public_api_data_profit_${bucket}`;
+            if (expanded[websiteKey] === undefined) expanded[websiteKey] = getProfitValue(expanded, 'data_profit', bucket);
+            if (expanded[publicApiKey] === undefined) expanded[publicApiKey] = getProfitValue(expanded, 'public_api_data_profit', bucket);
+        }
+        for (const settingKey of ['data_profit_by_network', 'public_api_data_profit_by_network']) {
+            const networks = expanded[settingKey] || {};
+            const migrated: Record<string, Record<string, number | string>> = {};
+            for (const [network, values] of Object.entries(networks) as [string, Record<string, number | string>][]) {
+                migrated[network] = { ...values };
+                for (const [bucket] of generalProfitBuckets) {
+                    if (migrated[network][bucket] === undefined) {
+                        const legacy = legacyProfitBucket(bucket);
+                        if (migrated[network][legacy] !== undefined) migrated[network][bucket] = migrated[network][legacy];
+                    }
+                }
+            }
+            expanded[settingKey] = migrated;
+        }
+        return expanded;
+    };
     const networkProfitNetworks = ['MTN', 'AIRTEL', 'GLO', 'T2MOBILE'];
 
     useEffect(() => {
@@ -63,7 +87,7 @@ export default function SettingsPage() {
                     console.error('Settings fetch failed', res.status, text);
                 } else if (ct.includes('application/json')) {
                     const data = await res.json();
-                    if (data.general) setConfig({ markup: 0, maintenance: false, squad_deposit_fee: 0, ...data.general });
+                    if (data.general) setConfig(expandLegacyProfitSettings({ markup: 0, maintenance: false, squad_deposit_fee: 0, ...data.general }));
                     if (data.payment_provider) {
                         let savedProvider = String(data.payment_provider).toLowerCase();
                         try {
