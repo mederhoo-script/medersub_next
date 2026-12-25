@@ -163,7 +163,7 @@ export async function POST(req: Request) {
             : configuredProviders;
         const provider = providers[0] || 'inlomax';
         const apiProfit = serviceType === 'AIRTIME'
-            ? Math.max(0, ...providers.map((item) => Number(providerConfig.providerProfit?.[item] || 0)))
+            ? Math.max(0, Number(providerConfig.providerAirtimeProfit?.[provider] ?? providerConfig.providerProfit?.[provider] ?? 0))
             : Math.max(0, Number(providerConfig.providerProfit?.[provider] || 0));
 
         let markupToApply = 0;
