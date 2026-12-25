@@ -8,6 +8,7 @@ DECLARE
   target record;
   affected integer;
   total_affected integer;
+  remaining integer;
   pass_count integer := 0;
   deleted jsonb := '{}'::jsonb;
 BEGIN
@@ -41,7 +42,6 @@ BEGIN
             coalesce((deleted->>target.table_name)::integer, 0) + affected);
         END IF;
       EXCEPTION WHEN foreign_key_violation THEN
-        -- A dependent user-owned row may be in a later table; retry next pass.
         NULL;
       END;
     END LOOP;
@@ -49,6 +49,25 @@ BEGIN
     EXIT WHEN total_affected = 0;
     IF pass_count > 20 THEN
       RAISE EXCEPTION 'Could not safely delete all user-owned records because of unresolved foreign-key dependencies';
+    END IF;
+  END LOOP;
+
+  FOR target IN
+    SELECT DISTINCT c.table_schema, c.table_name
+    FROM information_schema.columns c
+    JOIN information_schema.tables t
+      ON t.table_schema = c.table_schema AND t.table_name = c.table_name
+    WHERE c.table_schema = 'public'
+      AND c.column_name = 'user_id'
+      AND c.data_type = 'uuid'
+      AND t.table_type = 'BASE TABLE'
+      AND c.table_name <> 'profiles'
+  LOOP
+    EXECUTE format('SELECT count(*) FROM %I.%I WHERE user_id = $1', target.table_schema, target.table_name)
+      INTO remaining USING p_user_id;
+    IF remaining > 0 THEN
+      RAISE EXCEPTION 'User data remains in %.% (% rows); cleanup cancelled',
+        target.table_schema, target.table_name, remaining;
     END IF;
   END LOOP;
 
