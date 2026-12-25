@@ -27,7 +27,7 @@ async function fetchJson(url: string, headers: Record<string, string>) {
  * It never returns credentials and never sends purchase requests.
  */
 export async function GET(request: Request) {
-  const suppliedToken = request.headers.get('authorization')?.replace(/^Bearer\\s+/i, '');
+  const suppliedToken = request.headers.get('authorization')?.replace(/^Bearer\\s+/i, '') || new URL(request.url).searchParams.get('token');
   const researchToken = process.env.TEMP_PROVIDER_RESEARCH_TOKEN;
   const tokenAuthorized = Boolean(researchToken && suppliedToken && suppliedToken === researchToken);
   if (!tokenAuthorized && !await requireAdmin()) {
