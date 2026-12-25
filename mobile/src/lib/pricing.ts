@@ -16,7 +16,7 @@ const normalizeNetwork=(value?:string)=>{const cleaned=String(value??'').trim().
 const nonNegative=(value:unknown,fallback:number)=>{const n=Number(value);return Number.isFinite(n)&&n>=0?n:fallback;};
 const legacyBucket=(size:number)=>size<1?'up_to_1gb':size<=3?'up_to_3gb':size<=5?'up_to_5gb':size<=10?'up_to_10gb':'over_10gb';
 const resolveBucket=(size:number)=>{
- const exact=(target:number)=>Math.abs(size-target)<0.001;
+ const exact=(target:number)=>Math.abs(size-target)<0.000001;
  if(size<1)return 'under_1gb';
  if(exact(1))return 'exactly_1gb';
  if(size<10){const lower=Math.floor(size);return exact(lower)?`exactly_${lower}gb`:`between_${lower}_${lower+1}gb`;}
