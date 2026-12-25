@@ -204,14 +204,23 @@ export default function DataPage() {
                 })).filter((item: { id: string; network: string; name: string }) => item.id && item.network);
                 const plansWithSmeApiIds = fetchedPlans.map((item) => {
                     const networkName = normalizeNetworkKey(item.network);
+                    const providerServiceID = item.providerServiceID || item.serviceID;
+                    // Never attach an SMEAPI plan ID to another supplier's plan.
+                    // Billam and Inlomax may offer a plan with the same name, but
+                    // their purchase endpoints require their own catalogue IDs.
+                    if (item.provider !== 'smeapi') {
+                        return { ...item, network: networkName, providerServiceID };
+                    }
                     const planName = item.dataPlan.trim().toLowerCase();
                     const planType = (item.dataType || '').trim().toLowerCase();
                     const match = normalizedSmeApiPlans.find((candidate: { network: string; name: string; type: string }) =>
                         candidate.network === networkName && candidate.name === planName && (!planType || !candidate.type || candidate.type === planType));
-                    const providerServiceID = item.providerServiceID || (item.provider === 'smeapi' ? item.serviceID : undefined);
-                    return match
-                        ? { ...item, network: networkName, providerServiceID: providerServiceID || match.id, smeapiServiceID: match.id }
-                        : { ...item, network: networkName, providerServiceID };
+                    return {
+                        ...item,
+                        network: networkName,
+                        providerServiceID: item.providerServiceID || match?.id || item.serviceID,
+                        smeapiServiceID: match?.id,
+                    };
                 });
                 setAllDataPlans(plansWithSmeApiIds);
                 setNetwork((current) => current || normalizeNetworkKey(plansWithSmeApiIds[0]?.network) || '');
@@ -264,7 +273,7 @@ export default function DataPage() {
                 amount: Number(plan.amount.toString().replace(/,/g, '')),
                 mobileNumber: phone,
                 serviceID: plan.serviceID,
-                providerServiceID: plan.smeapiServiceID || plan.providerServiceID,
+                providerServiceID: plan.providerServiceID || plan.serviceID,
                 provider: plan.provider,
                 network,
                 planName: plan.dataPlan,
