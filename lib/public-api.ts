@@ -96,7 +96,7 @@ export async function publicApiPricing(): Promise<PricingSettings> {
     const legacyBucket = (bucket: string) => {
         if (bucket === 'under_1gb') return 'up_to_1gb';
         if (bucket === 'over_10gb') return 'over_10gb';
-        const match = bucket.match(/(?:between_\\d+_|exactly_)(\\d+)/);
+        const match = bucket.match(/(?:between_\d+_|exactly_)(\d+)/);
         const upper = Number(match?.[1] || 1);
         return upper <= 3 ? 'up_to_3gb' : upper <= 5 ? 'up_to_5gb' : 'up_to_10gb';
     };
