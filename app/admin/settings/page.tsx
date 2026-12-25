@@ -212,8 +212,8 @@ export default function SettingsPage() {
                     <div>
                         <h3 className="text-lg font-medium text-gray-900 mb-4">Pricing Configuration</h3>
                         <label className="block text-sm font-medium text-gray-700 mb-2">
-                            Global Profit Markup (₦)
-                            <span className="text-gray-400 font-normal ml-2">Added to every airtime/data purchase cost</span>
+                            Other services markup (₦)
+                            <span className="text-gray-400 font-normal ml-2">Used for cable, electricity and recharge PIN purchases</span>
                         </label>
                         <div className="relative">
                             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">₦</span>
@@ -226,7 +226,14 @@ export default function SettingsPage() {
                         </div>
                     </div>
 
-                    <div className="border-t border-gray-100 pt-6">
+                    <details className="group rounded-2xl border border-slate-200 bg-white" >
+                        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-4 hover:bg-slate-50">
+                            <span><span className="block text-sm font-semibold text-slate-900">User announcement</span><span className="mt-1 block text-xs text-slate-500">Publish or update the message shown to customers.</span></span>
+                            <span className="shrink-0 rounded-full border border-slate-200 px-3 py-1 text-xs font-medium text-slate-600 group-open:hidden">Configure</span>
+                            <span className="hidden shrink-0 rounded-full border border-violet-200 bg-violet-50 px-3 py-1 text-xs font-medium text-violet-700 group-open:inline-flex">Expanded</span>
+                        </summary>
+                        <div className="space-y-5 border-t border-slate-100 p-4 sm:p-5">
+<div className="border-t border-gray-100 pt-6">
                         <h3 className="mb-2 text-lg font-medium text-gray-900">User announcement popup</h3>
                         <p className="mb-4 text-sm text-gray-500">Publish an important message that appears once for users. Increase the version whenever you want a dismissed announcement to appear again.</p>
                         <div className="space-y-3">
@@ -273,7 +280,18 @@ export default function SettingsPage() {
                         </div>
                     </div>
 
-                    <div className="pt-6 border-t border-gray-100">
+                    
+                        </div>
+                    </details>
+                    
+<details className="group rounded-2xl border border-slate-200 bg-white" open>
+                        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-4 hover:bg-slate-50">
+                            <span><span className="block text-sm font-semibold text-slate-900">Website data pricing</span><span className="mt-1 block text-xs text-slate-500">Default margins, network overrides and exam PIN profit for website purchases.</span></span>
+                            <span className="shrink-0 rounded-full border border-slate-200 px-3 py-1 text-xs font-medium text-slate-600 group-open:hidden">Configure</span>
+                            <span className="hidden shrink-0 rounded-full border border-violet-200 bg-violet-50 px-3 py-1 text-xs font-medium text-violet-700 group-open:inline-flex">Expanded</span>
+                        </summary>
+                        <div className="space-y-5 border-t border-slate-100 p-4 sm:p-5">
+<div className="pt-6 border-t border-gray-100">
                         <h3 className="text-lg font-medium text-gray-900 mb-2">Data plan profit (₦)</h3>
                         <p className="mb-4 text-sm text-gray-500">These amounts replace the previous hard-coded data-plan profits for website purchases.</p>
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -341,7 +359,18 @@ export default function SettingsPage() {
                         </label>
                     </div>
 
-                    <div className="pt-6 border-t border-gray-100">
+                    
+                        </div>
+                    </details>
+                    
+<details className="group rounded-2xl border border-slate-200 bg-white" >
+                        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-4 hover:bg-slate-50">
+                            <span><span className="block text-sm font-semibold text-slate-900">Public API pricing</span><span className="mt-1 block text-xs text-slate-500">Independent margins returned by /api/v1/services.</span></span>
+                            <span className="shrink-0 rounded-full border border-slate-200 px-3 py-1 text-xs font-medium text-slate-600 group-open:hidden">Configure</span>
+                            <span className="hidden shrink-0 rounded-full border border-violet-200 bg-violet-50 px-3 py-1 text-xs font-medium text-violet-700 group-open:inline-flex">Expanded</span>
+                        </summary>
+                        <div className="space-y-5 border-t border-slate-100 p-4 sm:p-5">
+<div className="pt-6 border-t border-gray-100">
                         <h3 className="text-lg font-medium text-gray-900 mb-4">Public API pricing</h3>
                         <p className="mb-4 text-sm text-gray-500">These independent profits are added to data and education prices returned by <code>/api/v1/services</code>.</p>
                         <h4 className="mb-2 text-sm font-medium text-gray-700">Data plan profit (₦)</h4>
@@ -399,7 +428,18 @@ export default function SettingsPage() {
                         </div>
                     </div>
 
-                    <div className="pt-6 border-t border-gray-100">
+                    
+                        </div>
+                    </details>
+                    
+<details className="group rounded-2xl border border-slate-200 bg-white" >
+                        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-4 hover:bg-slate-50">
+                            <span><span className="block text-sm font-semibold text-slate-900">Suppliers and routing</span><span className="mt-1 block text-xs text-slate-500">Choose providers, fallback order and supplier-specific margins.</span></span>
+                            <span className="shrink-0 rounded-full border border-slate-200 px-3 py-1 text-xs font-medium text-slate-600 group-open:hidden">Configure</span>
+                            <span className="hidden shrink-0 rounded-full border border-violet-200 bg-violet-50 px-3 py-1 text-xs font-medium text-violet-700 group-open:inline-flex">Expanded</span>
+                        </summary>
+                        <div className="space-y-5 border-t border-slate-100 p-4 sm:p-5">
+<div className="pt-6 border-t border-gray-100">
                         <h3 className="text-lg font-medium text-gray-900 mb-2">VTU Provider Routing</h3>
                         <p className="mb-4 text-sm text-gray-500">Choose the default reseller for Airtime, Data, TV and Electricity, with per-network overrides for Airtime and Data. Education pins stay on Inlomax. Connect Billam in Supplier Price Intelligence; SMEAPI requires the server-side SMEAPI_API_KEY.</p>
                         <label className="block text-sm font-medium text-gray-700 mb-2">Global provider</label>
@@ -493,7 +533,11 @@ export default function SettingsPage() {
                         </div>
                     </div>
 
-                    <div className="pt-6 border-t border-gray-100">
+                    
+                        </div>
+                    </details>
+                    
+<div className="pt-6 border-t border-gray-100">
                         <h3 className="text-lg font-medium text-gray-900 mb-4">Payment Provider</h3>
                         <label className="block text-sm font-medium text-gray-700 mb-2">Active Wallet Funding Provider</label>
                         <select
