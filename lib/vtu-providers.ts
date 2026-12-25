@@ -322,6 +322,22 @@ export async function getBillamAirtimeNetworks() {
     return Array.isArray(payload?.networks) ? payload.networks : [];
 }
 
+export function calculateBillamAirtimeSplit(discountPercent: number) {
+    const discount = Math.max(0, Number(discountPercent) || 0);
+    // Keep half for platform profit, rounded up to the nearest 0.5 percentage point.
+    const profitPercent = Math.ceil((discount / 2) * 2) / 2;
+    return { profitPercent, customerDiscountPercent: Math.max(0, discount - profitPercent) };
+}
+
+export async function getBillamAirtimeRate(network?: string) {
+    const normalized = normalizeNetworkName(network);
+    const rates = await getBillamAirtimeNetworks();
+    const rate = rates.find((item: any) => normalizeNetworkName(item?.network || item?.name) === normalized);
+    const discountPercent = Number(rate?.discount_percent);
+    if (!rate || !Number.isFinite(discountPercent) || discountPercent < 0) return null;
+    return { ...calculateBillamAirtimeSplit(discountPercent), discountPercent };
+}
+
 export async function getBillamCablePlans() {
     const result = await requestBillam('reseller-cable-plans.php');
     if (result.status !== 'success') return [];
