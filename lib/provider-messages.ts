@@ -26,9 +26,11 @@ export function providerResponseMessage(response: { message?: unknown; msg?: unk
 export function customerFacingProviderResponse<T extends { status?: unknown; message?: unknown; msg?: unknown; api_response?: unknown }>(response: T): Omit<T, 'msg' | 'api_response'> & { message: string } {
     if (!response || typeof response !== 'object') return response;
     const { msg: _msg, api_response: _apiResponse, ...safeResponse } = response;
-    const safeData = safeResponse.data && typeof safeResponse.data === 'object' && !Array.isArray(safeResponse.data)
-        ? { ...(safeResponse.data as Record<string, unknown>) }
-        : safeResponse.data;
+    const safeRecord = safeResponse as Record<string, unknown>;
+    const rawData = safeRecord.data;
+    const safeData = rawData && typeof rawData === 'object' && !Array.isArray(rawData)
+        ? { ...(rawData as Record<string, unknown>) }
+        : rawData;
     if (safeData && typeof safeData === 'object' && !Array.isArray(safeData)) {
         const dataRecord = safeData as Record<string, unknown>;
         const providerError = dataRecord.error ?? dataRecord.message ?? dataRecord.detail;
