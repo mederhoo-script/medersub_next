@@ -284,7 +284,7 @@ export async function getBillamDataPlans(network?: string) {
         const rawSize = String(plan?.size || plan?.data_size || plan?.volume || '').trim();
         // Keep the data size in the visible plan name so provider-specific size margins
         // can be resolved even when Billam returns a generic name such as "Special Data".
-        const hasSize = /\\d+(?:\\.\\d+)?\\s*(?:mb|gb|tb)\\b/i.test(rawName);
+        const hasSize = /\d+(?:\.\d+)?\s*(?:mb|gb|tb)\b/i.test(rawName);
         const dataPlan = [rawName || rawSize || 'Data plan', !hasSize && rawSize && rawName ? rawSize : ''].filter(Boolean).join(' ');
         return [{
             serviceID: id,
