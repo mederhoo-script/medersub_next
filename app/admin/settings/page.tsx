@@ -21,11 +21,12 @@ export default function SettingsPage() {
     });
 
     const networkProfitBuckets = [
-        ['up_to_1gb', 'Up to 1GB'],
-        ['up_to_3gb', '1GB - 3GB'],
-        ['up_to_5gb', '3GB - 5GB'],
-        ['up_to_10gb', '5GB - 10GB'],
-        ['over_10gb', '10GB+'],
+        ['under_1gb', '0–0.9GB', 'Plans below 1GB'],
+        ['exactly_1gb', 'Exactly 1GB', '1GB plans only'],
+        ['between_1_2gb', '1.01–1.99GB', 'Above 1GB and below 2GB'],
+        ['exactly_2gb', 'Exactly 2GB', '2GB plans only'],
+        ['between_2_3gb', '2.01–2.99GB', 'Above 2GB and below 3GB'],
+        ['three_gb_plus', '3GB+', '3GB and larger plans'],
     ] as const;
     const networkProfitNetworks = ['MTN', 'AIRTEL', 'GLO', 'T2MOBILE'];
 
@@ -443,18 +444,29 @@ export default function SettingsPage() {
                                     </label>
                                 ))}
                             </div>
-                            <div className="mt-5 space-y-3">
+                            <div className="mt-5 space-y-4">
                                 {vtuConfig.enabledProviders.map((provider) => (
-                                    <details key={provider} className="rounded-lg border border-gray-200 p-3" open={provider === 'inlomax'}>
-                                        <summary className="cursor-pointer text-sm font-semibold text-gray-800">{provider === 'billam' ? 'Billam' : provider === 'inlomax' ? 'Inlomax' : 'SMEAPI'} · Data-specific profit by network and size</summary>
-                                        <div className="mt-3 space-y-4">
+                                    <details key={provider} className="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" open={provider === 'billam'}>
+                                        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 bg-slate-50 px-4 py-4 marker:content-none">
+                                            <span className="flex min-w-0 items-center gap-3">
+                                                <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-bold uppercase ${provider === 'billam' ? 'bg-violet-100 text-violet-700' : provider === 'inlomax' ? 'bg-blue-100 text-blue-700' : 'bg-emerald-100 text-emerald-700'}`}>{provider.slice(0, 1)}</span>
+                                                <span className="min-w-0"><span className="block text-sm font-semibold capitalize text-slate-900">{provider} data profit</span><span className="mt-0.5 block text-xs text-slate-500">Network-specific margin by data size</span></span>
+                                            </span>
+                                            <span className="shrink-0 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-600 group-open:hidden">Configure</span>
+                                            <span className="hidden shrink-0 rounded-full border border-violet-200 bg-violet-50 px-3 py-1 text-xs font-medium text-violet-700 group-open:inline-flex">Expanded</span>
+                                        </summary>
+                                        <div className="space-y-4 border-t border-slate-100 p-3 sm:p-4">
+                                            <div className="rounded-xl border border-blue-100 bg-blue-50/70 p-3 text-xs leading-5 text-blue-900">
+                                                Enter the profit in naira for each plan-size tier. Exact 1GB and 2GB plans have their own settings; the ranges between them are separate.
+                                            </div>
                                             {networkProfitNetworks.map((network) => (
-                                                <div key={network}>
-                                                    <p className="mb-2 text-xs font-semibold text-gray-700">{network}</p>
-                                                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-                                                        {networkProfitBuckets.map(([bucket, label]) => (
-                                                            <label key={bucket} className="text-[11px] text-gray-600">{label}
-                                                                <input type="number" min="0" step="0.01" value={vtuConfig.providerDataProfit[provider]?.[network]?.[bucket] ?? 0} onChange={(e) => {
+                                                <section key={network} className="rounded-xl border border-slate-200 p-3 sm:p-4">
+                                                    <div className="mb-3 flex items-center justify-between gap-2"><h5 className="text-sm font-semibold text-slate-900">{network}</h5><span className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Profit · NGN</span></div>
+                                                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+                                                        {networkProfitBuckets.map(([bucket, label, description]) => (
+                                                            <label key={bucket} className="block min-w-0 rounded-xl bg-slate-50 p-2.5 text-xs font-medium text-slate-700">
+                                                                <span className="block min-h-8 leading-4">{label}</span>
+                                                                <span className="relative mt-2 block"><span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400">₦</span><input aria-label={`${provider} ${network} ${description} profit in naira`} type="number" min="0" step="1" value={vtuConfig.providerDataProfit[provider]?.[network]?.[bucket] ?? 0} onChange={(e) => {
                                                                     const value = Math.max(0, Number(e.target.value) || 0);
                                                                     setVtuConfig((current) => {
                                                                         const byProvider = { ...current.providerDataProfit };
@@ -463,11 +475,11 @@ export default function SettingsPage() {
                                                                         byProvider[provider] = byNetwork;
                                                                         return { ...current, providerDataProfit: byProvider };
                                                                     });
-                                                                }} className="mt-1 w-full rounded-lg border border-gray-200 px-2 py-2 text-sm" />
+                                                                }} className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-6 pr-2 text-sm font-semibold tabular-nums text-slate-900 outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100" /></span>
                                                             </label>
                                                         ))}
                                                     </div>
-                                                </div>
+                                                </section>
                                             ))}
                                         </div>
                                     </details>
