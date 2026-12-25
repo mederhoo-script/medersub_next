@@ -58,7 +58,7 @@ function getNetworkOverride(settings: PricingSettings, network?: string, bucket?
 }
 
 function getBucketKey(sizeInGB: number): DataProfitBucket {
-    const exact = (target: number) => Math.abs(sizeInGB - target) < 0.001;
+    const exact = (target: number) => Math.abs(sizeInGB - target) < 0.000001;
     if (sizeInGB < 1) return 'under_1gb';
     if (exact(1)) return 'exactly_1gb';
     if (sizeInGB < 10) {
