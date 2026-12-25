@@ -6,13 +6,9 @@ export type PricingSettings={
  data_profit_up_to_10gb?:number|string;
  data_profit_over_10gb?:number|string;
  education_profit_per_pin?:number|string;
- data_profit_by_network?:Record<string,Partial<Record<'up_to_1gb'|'up_to_3gb'|'up_to_5gb'|'up_to_10gb'|'over_10gb',number|string>>>;
+ data_profit_by_network?:Record<string,Record<string,number|string>>;
 };
-type Bucket='up_to_1gb'|'up_to_3gb'|'up_to_5gb'|'up_to_10gb'|'over_10gb';
-const buckets:Array<{key:Bucket;fallback:number}>=[
- {key:'up_to_1gb',fallback:10},{key:'up_to_3gb',fallback:20},{key:'up_to_5gb',fallback:30},{key:'up_to_10gb',fallback:50},{key:'over_10gb',fallback:100}
-];
-const normalizeNetwork=(value?:string)=>{const cleaned=String(value??'').trim().replace(/[_\\-\\s]+/g,'').toUpperCase();if(!cleaned)return '';if(cleaned.includes('T2MOBILE')||cleaned.includes('9MOBILE')||cleaned.includes('9MO')||cleaned.includes('T2M'))return 'T2MOBILE';return cleaned;};
+const normalizeNetwork=(value?:string)=>{const cleaned=String(value??'').trim().replace(/[_\-\s]+/g,'').toUpperCase();if(!cleaned)return '';if(cleaned.includes('T2MOBILE')||cleaned.includes('9MOBILE')||cleaned.includes('9MO')||cleaned.includes('T2M'))return 'T2MOBILE';return cleaned;};
 const nonNegative=(value:unknown,fallback:number)=>{const n=Number(value);return Number.isFinite(n)&&n>=0?n:fallback;};
 const legacyBucket=(size:number)=>size<1?'up_to_1gb':size<=3?'up_to_3gb':size<=5?'up_to_5gb':size<=10?'up_to_10gb':'over_10gb';
 const resolveBucket=(size:number)=>{
@@ -22,9 +18,9 @@ const resolveBucket=(size:number)=>{
  if(size<10){const lower=Math.floor(size);return exact(lower)?`exactly_${lower}gb`:`between_${lower}_${lower+1}gb`;}
  return exact(10)?'exactly_10gb':'over_10gb';
 };
-const fallbackFor=(bucket:string)=>bucket==='under_1gb'?10:bucket==='over_10gb'?100:Number(bucket.match(/(?:between_\\d+_|exactly_)(\\d+)/)?.[1]||1)<=3?20:Number(bucket.match(/(?:between_\\d+_|exactly_)(\\d+)/)?.[1]||1)<=5?30:50;
+const fallbackFor=(bucket:string)=>bucket==='under_1gb'?10:bucket==='over_10gb'?100:Number(bucket.match(/(?:between_\d+_|exactly_)(\d+)/)?.[1]||1)<=3?20:Number(bucket.match(/(?:between_\d+_|exactly_)(\d+)/)?.[1]||1)<=5?30:50;
 export function calculateDataProfit(planName:string,settings:PricingSettings={},network?:string){
- const name=planName.toLowerCase().replace(/\\s/g,'');const match=name.match(/(\\d+(?:\\.\\d+)?)(mb|gb|tb)/);
+ const name=planName.toLowerCase().replace(/\s/g,'');const match=name.match(/(\d+(?:\.\d+)?)(mb|gb|tb)/);
  if(!match)return nonNegative(settings.markup,0);
  const value=Number(match[1]);const unit=match[2];let size=value;if(unit==='mb')size=value/1024;else if(unit==='tb')size=value*1024;
  const bucket=resolveBucket(size);const fallback=fallbackFor(bucket);const key=normalizeNetwork(network);
