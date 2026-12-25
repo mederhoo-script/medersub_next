@@ -8,6 +8,7 @@ export type PricingSettings = {
     education_profit_per_pin?: number | string;
     data_profit_by_network?: Record<string, Partial<Record<'up_to_1gb' | 'up_to_3gb' | 'up_to_5gb' | 'up_to_10gb' | 'over_10gb', number | string>>>;
     provider_data_profit?: Record<string, Record<string, Partial<Record<'up_to_1gb' | 'up_to_3gb' | 'up_to_5gb' | 'up_to_10gb' | 'over_10gb', number | string>>>>;
+    providerDataProfit?: Record<string, Record<string, Partial<Record<'up_to_1gb' | 'up_to_3gb' | 'up_to_5gb' | 'up_to_10gb' | 'over_10gb', number | string>>>>;
 };
 
 type DataProfitBucket = 'up_to_1gb' | 'up_to_3gb' | 'up_to_5gb' | 'up_to_10gb' | 'over_10gb';
@@ -37,7 +38,8 @@ function getNetworkOverride(settings: PricingSettings, network?: string, bucket?
 }
 
 function getBucketKey(sizeInGB: number): DataProfitBucket {
-    if (sizeInGB <= 1) return 'up_to_1gb';
+    // The admin tier is labelled 1GB–3GB, so exactly 1GB belongs to that tier.
+    if (sizeInGB < 1) return 'up_to_1gb';
     if (sizeInGB <= 3) return 'up_to_3gb';
     if (sizeInGB <= 5) return 'up_to_5gb';
     if (sizeInGB <= 10) return 'up_to_10gb';
@@ -90,7 +92,10 @@ export function calculateProviderDataProfit(planName: string, provider: string |
     const sizeInGB = unit === 'mb' ? value / 1024 : unit === 'tb' ? value * 1024 : value;
     const bucket = getBucketKey(sizeInGB);
     const normalizedNetwork = normalizeNetworkKey(network);
-    const providerSettings = settings.provider_data_profit?.[provider.toLowerCase()];
-    const networkSettings = providerSettings?.[normalizedNetwork] || providerSettings?.[normalizedNetwork.toLowerCase()];
+    const configured = settings.provider_data_profit || settings.providerDataProfit || {};
+    const providerEntry = Object.entries(configured).find(([key]) => key.trim().toLowerCase() === provider.trim().toLowerCase());
+    const providerSettings = providerEntry?.[1];
+    const networkEntry = Object.entries(providerSettings || {}).find(([key]) => normalizeNetworkKey(key) === normalizedNetwork);
+    const networkSettings = networkEntry?.[1];
     return nonNegativeNumber(networkSettings?.[bucket], 0);
 }
