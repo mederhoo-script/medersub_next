@@ -29,12 +29,28 @@ export default function SettingsPage() {
         ['three_gb_plus', '3GB and above', '3GB+'],
     ] as const;
     const generalProfitBuckets = [
-        ['up_to_1gb', 'Up to 1GB'],
-        ['up_to_3gb', 'Above 1GB to 3GB'],
-        ['up_to_5gb', 'Above 3GB to 5GB'],
-        ['up_to_10gb', 'Above 5GB to 10GB'],
+        ['under_1gb', 'Below 1GB (0–0.9GB)'],
+        ...Array.from({ length: 10 }, (_, index) => {
+            const size = index + 1;
+            return size === 10
+                ? [[`exactly_${size}gb`, `Exactly ${size}GB`]]
+                : [[`exactly_${size}gb`, `Exactly ${size}GB`], [`between_${size}_${size + 1}gb`, `${size}.1–${size}.9GB`]];
+        }).flat(),
         ['over_10gb', 'Above 10GB'],
     ] as const;
+    const legacyProfitBucket = (bucket: string) => {
+        if (bucket === 'under_1gb') return 'up_to_1gb';
+        if (bucket === 'over_10gb') return 'over_10gb';
+        const match = bucket.match(/(?:between_\\d+_|exactly_)(\\d+)/);
+        const upper = Number(match?.[1] || 1);
+        return upper <= 3 ? 'up_to_3gb' : upper <= 5 ? 'up_to_5gb' : 'up_to_10gb';
+    };
+    const profitFallback = (bucket: string) => {
+        const legacy = legacyProfitBucket(bucket);
+        return legacy === 'up_to_1gb' ? 10 : legacy === 'up_to_3gb' ? 20 : legacy === 'up_to_5gb' ? 30 : legacy === 'up_to_10gb' ? 50 : 100;
+    };
+    const getProfitValue = (source: Record<string, any>, prefix: string, bucket: string) =>
+        source[`${prefix}_${bucket}`] ?? source[`${prefix}_${legacyProfitBucket(bucket)}`] ?? profitFallback(bucket);
     const networkProfitNetworks = ['MTN', 'AIRTEL', 'GLO', 'T2MOBILE'];
 
     useEffect(() => {
@@ -295,18 +311,15 @@ export default function SettingsPage() {
                         <h3 className="text-lg font-medium text-gray-900 mb-2">Data plan profit (₦)</h3>
                         <p className="mb-4 text-sm text-gray-500">These amounts replace the previous hard-coded data-plan profits for website purchases.</p>
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                            {[
-                                ['data_profit_up_to_1gb', 'Up to 1 GB', 10],
-                                ['data_profit_up_to_3gb', 'Over 1 GB to 3 GB', 20],
-                                ['data_profit_up_to_5gb', 'Over 3 GB to 5 GB', 30],
-                                ['data_profit_up_to_10gb', 'Over 5 GB to 10 GB', 50],
-                                ['data_profit_over_10gb', 'Over 10 GB', 100],
-                            ].map(([key, label, fallback]) => (
-                                <label key={key as string} className="block text-sm font-medium text-gray-700">
-                                    {label}
-                                    <input type="number" min="0" step="0.01" value={config[key as string] ?? fallback} onChange={(e) => setConfig({ ...config, [key]: Number(e.target.value) })} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 focus:ring-2 focus:ring-blue-500" />
-                                </label>
-                            ))}
+                            {generalProfitBuckets.map(([bucket, label]) => {
+                                const key = `data_profit_${bucket}`;
+                                return (
+                                    <label key={key} className="block text-sm font-medium text-gray-700">
+                                        {label}
+                                        <input type="number" min="0" step="0.01" value={getProfitValue(config, 'data_profit', bucket)} onChange={(e) => setConfig({ ...config, [key]: Number(e.target.value) })} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 focus:ring-2 focus:ring-blue-500" />
+                                    </label>
+                                );
+                            })}
                         </div>
                     </div>
 
@@ -375,18 +388,15 @@ export default function SettingsPage() {
                         <p className="mb-4 text-sm text-gray-500">These independent profits are added to data and education prices returned by <code>/api/v1/services</code>.</p>
                         <h4 className="mb-2 text-sm font-medium text-gray-700">Data plan profit (₦)</h4>
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                            {[
-                                ['public_api_data_profit_up_to_1gb', 'Up to 1 GB', 10],
-                                ['public_api_data_profit_up_to_3gb', 'Over 1 GB to 3 GB', 20],
-                                ['public_api_data_profit_up_to_5gb', 'Over 3 GB to 5 GB', 30],
-                                ['public_api_data_profit_up_to_10gb', 'Over 5 GB to 10 GB', 50],
-                                ['public_api_data_profit_over_10gb', 'Over 10 GB', 100],
-                            ].map(([key, label, fallback]) => (
-                                <label key={key as string} className="block text-sm font-medium text-gray-700">
-                                    {label}
-                                    <input type="number" min="0" step="0.01" value={config[key as string] ?? fallback} onChange={(e) => setConfig({ ...config, [key]: Number(e.target.value) })} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 focus:ring-2 focus:ring-blue-500" />
-                                </label>
-                            ))}
+                            {generalProfitBuckets.map(([bucket, label]) => {
+                                const key = `public_api_data_profit_${bucket}`;
+                                return (
+                                    <label key={key} className="block text-sm font-medium text-gray-700">
+                                        {label}
+                                        <input type="number" min="0" step="0.01" value={getProfitValue(config, 'public_api_data_profit', bucket)} onChange={(e) => setConfig({ ...config, [key]: Number(e.target.value) })} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 focus:ring-2 focus:ring-blue-500" />
+                                    </label>
+                                );
+                            })}
                         </div>
                         <label className="mt-4 block text-sm font-medium text-gray-700">Education profit per exam PIN (₦)
                             <input type="number" min="0" step="0.01" value={config.public_api_education_profit_per_pin ?? 20} onChange={(e) => setConfig({ ...config, public_api_education_profit_per_pin: Number(e.target.value) })} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 focus:ring-2 focus:ring-blue-500" />
