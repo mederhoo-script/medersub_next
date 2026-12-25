@@ -28,16 +28,16 @@ export default function SettingsPage() {
         ['between_2_3gb', 'Above 2GB to below 3GB', '2.01–2.99GB'],
         ['three_gb_plus', '3GB and above', '3GB+'],
     ] as const;
-    const generalProfitBuckets = [
+    const generalProfitBuckets: [string, string][] = [
         ['under_1gb', 'Below 1GB (0–0.9GB)'],
-        ...Array.from({ length: 10 }, (_, index) => {
+        ...Array.from({ length: 10 }, (_, index): [string, string][] => {
             const size = index + 1;
             return size === 10
                 ? [[`exactly_${size}gb`, `Exactly ${size}GB`]]
                 : [[`exactly_${size}gb`, `Exactly ${size}GB`], [`between_${size}_${size + 1}gb`, `${size}.1–${size}.9GB`]];
         }).flat(),
         ['over_10gb', 'Above 10GB'],
-    ] as const;
+    ];
     const legacyProfitBucket = (bucket: string) => {
         if (bucket === 'under_1gb') return 'up_to_1gb';
         if (bucket === 'over_10gb') return 'over_10gb';
