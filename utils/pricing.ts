@@ -1,23 +1,35 @@
 export type PricingSettings = {
     markup?: number | string;
-    data_profit_up_to_1gb?: number | string;
-    data_profit_up_to_3gb?: number | string;
-    data_profit_up_to_5gb?: number | string;
-    data_profit_up_to_10gb?: number | string;
-    data_profit_over_10gb?: number | string;
     education_profit_per_pin?: number | string;
-    data_profit_by_network?: Record<string, Partial<Record<'up_to_1gb' | 'up_to_3gb' | 'up_to_5gb' | 'up_to_10gb' | 'over_10gb', number | string>>>;
+    data_profit_by_network?: Record<string, Record<string, number | string>>;
     provider_data_profit?: Record<string, Record<string, Record<string, number | string>>>;
     providerDataProfit?: Record<string, Record<string, Record<string, number | string>>>;
+    [key: string]: unknown;
 };
 
-type DataProfitBucket = 'up_to_1gb' | 'up_to_3gb' | 'up_to_5gb' | 'up_to_10gb' | 'over_10gb';
+type DataProfitBucket = 'under_1gb' | 'exactly_1gb' | `between_${number}_${number}gb` | `exactly_${number}gb` | 'over_10gb';
 
 const DATA_PROFIT_BUCKETS: Array<{ key: DataProfitBucket; fallback: number }> = [
-    { key: 'up_to_1gb', fallback: 10 },
-    { key: 'up_to_3gb', fallback: 20 },
-    { key: 'up_to_5gb', fallback: 30 },
-    { key: 'up_to_10gb', fallback: 50 },
+    { key: 'under_1gb', fallback: 10 },
+    { key: 'exactly_1gb', fallback: 20 },
+    { key: 'between_1_2gb', fallback: 20 },
+    { key: 'exactly_2gb', fallback: 20 },
+    { key: 'between_2_3gb', fallback: 20 },
+    { key: 'exactly_3gb', fallback: 20 },
+    { key: 'between_3_4gb', fallback: 30 },
+    { key: 'exactly_4gb', fallback: 30 },
+    { key: 'between_4_5gb', fallback: 30 },
+    { key: 'exactly_5gb', fallback: 30 },
+    { key: 'between_5_6gb', fallback: 50 },
+    { key: 'exactly_6gb', fallback: 50 },
+    { key: 'between_6_7gb', fallback: 50 },
+    { key: 'exactly_7gb', fallback: 50 },
+    { key: 'between_7_8gb', fallback: 50 },
+    { key: 'exactly_8gb', fallback: 50 },
+    { key: 'between_8_9gb', fallback: 50 },
+    { key: 'exactly_9gb', fallback: 50 },
+    { key: 'between_9_10gb', fallback: 50 },
+    { key: 'exactly_10gb', fallback: 50 },
     { key: 'over_10gb', fallback: 100 },
 ];
 
@@ -28,21 +40,33 @@ function normalizeNetworkKey(value?: string): string {
     return cleaned;
 }
 
-function getNetworkOverride(settings: PricingSettings, network?: string, bucket?: DataProfitBucket) {
+function legacyBucketFor(sizeInGB: number): 'up_to_1gb' | 'up_to_3gb' | 'up_to_5gb' | 'up_to_10gb' | 'over_10gb' {
+    if (sizeInGB < 1) return 'up_to_1gb';
+    if (sizeInGB <= 3) return 'up_to_3gb';
+    if (sizeInGB <= 5) return 'up_to_5gb';
+    if (sizeInGB <= 10) return 'up_to_10gb';
+    return 'over_10gb';
+}
+
+function getNetworkOverride(settings: PricingSettings, network?: string, bucket?: DataProfitBucket, sizeInGB?: number) {
     if (!bucket) return undefined;
     const normalized = normalizeNetworkKey(network);
     if (!normalized || !settings.data_profit_by_network) return undefined;
     const networkSettings = settings.data_profit_by_network[normalized] || settings.data_profit_by_network[normalized.toLowerCase()];
     if (!networkSettings) return undefined;
-    return networkSettings[bucket];
+    return networkSettings[bucket] ?? (sizeInGB === undefined ? undefined : networkSettings[legacyBucketFor(sizeInGB)]);
 }
 
 function getBucketKey(sizeInGB: number): DataProfitBucket {
-    // The admin tier is labelled 1GB–3GB, so exactly 1GB belongs to that tier.
-    if (sizeInGB < 1) return 'up_to_1gb';
-    if (sizeInGB <= 3) return 'up_to_3gb';
-    if (sizeInGB <= 5) return 'up_to_5gb';
-    if (sizeInGB <= 10) return 'up_to_10gb';
+    const exact = (target: number) => Math.abs(sizeInGB - target) < 0.001;
+    if (sizeInGB < 1) return 'under_1gb';
+    if (exact(1)) return 'exactly_1gb';
+    if (sizeInGB < 10) {
+        const lower = Math.floor(sizeInGB);
+        if (exact(lower)) return `exactly_${lower}gb` as DataProfitBucket;
+        return `between_${lower}_${lower + 1}gb` as DataProfitBucket;
+    }
+    if (exact(10)) return 'exactly_10gb';
     return 'over_10gb';
 }
 
@@ -78,14 +102,13 @@ export function calculateDataProfit(planName: string, settings: PricingSettings 
 
     const bucket = getBucketKey(sizeInGB);
     const fallbackValue = (DATA_PROFIT_BUCKETS.find((entry) => entry.key === bucket) || DATA_PROFIT_BUCKETS[0]).fallback;
-    const networkOverride = getNetworkOverride(settings, network, bucket);
+    const networkOverride = getNetworkOverride(settings, network, bucket, sizeInGB);
     if (networkOverride !== undefined) return nonNegativeNumber(networkOverride, fallbackValue);
 
-    if (bucket === 'up_to_1gb') return nonNegativeNumber(settings.data_profit_up_to_1gb, fallbackValue);
-    if (bucket === 'up_to_3gb') return nonNegativeNumber(settings.data_profit_up_to_3gb, fallbackValue);
-    if (bucket === 'up_to_5gb') return nonNegativeNumber(settings.data_profit_up_to_5gb, fallbackValue);
-    if (bucket === 'up_to_10gb') return nonNegativeNumber(settings.data_profit_up_to_10gb, fallbackValue);
-    return nonNegativeNumber(settings.data_profit_over_10gb, fallbackValue);
+    const values = settings as Record<string, unknown>;
+    const configured = values[`data_profit_${bucket}`];
+    const legacy = values[`data_profit_${legacyBucketFor(sizeInGB)}`];
+    return nonNegativeNumber(configured ?? legacy, fallbackValue);
 }
 
 export function educationProfitPerPin(settings: PricingSettings = {}) {
