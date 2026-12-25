@@ -455,11 +455,14 @@ export default function SettingsPage() {
                                                         {networkProfitBuckets.map(([bucket, label]) => (
                                                             <label key={bucket} className="text-[11px] text-gray-600">{label}
                                                                 <input type="number" min="0" step="0.01" value={vtuConfig.providerDataProfit[provider]?.[network]?.[bucket] ?? 0} onChange={(e) => {
-                                                                    const byProvider = { ...vtuConfig.providerDataProfit };
-                                                                    const byNetwork = { ...(byProvider[provider] || {}) };
-                                                                    byNetwork[network] = { ...(byNetwork[network] || {}), [bucket]: Math.max(0, Number(e.target.value) || 0) };
-                                                                    byProvider[provider] = byNetwork;
-                                                                    setVtuConfig({ ...vtuConfig, providerDataProfit: byProvider });
+                                                                    const value = Math.max(0, Number(e.target.value) || 0);
+                                                                    setVtuConfig((current) => {
+                                                                        const byProvider = { ...current.providerDataProfit };
+                                                                        const byNetwork = { ...(byProvider[provider] || {}) };
+                                                                        byNetwork[network] = { ...(byNetwork[network] || {}), [bucket]: value };
+                                                                        byProvider[provider] = byNetwork;
+                                                                        return { ...current, providerDataProfit: byProvider };
+                                                                    });
                                                                 }} className="mt-1 w-full rounded-lg border border-gray-200 px-2 py-2 text-sm" />
                                                             </label>
                                                         ))}
