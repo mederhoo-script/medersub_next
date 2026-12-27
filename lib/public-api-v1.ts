@@ -48,12 +48,12 @@ function encodeServiceID(provider: string, serviceID: unknown, network?: string)
     const code = PROVIDER_CODES[String(provider || '').toLowerCase()];
     const original = String(serviceID ?? '').trim();
     const normalizedNetwork = network ? normalizeNetworkName(network) : '';
-    return code && original ? (normalizedNetwork ? normalizedNetwork + '-' : '') + code + '_' + original : null;
+    return code && original ? (normalizedNetwork ? normalizedNetwork + '-' : '') + code + (normalizedNetwork ? '-' : '_') + original : null;
 }
 
 export function decodePublicApiServiceID(value: string) {
     const input = String(value || '').trim();
-    const networkMatch = input.match(/^(MTN|AIRTEL|GLO|T2MOBILE)-([ISB])_(.+)$/i);
+    const networkMatch = input.match(/^(MTN|AIRTEL|GLO|T2MOBILE)-([ISB])-(.+)$/i);
     const legacyMatch = input.match(/^([ISB])_(.+)$/i);
     const match = networkMatch || legacyMatch;
     if (!match) return null;
