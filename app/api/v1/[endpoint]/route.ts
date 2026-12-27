@@ -346,7 +346,7 @@ export async function POST(request: Request, context: { params: Promise<{ endpoi
 
         return executeWalletPurchase({
             userId,
-            requestId: providerRequestId,
+            requestId: purchaseRequestId,
             charge,
             endpoint,
             serviceType: 'AIRTIME',
@@ -358,7 +358,7 @@ export async function POST(request: Request, context: { params: Promise<{ endpoi
                 serviceID: route.serviceID,
                 mobileNumber,
                 amount,
-                requestId: purchaseRequestId,
+                requestId: providerRequestId,
                 portedNumber,
             }),
         });
@@ -389,7 +389,7 @@ export async function POST(request: Request, context: { params: Promise<{ endpoi
             serviceType: 'DATA',
             route,
             meta: { api_service_id: serviceID, mobile_number: mobileNumber, plan_name: route.plan?.dataPlan || null },
-            purchase: () => purchaseWithVtuProvider(route.provider, {
+            purchase: (providerRequestId) => purchaseWithVtuProvider(route.provider, {
                 serviceType: 'DATA',
                 network: route.network,
                 serviceID: route.serviceID,
