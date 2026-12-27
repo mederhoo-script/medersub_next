@@ -224,7 +224,8 @@ export async function GET(request: Request, context: { params: Promise<{ endpoin
     if (endpoint === 'services') {
         try {
             const catalog = await getPublicApiCatalog();
-            return publicServiceResponse(catalog.response, 200);
+            const catalogueStatus = (catalog.response as any)?.status === 'error' ? 503 : 200;
+            return publicServiceResponse(catalog.response, catalogueStatus);
         } catch (error) {
             console.error('Public API catalogue failed:', error);
             return failed('Unable to load the service catalogue right now.', 503);
