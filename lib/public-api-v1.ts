@@ -294,7 +294,7 @@ export async function finalizePublicApiPurchase(input: {
 }
 
 export async function getPublicApiTransaction(userId: string, reference: string) {
-    const select = 'id, user_id, type, amount, charged_amount, service_type, status, reference, provider_ref, meta, created_at';
+    const select = 'id, user_id, type, amount, charged_amount, service_type, status, reference, provider_ref, provider, meta, created_at';
     const find = async (column: 'reference' | 'provider_ref' | 'meta->>api_request_id') => {
         const { data, error } = await supabaseAdmin
             .from('transactions')
@@ -317,6 +317,8 @@ export async function getPublicApiTransaction(userId: string, reference: string)
         amount: Number(transaction.amount || 0),
         chargedAmount: Number(transaction.charged_amount || 0),
         providerReference: transaction.provider_ref || null,
+        provider: String(transaction.provider || '').toLowerCase(),
+        lastStatusCheckAt: meta.last_status_check_at || null,
         createdAt: transaction.created_at,
         result: meta.result_data || null,
         message: meta.message || null,
