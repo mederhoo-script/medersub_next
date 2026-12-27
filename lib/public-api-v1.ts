@@ -96,13 +96,13 @@ function selectedProvider(config: VtuProviderConfig, serviceType: VtuServiceType
     return selectVtuProviders(config, serviceType, network).includes(provider);
 }
 
-function findPlan(plans: unknown, provider: string, serviceID: string, network?: string) {
+function findPlan(plans: unknown, provider: string, serviceID: string, network?: string, defaultProvider?: string) {
     if (!Array.isArray(plans)) return null;
     const normalizedNetwork = normalizeNetworkName(network);
     const matches = plans.filter((item) => {
         if (!item || typeof item !== 'object') return false;
         const plan = item as Record<string, any>;
-        if (String(plan.provider || '').toLowerCase() !== provider || String(plan.serviceID ?? '') !== serviceID) return false;
+        if (String(plan.provider || defaultProvider || '').toLowerCase() !== provider || String(plan.serviceID ?? '') !== serviceID) return false;
         return !normalizedNetwork || normalizeNetworkName(String(plan.network || plan.cable || plan.disco || '')) === normalizedNetwork;
     });
     return matches.length === 1 ? matches[0] as Record<string, any> : null;
@@ -174,7 +174,7 @@ export function resolvePublicApiService(
     }
 
     if (serviceType === 'EDUCATION') {
-        const plan = findPlan(data.education, provider, serviceID, requested);
+        const plan = findPlan(data.education, provider, serviceID, requested, 'inlomax');
         if (!selectedProvider(catalog.providerConfig, serviceType, provider, requested || undefined)) return null;
         if (Array.isArray(data.education) && !plan) return null;
         return {
@@ -187,6 +187,17 @@ export function resolvePublicApiService(
     }
 
     return null;
+}
+
+
+export async function getPublicApiGeneralSettings() {
+    const { data, error } = await supabaseAdmin
+        .from('system_settings')
+        .select('value')
+        .eq('key', 'general')
+        .maybeSingle();
+    if (error) throw error;
+    return data?.value && typeof data.value === 'object' ? data.value as Record<string, any> : {};
 }
 
 export async function getPublicApiWallet(userId: string) {
