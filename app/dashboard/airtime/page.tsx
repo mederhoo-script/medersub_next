@@ -160,8 +160,10 @@ export default function AirtimePage() {
 
             if (data.error) {
                 setStatus({ type: 'error', msg: data.error });
-            } else if (data.status && data.status !== 'success') {
-                setStatus({ type: 'info', msg: data.message || `Provider status recorded: ${data.status}. You can review it in transaction history.` });
+            } else if (data.status && String(data.status).toLowerCase() !== 'success') {
+                const providerStatus = String(data.status).toLowerCase();
+                const isPurchaseFailure = ['failed', 'failure', 'fail', 'error', 'rejected', 'cancelled', 'canceled'].includes(providerStatus);
+                setStatus({ type: isPurchaseFailure ? 'error' : 'info', msg: data.message || `Provider status recorded: ${data.status}. You can review it in transaction history.` });
                 router.refresh();
             } else {
                 setStatus({ type: 'success', msg: 'Airtime purchase successful!' });
@@ -332,7 +334,7 @@ export default function AirtimePage() {
                     </div>
 
                     {status && (
-                        <div className={`p-4 rounded-xl text-sm ${status.type === 'success' ? 'bg-green-50 text-green-700' : status.type === 'error' ? 'bg-red-50 text-red-700' : 'bg-slate-100 text-slate-700'}`}>
+                        <div role={status.type === 'error' ? 'alert' : undefined} className={`p-4 rounded-xl text-sm ${status.type === 'success' ? 'border border-green-200 bg-green-50 text-green-700' : status.type === 'error' ? 'border border-red-200 bg-red-50 font-medium text-red-700' : 'bg-slate-100 text-slate-700'}`}>
                             {status.msg}
                         </div>
                     )}
