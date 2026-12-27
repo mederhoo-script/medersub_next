@@ -395,7 +395,7 @@ export async function POST(request: Request, context: { params: Promise<{ endpoi
                 serviceID: route.serviceID,
                 providerServiceID: route.providerServiceID,
                 mobileNumber,
-                requestId: purchaseRequestId,
+                requestId: providerRequestId,
                 portedNumber,
             }),
         });
@@ -420,13 +420,13 @@ export async function POST(request: Request, context: { params: Promise<{ endpoi
             serviceType: 'CABLE',
             route,
             meta: { api_service_id: serviceID, iuc_number: iucNum, plan_name: plan?.cablePlan || null },
-            purchase: () => purchaseWithVtuProvider(route.provider, {
+            purchase: (providerRequestId) => purchaseWithVtuProvider(route.provider, {
                 serviceType: 'CABLE',
                 network: route.network || network,
                 serviceID: route.serviceID,
                 providerServiceID: route.providerServiceID,
                 mobileNumber: iucNum,
-                requestId: purchaseRequestId,
+                requestId: providerRequestId,
             }),
         });
     }
@@ -450,7 +450,7 @@ export async function POST(request: Request, context: { params: Promise<{ endpoi
             serviceType: 'ELECTRICITY',
             route,
             meta: { api_service_id: serviceID, meter_number: meterNum, meter_type: meterType, purchase_amount: amount },
-            purchase: () => purchaseWithVtuProvider(route.provider, {
+            purchase: (providerRequestId) => purchaseWithVtuProvider(route.provider, {
                 serviceType: 'ELECTRICITY',
                 network: route.network || network,
                 serviceID: route.serviceID,
@@ -458,7 +458,7 @@ export async function POST(request: Request, context: { params: Promise<{ endpoi
                 mobileNumber: meterNum,
                 meterType,
                 amount,
-                requestId: purchaseRequestId,
+                requestId: providerRequestId,
             }),
         });
     }
@@ -481,12 +481,12 @@ export async function POST(request: Request, context: { params: Promise<{ endpoi
             serviceType: 'EDUCATION',
             route,
             meta: { api_service_id: serviceID, quantity },
-            purchase: () => purchaseWithVtuProvider(route.provider, {
+            purchase: (providerRequestId) => purchaseWithVtuProvider(route.provider, {
                 serviceType: 'EDUCATION',
                 serviceID: route.serviceID,
                 mobileNumber: '',
                 quantity,
-                requestId: purchaseRequestId,
+                requestId: providerRequestId,
             }),
         });
     }
