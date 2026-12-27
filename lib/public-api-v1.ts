@@ -312,7 +312,7 @@ export async function getPublicApiTransaction(userId: string, reference: string)
     return {
         reference: transaction.reference,
         requestId: meta.api_request_id || null,
-        status: transaction.status,
+        status: String(transaction.status || '').toLowerCase() === 'processing' ? 'pending' : transaction.status,
         serviceType: transaction.service_type,
         amount: Number(transaction.amount || 0),
         chargedAmount: Number(transaction.charged_amount || 0),
