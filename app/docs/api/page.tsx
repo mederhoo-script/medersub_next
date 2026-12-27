@@ -83,7 +83,7 @@ export default function ApiDocumentationPage() {
       <h2 className="text-xl font-semibold">Wallet, pricing and transaction safety</h2>
       <p className="mt-2">Purchases are charged from the API key owner’s Medersub wallet, not reward balance. Confirmed supplier failures are refunded automatically. If a supplier response is uncertain, the purchase remains pending and its funds stay reserved while the result is checked. Do not submit a new request-id for the same order while it is pending.</p>
       <p className="mt-2">A purchase can return HTTP 202 with <code>status: "pending"</code>. Save the Medersub <code>reference</code> and query <code>POST /api/v1/transaction</code> to check its status. HTTP 402 means insufficient wallet balance; HTTP 401 means the API key is missing or invalid.</p>
-      <p className="mt-2">The public API has its own data and education catalogue profit settings. Airtime, cable and electricity charges follow their documented service pricing rules. The API catalogue is read-only; supplier routing remains controlled by the main Medersub platform.</p>
+      <p className="mt-2">The public API has independent data and education plan profits, plus API-only airtime markup and network discounts, cable markup, and electricity markup and discount settings. Supplier-specific profit settings still apply; Billam airtime uses its live customer discount rate. Changing API-only settings does not change dashboard prices. The API catalogue is read-only; supplier routing remains controlled by the main Medersub platform.</p>
     </section>
   </main>;
 }
