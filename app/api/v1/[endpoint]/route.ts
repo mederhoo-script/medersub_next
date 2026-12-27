@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { createHash } from 'crypto';
 import { publicInlomax } from '@/lib/inlomax';
 import {
     getBillamAirtimeRate,
@@ -83,7 +84,7 @@ async function executeWalletPurchase(input: {
     serviceType: string;
     route: { provider: string; providerCode: string; serviceID: string; network?: string };
     meta: Record<string, unknown>;
-    purchase: () => Promise<unknown>;
+    purchase: (providerRequestId: string) => Promise<unknown>;
 }) {
     let reservation: Record<string, any>;
     try {
@@ -136,9 +137,10 @@ async function executeWalletPurchase(input: {
         return NextResponse.json({ status: 'failed', message: 'Unable to reserve this purchase.' }, { status: 503 });
     }
 
+    const providerRequestId = 'api-' + createHash('sha256').update(input.userId + ':' + input.requestId).digest('hex').slice(0, 40);
     let providerResponse: unknown;
     try {
-        providerResponse = await input.purchase();
+        providerResponse = await input.purchase(providerRequestId);
     } catch (error) {
         // A thrown provider request may have reached the supplier. Keep the
         // reservation pending rather than risk refunding a completed purchase.
@@ -344,13 +346,13 @@ export async function POST(request: Request, context: { params: Promise<{ endpoi
 
         return executeWalletPurchase({
             userId,
-            requestId: purchaseRequestId,
+            requestId: providerRequestId,
             charge,
             endpoint,
             serviceType: 'AIRTIME',
             route,
             meta: { api_service_id: serviceID, mobile_number: mobileNumber, purchase_amount: amount },
-            purchase: () => purchaseWithVtuProvider(route.provider, {
+            purchase: (providerRequestId) => purchaseWithVtuProvider(route.provider, {
                 serviceType: 'AIRTIME',
                 network: route.network,
                 serviceID: route.serviceID,
