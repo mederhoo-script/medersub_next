@@ -408,14 +408,22 @@ export async function POST(request: Request, context: { params: Promise<{ endpoi
         const route = resolvePublicApiService(catalog, 'AIRTIME', serviceID, network);
         if (!route) return failed('Service ID is invalid or its provider is not selected for this network in the main platform.', 400);
 
+        const general = await getPublicApiGeneralSettings();
         let discount = 0;
-        let markup = providerProfit(catalog, route.provider, 'airtime');
+        const markup = providerProfit(catalog, route.provider, 'airtime')
+            + Math.max(0, Number(general.public_api_airtime_markup) || 0);
         if (route.provider === 'billam') {
             const rate = await getBillamAirtimeRate(route.network);
             if (!rate) return failed('Billam airtime rates are unavailable right now.', 503);
-            discount = amount * (rate.customerDiscountPercent / 100);
+            discount = amount * (Math.min(100, Math.max(0, Number(rate.customerDiscountPercent) || 0)) / 100);
         } else {
-            discount = amount * ((route.network === 'MTN' || route.network === 'AIRTEL') ? 0.01 : 0.02);
+            const isMtnOrAirtel = route.network === 'MTN' || route.network === 'AIRTEL';
+            const defaultDiscount = isMtnOrAirtel ? 1 : 2;
+            const configuredDiscount = isMtnOrAirtel
+                ? general.public_api_airtime_discount_mtn_airtel_percent
+                : general.public_api_airtime_discount_other_percent;
+            const discountPercent = Math.min(100, Math.max(0, Number(configuredDiscount ?? defaultDiscount) || 0));
+            discount = amount * (discountPercent / 100);
         }
         const charge = Number((amount + markup - discount).toFixed(2));
         if (charge <= 0) return failed('The calculated purchase amount is invalid.', 400);
@@ -489,7 +497,8 @@ export async function POST(request: Request, context: { params: Promise<{ endpoi
         const basePrice = Number(plan?.amount);
         if (!Number.isFinite(basePrice) || basePrice <= 0) return failed('The selected cable plan has no valid API selling price.', 409);
         const general = await getPublicApiGeneralSettings();
-        const charge = Number((basePrice + Math.max(0, Number(general.markup) || 0) + providerProfit(catalog, route.provider)).toFixed(2));
+        const apiMarkup = Math.max(0, Number(general.public_api_cable_markup) || 0);
+        const charge = Number((basePrice + apiMarkup + providerProfit(catalog, route.provider)).toFixed(2));
 
         return executeWalletPurchase({
             userId,
@@ -517,8 +526,11 @@ export async function POST(request: Request, context: { params: Promise<{ endpoi
         if (!meterNum || !meterType || !amount) return failed('meterNum, meterType, and amount are required', 400);
         const route = resolvePublicApiService(catalog, 'ELECTRICITY', serviceID, network);
         if (!route) return failed('Service ID is invalid or its provider is not selected. Refresh GET /api/v1/services.', 400);
-        const markup = providerProfit(catalog, route.provider);
-        const discount = route.provider === 'billam' ? 0 : amount * 0.005;
+        const general = await getPublicApiGeneralSettings();
+        const markup = providerProfit(catalog, route.provider)
+            + Math.max(0, Number(general.public_api_electricity_markup) || 0);
+        const discountPercent = Math.min(100, Math.max(0, Number(general.public_api_electricity_discount_percent ?? 0.5) || 0));
+        const discount = route.provider === 'billam' ? 0 : amount * (discountPercent / 100);
         const charge = Number((amount + markup - discount).toFixed(2));
 
         return executeWalletPurchase({
