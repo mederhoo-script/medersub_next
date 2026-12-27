@@ -44,28 +44,33 @@ export type PublicApiResolvedService = {
     plan?: Record<string, any>;
 };
 
-function encodeServiceID(provider: string, serviceID: unknown) {
+function encodeServiceID(provider: string, serviceID: unknown, network?: string) {
     const code = PROVIDER_CODES[String(provider || '').toLowerCase()];
     const original = String(serviceID ?? '').trim();
-    return code && original ? code + '_' + original : null;
+    const normalizedNetwork = network ? normalizeNetworkName(network) : '';
+    return code && original ? (normalizedNetwork ? normalizedNetwork + '-' : '') + code + '_' + original : null;
 }
 
 export function decodePublicApiServiceID(value: string) {
-    const match = String(value || '').trim().match(/^([ISB])_(.+)$/i);
+    const input = String(value || '').trim();
+    const networkMatch = input.match(/^(MTN|AIRTEL|GLO|T2MOBILE)-([ISB])_(.+)$/i);
+    const legacyMatch = input.match(/^([ISB])_(.+)$/i);
+    const match = networkMatch || legacyMatch;
     if (!match) return null;
-    const code = match[1].toUpperCase();
+    const network = networkMatch ? normalizeNetworkName(networkMatch[1]) : undefined;
+    const code = (networkMatch ? networkMatch[2] : legacyMatch?.[1] || '').toUpperCase();
     const provider = CODE_PROVIDERS[code];
-    const serviceID = match[2].trim();
-    return provider && serviceID ? { provider, providerCode: code, serviceID } : null;
+    const serviceID = (networkMatch ? networkMatch[3] : legacyMatch?.[2] || '').trim();
+    return provider && serviceID ? { provider, providerCode: code, serviceID, network } : null;
 }
 
-function mapPublicPlans(value: unknown, defaultProvider?: string) {
+function mapPublicPlans(value: unknown, defaultProvider?: string, includeNetwork = false) {
     if (!Array.isArray(value)) return value;
     return value.flatMap((rawPlan) => {
         if (!rawPlan || typeof rawPlan !== 'object') return [];
         const plan = { ...(rawPlan as Record<string, any>) };
         const provider = String(plan.provider || defaultProvider || '').toLowerCase();
-        const serviceID = encodeServiceID(provider, plan.serviceID);
+        const serviceID = encodeServiceID(provider, plan.serviceID, includeNetwork ? String(plan.network || '') : undefined);
         if (!serviceID) return [];
         plan.serviceID = serviceID;
         delete plan.provider;
@@ -116,7 +121,23 @@ export async function getPublicApiCatalog(): Promise<PublicApiCatalog> {
     const marked = applyServiceMarkup(raw, await publicApiPricing()) as CatalogResponse;
     const data = marked?.data;
     if (data && typeof data === 'object') {
-        data.dataPlans = mapPublicPlans(data.dataPlans);
+        // Include the configured supplier-specific margin in the catalogue price.
+        // Purchases debit this exact displayed API price; no second margin is added later.
+        if (Array.isArray(data.dataPlans)) {
+            data.dataPlans = data.dataPlans.map((item: any) => {
+                const provider = String(item?.provider || '').toLowerCase();
+                const amount = Number(String(item?.amount ?? '').replace(/,/g, ''));
+                if (!provider || !Number.isFinite(amount)) return item;
+                const supplierMargin = calculateProviderDataProfit(
+                    String(item?.dataPlan || ''),
+                    provider,
+                    String(item?.network || ''),
+                    { provider_data_profit: providerConfig.providerDataProfit },
+                );
+                return { ...item, amount: Number((amount + Math.max(0, Number(supplierMargin) || 0)).toFixed(2)) };
+            });
+        }
+        data.dataPlans = mapPublicPlans(data.dataPlans, undefined, true);
         data.cablePlans = mapPublicPlans(data.cablePlans);
         data.electricity = mapPublicPlans(data.electricity);
         data.education = mapPublicPlans(data.education, 'inlomax');
@@ -164,6 +185,7 @@ export function resolvePublicApiService(
     const { provider, providerCode, serviceID } = decoded;
     const data = catalog.raw?.data || {};
     const requested = normalizeNetworkName(requestedNetwork);
+    if (decoded.network && requested && decoded.network !== requested) return null;
 
     if (serviceType === 'AIRTIME') {
         const mappedNetwork = NETWORK_BY_AIRTIME_ID[serviceID];
@@ -174,7 +196,7 @@ export function resolvePublicApiService(
     }
 
     if (serviceType === 'DATA') {
-        const plan = findPlan(data.dataPlans, provider, serviceID, requested);
+        const plan = findPlan(data.dataPlans, provider, serviceID, decoded.network || requested);
         if (!plan) return null;
         const network = normalizeNetworkName(String(plan.network || requested));
         if (!network || !selectedProvider(catalog.providerConfig, serviceType, provider, network)) return null;
