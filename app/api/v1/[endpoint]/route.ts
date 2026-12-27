@@ -3,6 +3,7 @@ import { createHash } from 'crypto';
 import { publicInlomax } from '@/lib/inlomax';
 import {
     getBillamAirtimeRate,
+    getBillamOrder,
     purchaseWithVtuProvider,
     validateBillamCable,
     validateBillamMeter,
@@ -59,8 +60,22 @@ function providerReference(response: unknown) {
     if (!response || typeof response !== 'object') return null;
     const value = response as Record<string, any>;
     const data = value.data && typeof value.data === 'object' ? value.data as Record<string, any> : {};
-    const reference = data.order_uid || data.reference || data.transaction_id || value.order_uid || value.reference;
+    const reference = data.order_uid || data.reference || data.transaction_id || data.transid || data.transactionReference || data.ref || value.order_uid || value.reference;
     return typeof reference === 'string' && reference.trim() ? reference.trim() : null;
+}
+
+function reconciliationOutcome(provider: string, response: unknown): 'success' | 'failed' | 'processing' {
+    if (!response || typeof response !== 'object') return 'processing';
+    const value = response as Record<string, any>;
+    const data = value.data && typeof value.data === 'object' ? value.data as Record<string, any> : {};
+    const status = String(
+        provider === 'billam'
+            ? data.status || data.order_status || data.transaction_status || ''
+            : data.status || value.status || '',
+    ).trim().toLowerCase();
+    if (['success', 'successful', 'completed', 'complete'].includes(status)) return 'success';
+    if (['failed', 'failure', 'rejected', 'cancelled', 'canceled'].includes(status)) return 'failed';
+    return 'processing';
 }
 
 function publicPlan(catalog: Awaited<ReturnType<typeof getPublicApiCatalog>>, key: string, serviceID: string) {
@@ -260,9 +275,68 @@ export async function POST(request: Request, context: { params: Promise<{ endpoi
         const reference = requireString(body, 'reference');
         if (!reference) return failed('reference is required', 400);
         try {
-            const transaction = await getPublicApiTransaction(userId, reference);
+            let transaction = await getPublicApiTransaction(userId, reference);
             if (!transaction) return failed('Transaction was not found for this API account.', 404);
-            return NextResponse.json({ status: 'success', data: transaction });
+
+            const lastChecked = transaction.lastStatusCheckAt ? Date.parse(String(transaction.lastStatusCheckAt)) : 0;
+            const shouldCheckSupplier = transaction.status === 'pending'
+                && Boolean(transaction.providerReference)
+                && Boolean(transaction.requestId)
+                && Date.now() - lastChecked > 15000;
+
+            if (shouldCheckSupplier && (transaction.provider === 'billam' || transaction.provider === 'inlomax')) {
+                const checkedAt = new Date().toISOString();
+                try {
+                    let supplierStatus: unknown = null;
+                    if (transaction.provider === 'billam' && /^RS[A-Z]_/.test(String(transaction.providerReference))) {
+                        supplierStatus = await getBillamOrder(String(transaction.providerReference));
+                    } else if (transaction.provider === 'inlomax') {
+                        supplierStatus = await publicInlomax.getTransaction(String(transaction.providerReference));
+                    }
+
+                    if (supplierStatus) {
+                        const outcome = reconciliationOutcome(transaction.provider, supplierStatus);
+                        const clean = customerFacingProviderResponse(supplierStatus as { status?: unknown; message?: unknown }) as Record<string, any>;
+                        await finalizePublicApiPurchase({
+                            userId,
+                            requestId: String(transaction.requestId),
+                            outcome,
+                            providerReference: transaction.providerReference,
+                            meta: {
+                                last_status_check_at: checkedAt,
+                                message: String(clean?.message || 'Supplier status checked.'),
+                                result_data: outcome === 'success' ? clean?.data ?? null : undefined,
+                            },
+                        });
+                    } else {
+                        await finalizePublicApiPurchase({
+                            userId,
+                            requestId: String(transaction.requestId),
+                            outcome: 'processing',
+                            providerReference: transaction.providerReference,
+                            meta: { last_status_check_at: checkedAt },
+                        });
+                    }
+                    transaction = await getPublicApiTransaction(userId, reference) || transaction;
+                } catch (statusError) {
+                    console.error('Public API supplier status check failed:', statusError);
+                    try {
+                        await finalizePublicApiPurchase({
+                            userId,
+                            requestId: String(transaction.requestId),
+                            outcome: 'processing',
+                            providerReference: transaction.providerReference,
+                            meta: { last_status_check_at: checkedAt },
+                        });
+                        transaction = await getPublicApiTransaction(userId, reference) || transaction;
+                    } catch {
+                        // Keep the existing reservation and pending transaction unchanged.
+                    }
+                }
+            }
+
+            const { provider: _provider, lastStatusCheckAt: _lastStatusCheckAt, ...publicTransaction } = transaction;
+            return NextResponse.json({ status: 'success', data: publicTransaction });
         } catch (error) {
             console.error('Public API transaction lookup failed:', error);
             return failed('Unable to look up this transaction right now.', 503);
