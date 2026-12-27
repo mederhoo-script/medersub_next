@@ -425,6 +425,30 @@ export default function SettingsPage() {
                         <label className="mt-4 block text-sm font-medium text-gray-700">Education profit per exam PIN (₦)
                             <input type="number" min="0" step="0.01" value={config.public_api_education_profit_per_pin ?? 20} onChange={(e) => setConfig({ ...config, public_api_education_profit_per_pin: Number(e.target.value) })} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 focus:ring-2 focus:ring-blue-500" />
                         </label>
+                        <div className="mt-6 rounded-xl border border-violet-100 bg-violet-50/50 p-4">
+                            <h4 className="text-sm font-semibold text-gray-900">Other API service pricing</h4>
+                            <p className="mt-1 text-xs leading-5 text-gray-600">These channel-level values affect API purchases only. Supplier-specific profit settings still apply; Billam airtime uses its live customer discount rate.</p>
+                            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                <label className="block text-sm font-medium text-gray-700">Airtime extra markup (₦)
+                                    <input type="number" min="0" step="0.01" value={config.public_api_airtime_markup ?? 0} onChange={(e) => setConfig({ ...config, public_api_airtime_markup: Math.max(0, Number(e.target.value) || 0) })} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2" />
+                                </label>
+                                <label className="block text-sm font-medium text-gray-700">Cable markup (₦)
+                                    <input type="number" min="0" step="0.01" value={config.public_api_cable_markup ?? 0} onChange={(e) => setConfig({ ...config, public_api_cable_markup: Math.max(0, Number(e.target.value) || 0) })} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2" />
+                                </label>
+                                <label className="block text-sm font-medium text-gray-700">Electricity markup (₦)
+                                    <input type="number" min="0" step="0.01" value={config.public_api_electricity_markup ?? 0} onChange={(e) => setConfig({ ...config, public_api_electricity_markup: Math.max(0, Number(e.target.value) || 0) })} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2" />
+                                </label>
+                                <label className="block text-sm font-medium text-gray-700">Electricity discount (%)
+                                    <input type="number" min="0" max="100" step="0.01" value={config.public_api_electricity_discount_percent ?? 0.5} onChange={(e) => setConfig({ ...config, public_api_electricity_discount_percent: Math.min(100, Math.max(0, Number(e.target.value) || 0)) })} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2" />
+                                </label>
+                                <label className="block text-sm font-medium text-gray-700">Airtime discount · MTN/Airtel (%)
+                                    <input type="number" min="0" max="100" step="0.01" value={config.public_api_airtime_discount_mtn_airtel_percent ?? 1} onChange={(e) => setConfig({ ...config, public_api_airtime_discount_mtn_airtel_percent: Math.min(100, Math.max(0, Number(e.target.value) || 0)) })} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2" />
+                                </label>
+                                <label className="block text-sm font-medium text-gray-700">Airtime discount · Glo/T2 (%)
+                                    <input type="number" min="0" max="100" step="0.01" value={config.public_api_airtime_discount_other_percent ?? 2} onChange={(e) => setConfig({ ...config, public_api_airtime_discount_other_percent: Math.min(100, Math.max(0, Number(e.target.value) || 0))} )} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2" />
+                                </label>
+                            </div>
+                        </div>
                         <div className="mt-6 border-t border-gray-100 pt-6">
                             <h4 className="mb-2 text-sm font-medium text-gray-700">Network-specific data profit overrides</h4>
                             <p className="mb-4 text-sm text-gray-500">Set distinct profit values for each network and data size returned by <code>/api/v1/services</code>. Leave a field at 0 to inherit the public API global tier value.</p>
