@@ -83,6 +83,13 @@ export async function getPublicApiCatalog(): Promise<PublicApiCatalog> {
         data.cablePlans = mapPublicPlans(data.cablePlans);
         data.electricity = mapPublicPlans(data.electricity);
         data.education = mapPublicPlans(data.education, 'inlomax');
+        const airtimeNetworkIds: Record<string, string> = { MTN: '1', AIRTEL: '2', GLO: '3', T2MOBILE: '4' };
+        data.airtimeServices = Object.entries(airtimeNetworkIds).flatMap(([network, id]) =>
+            selectVtuProviders(providerConfig, 'AIRTIME', network).flatMap((provider) => {
+                const code = PROVIDER_CODES[provider];
+                return code ? [{ network, name: network, serviceID: code + '_' + id }] : [];
+            }),
+        );
         // Recharge PIN has no provider-selection route in the main platform configuration.
         // Do not publish a hardcoded Billam route from the public API.
         delete data.rechargePinPlans;
