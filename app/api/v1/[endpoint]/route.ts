@@ -335,7 +335,9 @@ export async function POST(request: Request, context: { params: Promise<{ endpoi
                 }
             }
 
-            const { provider: _provider, lastStatusCheckAt: _lastStatusCheckAt, ...publicTransaction } = transaction;
+            const publicTransaction = { ...transaction } as Record<string, any>;
+            delete publicTransaction.provider;
+            delete publicTransaction.lastStatusCheckAt;
             return NextResponse.json({ status: 'success', data: publicTransaction });
         } catch (error) {
             console.error('Public API transaction lookup failed:', error);
