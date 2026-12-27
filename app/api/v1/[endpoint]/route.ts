@@ -44,14 +44,23 @@ function publicServiceResponse(body: unknown, status: number) {
 function outcomeOf(response: unknown): 'success' | 'failed' | 'processing' {
     if (!response || typeof response !== 'object') return 'processing';
     const value = response as Record<string, any>;
+    const data = value.data && typeof value.data === 'object' ? value.data as Record<string, any> : {};
     const status = String(value.status || '').trim().toLowerCase();
-    const message = String(value.message || value.detail || '').toLowerCase();
-    if (['success', 'successful', 'completed'].includes(status) || value.success === true) return 'success';
+    const nestedStatus = String(data.status || data.order_status || data.transaction_status || '').trim().toLowerCase();
+    const message = String(value.message || value.detail || data.message || '').toLowerCase();
     // The Inlomax public wrapper labels transport failures as "failed". A lost
     // response is not proof that the supplier did not process the order.
     if (/(unable to reach|timed? out|timeout|network error|fetch failed|connection reset|socket hang up)/i.test(message)) return 'processing';
+
+    // Some suppliers wrap an order-level pending/failed result in an outer
+    // successful HTTP/API envelope. Prefer an explicit nested business status.
+    if (['pending', 'processing', 'queued'].includes(nestedStatus)) return 'processing';
+    if (['error', 'failed', 'fail', 'failure', 'rejected', 'cancelled', 'canceled'].includes(nestedStatus)) return 'failed';
+    if (['success', 'successful', 'completed', 'complete'].includes(nestedStatus)) return 'success';
+
     if (['pending', 'processing', 'queued'].includes(status)) return 'processing';
     if (['error', 'failed', 'fail', 'failure', 'rejected', 'cancelled', 'canceled'].includes(status) || value.success === false) return 'failed';
+    if (['success', 'successful', 'completed', 'complete'].includes(status) || value.success === true) return 'success';
     return 'processing';
 }
 
