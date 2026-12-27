@@ -90,12 +90,14 @@ export async function getPublicApiCatalog(): Promise<PublicApiCatalog> {
             ...selectVtuProviders(providerConfig, 'ELECTRICITY'),
             ...electricityNetworks.flatMap((network) => selectVtuProviders(providerConfig, 'ELECTRICITY', network)),
         ])];
-        const [billamCable, billamElectricity] = await Promise.all([
-            cableProviders.includes('billam') ? getBillamCablePlans() : Promise.resolve([]),
-            electricityProviders.includes('billam') ? getBillamElectricityProviders() : Promise.resolve([]),
-        ]);
         const existingCable = Array.isArray(rawData.cablePlans) ? rawData.cablePlans : [];
         const existingElectricity = Array.isArray(rawData.electricity) ? rawData.electricity : [];
+        const alreadyHasBillamCable = existingCable.some((plan: any) => String(plan?.provider || '').toLowerCase() === 'billam');
+        const alreadyHasBillamElectricity = existingElectricity.some((plan: any) => String(plan?.provider || '').toLowerCase() === 'billam');
+        const [billamCable, billamElectricity] = await Promise.all([
+            cableProviders.includes('billam') && !alreadyHasBillamCable ? getBillamCablePlans() : Promise.resolve([]),
+            electricityProviders.includes('billam') && !alreadyHasBillamElectricity ? getBillamElectricityProviders() : Promise.resolve([]),
+        ]);
         rawData.cablePlans = [...existingCable, ...billamCable].filter((plan: any, index: number, all: any[]) => {
             const provider = String(plan?.provider || 'inlomax').toLowerCase();
             const network = String(plan?.cable || plan?.network || '').toUpperCase();
