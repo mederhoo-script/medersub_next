@@ -73,6 +73,8 @@ const receiptRows = (tx: TransactionReceipt): ReceiptRow[] => [
     ...(tx.meta?.admin_action ? ([['Adjustment', tx.meta.admin_adjustment === 'credit' ? 'Admin wallet credit' : 'Admin wallet debit'], ...(tx.meta.note ? [['Admin note', String(tx.meta.note)] as ReceiptRow] : [])] as ReceiptRow[]) : []),
     ...(tx.meta?.payment_source ? ([['Payment Source', tx.meta.payment_source]] as ReceiptRow[]) : []),
     ...(tx.meta?.network ? ([['Network / Provider', tx.meta.network]] as ReceiptRow[]) : []),
+    ...(tx.meta?.plan_name || tx.meta?.data_plan ? ([['Plan', String(tx.meta.plan_name || tx.meta.data_plan)]] as ReceiptRow[]) : []),
+    ...(tx.meta?.validity ? ([['Validity', String(tx.meta.validity)]] as ReceiptRow[]) : []),
     ...(tx.meta?.mobile ? ([['Customer / Meter / IUC', tx.meta.mobile]] as ReceiptRow[]) : []),
     ...(tx.meta?.order_uid ? ([['Billam Order ID', String(tx.meta.order_uid)]] as ReceiptRow[]) : []),
     ...(tx.meta?.customer_name ? ([['Customer Name', String(tx.meta.customer_name)]] as ReceiptRow[]) : []),

@@ -8,7 +8,6 @@ import {
     validateBillamCable,
     validateBillamMeter,
 } from '@/lib/vtu-providers';
-import { calculateProviderDataProfit } from '@/utils/pricing';
 import { customerFacingProviderResponse } from '@/lib/provider-messages';
 import {
     authenticatePublicApi,
@@ -450,13 +449,7 @@ export async function POST(request: Request, context: { params: Promise<{ endpoi
         if (!plan) return failed('The selected plan is no longer available. Refresh GET /api/v1/services.', 409);
         const basePrice = Number(plan.amount);
         if (!Number.isFinite(basePrice) || basePrice <= 0) return failed('The selected plan has no valid API selling price.', 409);
-        const providerExtra = calculateProviderDataProfit(
-            String(route.plan?.dataPlan || ''),
-            route.provider,
-            route.network || '',
-            { provider_data_profit: catalog.providerConfig.providerDataProfit },
-        );
-        const charge = Number((basePrice + Math.max(0, Number(providerExtra) || 0)).toFixed(2));
+        const charge = Number(basePrice.toFixed(2));
 
         return executeWalletPurchase({
             userId,
@@ -465,7 +458,16 @@ export async function POST(request: Request, context: { params: Promise<{ endpoi
             endpoint,
             serviceType: 'DATA',
             route,
-            meta: { api_service_id: serviceID, mobile_number: mobileNumber, plan_name: route.plan?.dataPlan || null },
+            meta: {
+                api_service_id: serviceID,
+                service_type: 'DATA',
+                mobile: mobileNumber,
+                mobile_number: mobileNumber,
+                plan_name: route.plan?.dataPlan || null,
+                data_plan: route.plan?.dataPlan || null,
+                validity: route.plan?.validity || null,
+                data_type: route.plan?.dataType || null,
+            },
             purchase: (providerRequestId) => purchaseWithVtuProvider(route.provider, {
                 serviceType: 'DATA',
                 network: route.network,
