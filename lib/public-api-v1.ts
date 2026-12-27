@@ -1,5 +1,6 @@
 import { supabaseAdmin } from '@/lib/supabase-admin';
 import { applyServiceMarkup, publicApiPricing } from '@/lib/public-api';
+import { calculateProviderDataProfit } from '@/utils/pricing';
 import {
     getConfiguredServices,
     getBillamCablePlans,
