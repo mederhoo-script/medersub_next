@@ -50,8 +50,8 @@ function outcomeOf(response: unknown): 'success' | 'failed' | 'processing' {
     // The Inlomax public wrapper labels transport failures as "failed". A lost
     // response is not proof that the supplier did not process the order.
     if (/(unable to reach|timed? out|timeout|network error|fetch failed|connection reset|socket hang up)/i.test(message)) return 'processing';
-    if (['error', 'failed', 'fail', 'failure', 'rejected', 'cancelled', 'canceled'].includes(status) || value.success === false) return 'failed';
     if (['pending', 'processing', 'queued'].includes(status)) return 'processing';
+    if (['error', 'failed', 'fail', 'failure', 'rejected', 'cancelled', 'canceled'].includes(status) || value.success === false) return 'failed';
     return 'processing';
 }
 
