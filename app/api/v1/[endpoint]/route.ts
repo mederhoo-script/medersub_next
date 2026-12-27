@@ -44,7 +44,11 @@ function outcomeOf(response: unknown): 'success' | 'failed' | 'processing' {
     if (!response || typeof response !== 'object') return 'processing';
     const value = response as Record<string, any>;
     const status = String(value.status || '').trim().toLowerCase();
+    const message = String(value.message || value.detail || '').toLowerCase();
     if (['success', 'successful', 'completed'].includes(status) || value.success === true) return 'success';
+    // The Inlomax public wrapper labels transport failures as "failed". A lost
+    // response is not proof that the supplier did not process the order.
+    if (/(unable to reach|timed? out|timeout|network error|fetch failed|connection reset|socket hang up)/i.test(message)) return 'processing';
     if (['error', 'failed', 'fail', 'failure', 'rejected', 'cancelled', 'canceled'].includes(status) || value.success === false) return 'failed';
     if (['pending', 'processing', 'queued'].includes(status)) return 'processing';
     return 'processing';
