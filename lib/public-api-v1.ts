@@ -2,6 +2,8 @@ import { supabaseAdmin } from '@/lib/supabase-admin';
 import { applyServiceMarkup, publicApiPricing } from '@/lib/public-api';
 import {
     getConfiguredServices,
+    getBillamCablePlans,
+    getBillamElectricityProviders,
     normalizeNetworkName,
     normalizeVtuProviderConfig,
     selectVtuProviders,
@@ -76,6 +78,39 @@ function mapPublicPlans(value: unknown, defaultProvider?: string) {
 export async function getPublicApiCatalog(): Promise<PublicApiCatalog> {
     const raw = (await getConfiguredServices()) as CatalogResponse;
     const providerConfig = normalizeVtuProviderConfig(raw?.data?.providerConfig);
+    const rawData = raw?.data;
+    if (rawData && typeof rawData === 'object') {
+        const cableNetworks = Object.keys(providerConfig.routes.CABLE || {});
+        const electricityNetworks = Object.keys(providerConfig.routes.ELECTRICITY || {});
+        const cableProviders = [...new Set([
+            ...selectVtuProviders(providerConfig, 'CABLE'),
+            ...cableNetworks.flatMap((network) => selectVtuProviders(providerConfig, 'CABLE', network)),
+        ])];
+        const electricityProviders = [...new Set([
+            ...selectVtuProviders(providerConfig, 'ELECTRICITY'),
+            ...electricityNetworks.flatMap((network) => selectVtuProviders(providerConfig, 'ELECTRICITY', network)),
+        ])];
+        const [billamCable, billamElectricity] = await Promise.all([
+            cableProviders.includes('billam') ? getBillamCablePlans() : Promise.resolve([]),
+            electricityProviders.includes('billam') ? getBillamElectricityProviders() : Promise.resolve([]),
+        ]);
+        const existingCable = Array.isArray(rawData.cablePlans) ? rawData.cablePlans : [];
+        const existingElectricity = Array.isArray(rawData.electricity) ? rawData.electricity : [];
+        rawData.cablePlans = [...existingCable, ...billamCable].filter((plan: any, index: number, all: any[]) => {
+            const provider = String(plan?.provider || 'inlomax').toLowerCase();
+            const network = String(plan?.cable || plan?.network || '').toUpperCase();
+            const selected = selectVtuProviders(providerConfig, 'CABLE', network || undefined).includes(provider);
+            const key = provider + ':' + String(plan?.serviceID || '') + ':' + network;
+            return selected && all.findIndex((item: any) => String(item?.provider || 'inlomax').toLowerCase() + ':' + String(item?.serviceID || '') + ':' + String(item?.cable || item?.network || '').toUpperCase() === key) === index;
+        });
+        rawData.electricity = [...existingElectricity, ...billamElectricity].filter((plan: any, index: number, all: any[]) => {
+            const provider = String(plan?.provider || 'inlomax').toLowerCase();
+            const network = String(plan?.disco || plan?.network || plan?.serviceID || '').toUpperCase();
+            const selected = selectVtuProviders(providerConfig, 'ELECTRICITY', network || undefined).includes(provider);
+            const key = provider + ':' + String(plan?.serviceID || '') + ':' + network;
+            return selected && all.findIndex((item: any) => String(item?.provider || 'inlomax').toLowerCase() + ':' + String(item?.serviceID || '') + ':' + String(item?.disco || item?.network || item?.serviceID || '').toUpperCase() === key) === index;
+        });
+    }
     const marked = applyServiceMarkup(raw, await publicApiPricing()) as CatalogResponse;
     const data = marked?.data;
     if (data && typeof data === 'object') {
