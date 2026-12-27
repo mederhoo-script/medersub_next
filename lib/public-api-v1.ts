@@ -166,8 +166,9 @@ export function resolvePublicApiService(
     const requested = normalizeNetworkName(requestedNetwork);
 
     if (serviceType === 'AIRTIME') {
-        const network = requested || NETWORK_BY_AIRTIME_ID[serviceID];
-        if (!network || (NETWORK_BY_AIRTIME_ID[serviceID] && requested && NETWORK_BY_AIRTIME_ID[serviceID] !== requested)) return null;
+        const mappedNetwork = NETWORK_BY_AIRTIME_ID[serviceID];
+        const network = requested || mappedNetwork;
+        if (!mappedNetwork || !network || mappedNetwork !== network) return null;
         if (!selectedProvider(catalog.providerConfig, serviceType, provider, network)) return null;
         return { provider, providerCode, serviceID, providerServiceID: serviceID, network };
     }
