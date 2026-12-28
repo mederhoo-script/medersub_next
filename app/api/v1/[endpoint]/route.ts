@@ -46,7 +46,7 @@ function outcomeOf(response: unknown): 'success' | 'failed' | 'processing' {
     const value = response as Record<string, any>;
     const data = value.data && typeof value.data === 'object' ? value.data as Record<string, any> : {};
     const status = String(value.status || '').trim().toLowerCase();
-    const nestedStatus = String(data.status || data.order_status || data.transaction_status || '').trim().toLowerCase();
+    const nestedStatus = String(data.order?.status || data.data?.order?.status || data.status || data.order_status || data.transaction_status || '').trim().toLowerCase();
     const message = String(value.message || value.detail || data.message || '').toLowerCase();
     // The Inlomax public wrapper labels transport failures as "failed". A lost
     // response is not proof that the supplier did not process the order.
@@ -68,7 +68,7 @@ function providerReference(response: unknown) {
     if (!response || typeof response !== 'object') return null;
     const value = response as Record<string, any>;
     const data = value.data && typeof value.data === 'object' ? value.data as Record<string, any> : {};
-    const reference = data.order_uid || data.reference || data.transaction_id || data.transid || data.transactionReference || data.ref || value.order_uid || value.reference;
+    const reference = data.order?.order_uid || data.data?.order?.order_uid || data.order_uid || data.reference || data.transaction_id || data.transid || data.transactionReference || data.ref || value.order_uid || value.reference;
     return typeof reference === 'string' && reference.trim() ? reference.trim() : null;
 }
 
@@ -78,7 +78,7 @@ function reconciliationOutcome(provider: string, response: unknown): 'success' |
     const data = value.data && typeof value.data === 'object' ? value.data as Record<string, any> : {};
     const status = String(
         provider === 'billam'
-            ? data.status || data.order_status || data.transaction_status || ''
+            ? data.order?.status || data.data?.order?.status || data.status || data.order_status || data.transaction_status || ''
             : data.status || value.status || '',
     ).trim().toLowerCase();
     if (['success', 'successful', 'completed', 'complete'].includes(status)) return 'success';
