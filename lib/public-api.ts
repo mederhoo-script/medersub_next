@@ -79,6 +79,7 @@ export function requirePositiveNumber(body: ApiPayload, name: string) {
 
 type GeneralSettings = PricingSettings & {
     public_api_education_profit_per_pin?: number | string;
+    public_api_recharge_pin_markup?: number | string;
     public_api_data_profit_by_network?: PricingSettings['data_profit_by_network'];
 };
 
@@ -106,6 +107,7 @@ export async function publicApiPricing(): Promise<PricingSettings> {
     };
     const pricing: Record<string, unknown> = {
         education_profit_per_pin: settings.public_api_education_profit_per_pin ?? 20,
+        recharge_pin_profit_per_pin: Math.max(0, Number(settings.public_api_recharge_pin_markup) || 0),
         data_profit_by_network: settings.public_api_data_profit_by_network ?? {},
     };
     for (const bucket of buckets) {
@@ -144,6 +146,15 @@ export function applyServiceMarkup(response: unknown, pricing: PricingSettings) 
             return 'amount' in item
                 ? { ...item, amount: markedAmount(item.amount, educationProfitPerPin(pricing)) }
                 : item;
+        });
+    }
+
+    if (Array.isArray(data.rechargePinPlans)) {
+        const profitPerPin = Math.max(0, Number((pricing as PricingSettings & { recharge_pin_profit_per_pin?: number }).recharge_pin_profit_per_pin) || 0);
+        data.rechargePinPlans = data.rechargePinPlans.map((plan) => {
+            if (!plan || typeof plan !== 'object') return plan;
+            const item = plan as ApiPayload;
+            return 'amount' in item ? { ...item, amount: markedAmount(item.amount, profitPerPin) } : item;
         });
     }
 

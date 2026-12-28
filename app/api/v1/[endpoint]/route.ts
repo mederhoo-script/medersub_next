@@ -4,6 +4,7 @@ import { publicInlomax } from '@/lib/inlomax';
 import {
     getBillamAirtimeRate,
     getBillamOrder,
+    getBillamRechargePinOrder,
     purchaseWithVtuProvider,
     validateBillamCable,
     validateBillamMeter,
@@ -28,7 +29,7 @@ import {
 export const dynamic = 'force-dynamic';
 
 const endpoints = new Set(['services', 'balance', 'airtime', 'data', 'validatecable', 'subcable', 'validatemeter', 'payelectric', 'education', 'rechargepin', 'transaction']);
-const purchases = new Set(['airtime', 'data', 'subcable', 'payelectric', 'education']);
+const purchases = new Set(['airtime', 'data', 'subcable', 'payelectric', 'education', 'rechargepin']);
 
 function failed(message: string, status: number) {
     return NextResponse.json({ status: 'failed', message }, { status });
@@ -284,10 +285,6 @@ export async function POST(request: Request, context: { params: Promise<{ endpoi
 
     const body = await bodyFor(request);
     if (!body) return failed('Request body must be a JSON object', 400);
-    if (endpoint === 'rechargepin') {
-        return failed('Recharge PIN has no provider-selection route in the main platform configuration, so it is not available through the public API.', 409);
-    }
-
     if (endpoint === 'transaction') {
         const reference = requireString(body, 'reference');
         if (!reference) return failed('reference is required', 400);
@@ -305,7 +302,9 @@ export async function POST(request: Request, context: { params: Promise<{ endpoi
                 const checkedAt = new Date().toISOString();
                 try {
                     let supplierStatus: unknown = null;
-                    if (transaction.provider === 'billam' && /^RS[A-Z]_/.test(String(transaction.providerReference))) {
+                    if (transaction.provider === 'billam' && /^RPR_/.test(String(transaction.providerReference))) {
+                        supplierStatus = await getBillamRechargePinOrder(String(transaction.providerReference));
+                    } else if (transaction.provider === 'billam' && /^RS[A-Z]_/.test(String(transaction.providerReference))) {
                         supplierStatus = await getBillamOrder(String(transaction.providerReference));
                     } else if (transaction.provider === 'inlomax') {
                         supplierStatus = await publicInlomax.getTransaction(String(transaction.providerReference));
@@ -587,6 +586,40 @@ export async function POST(request: Request, context: { params: Promise<{ endpoi
                 meterType,
                 amount,
                 requestId: providerRequestId,
+                publicApi: true,
+            }),
+        });
+    }
+
+    if (endpoint === 'rechargepin') {
+        const quantity = requirePositiveNumber(body, 'quantity');
+        if (!quantity || !Number.isInteger(quantity)) return failed('A whole-number quantity is required.', 400);
+        const route = resolvePublicApiService(catalog, 'RECHARGE_PIN', serviceID, network);
+        if (!route || route.provider !== 'billam') return failed('Recharge PIN service is unavailable or Billam is not enabled in the main platform. Refresh GET /api/v1/services.', 400);
+        const plan = publicPlan(catalog, 'rechargePinPlans', serviceID);
+        const unitPrice = Number(route.plan?.amount);
+        const unitCharge = Number(plan?.amount);
+        const minimum = Math.max(1, Number(route.plan?.minQuantity || 1));
+        const maximum = Math.min(60, Number(route.plan?.maxQuantity || 60));
+        if (!Number.isFinite(unitPrice) || unitPrice <= 0 || !Number.isFinite(unitCharge) || unitCharge <= 0) return failed('The selected Recharge PIN plan has no valid API selling price.', 409);
+        if (quantity < minimum || quantity > maximum) return failed(`Quantity must be between ${minimum} and ${maximum} for this Recharge PIN plan.`, 400);
+        const charge = Number((unitCharge * quantity).toFixed(2));
+        return executeWalletPurchase({
+            userId,
+            requestId: purchaseRequestId,
+            charge,
+            endpoint,
+            serviceType: 'RECHARGE_PIN',
+            route,
+            meta: { api_service_id: serviceID, provider_service_id: route.providerServiceID || route.serviceID, quantity, purchase_amount: unitPrice * quantity, network: route.network, denomination: Number(route.serviceID) },
+            purchase: (providerRequestId) => purchaseWithVtuProvider(route.provider, {
+                serviceType: 'RECHARGE_PIN',
+                network: route.network,
+                serviceID: route.serviceID,
+                mobileNumber: '',
+                quantity,
+                requestId: providerRequestId,
+                businessName: typeof body.businessName === 'string' ? body.businessName.trim().slice(0, 80) : undefined,
                 publicApi: true,
             }),
         });
