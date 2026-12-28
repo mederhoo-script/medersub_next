@@ -469,6 +469,7 @@ export async function POST(request: Request, context: { params: Promise<{ endpoi
                 mobileNumber,
                 amount,
                 requestId: providerRequestId,
+                publicApi: true,
                 portedNumber,
             }),
         });
@@ -511,6 +512,7 @@ export async function POST(request: Request, context: { params: Promise<{ endpoi
                 providerServiceID: route.providerServiceID,
                 mobileNumber,
                 requestId: providerRequestId,
+                publicApi: true,
                 portedNumber,
             }),
         });
@@ -543,6 +545,7 @@ export async function POST(request: Request, context: { params: Promise<{ endpoi
                 providerServiceID: route.providerServiceID,
                 mobileNumber: iucNum,
                 requestId: providerRequestId,
+                publicApi: true,
             }),
         });
     }
@@ -584,6 +587,7 @@ export async function POST(request: Request, context: { params: Promise<{ endpoi
                 meterType,
                 amount,
                 requestId: providerRequestId,
+                publicApi: true,
             }),
         });
     }
@@ -612,6 +616,7 @@ export async function POST(request: Request, context: { params: Promise<{ endpoi
                 mobileNumber: '',
                 quantity,
                 requestId: providerRequestId,
+                publicApi: true,
             }),
         });
     }
