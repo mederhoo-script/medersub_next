@@ -82,7 +82,7 @@ function mapPublicPlans(value: unknown, defaultProvider?: string, includeNetwork
 
 /** Build a public-only catalogue. Supplier configuration and supplier-only fields never leave the server. */
 export async function getPublicApiCatalog(): Promise<PublicApiCatalog> {
-    const raw = (await getConfiguredServices()) as CatalogResponse;
+    const raw = (await getConfiguredServices({ allowPartialCatalog: true, includeRechargePinPlans: false })) as CatalogResponse;
     const providerConfig = normalizeVtuProviderConfig(raw?.data?.providerConfig);
     const rawData = raw?.data;
     if (rawData && typeof rawData === 'object') {
