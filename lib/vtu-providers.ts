@@ -403,8 +403,12 @@ export async function getBillamRechargePinPlans() {
     });
 }
 
-export async function getConfiguredServices() {
+export async function getConfiguredServices(options: { allowPartialCatalog?: boolean; includeRechargePinPlans?: boolean } = {}) {
     const data = await inlomax.getServices();
+    const inlomaxAvailable = Boolean(data && typeof data === 'object' && (data as any).status !== 'error' && (data as any).data && typeof (data as any).data === 'object');
+    if (!inlomaxAvailable && options.allowPartialCatalog && data && typeof data === 'object') {
+        (data as any).data = { airtime: [], dataPlans: [], cablePlans: [], electricity: [], education: [] };
+    }
     const { data: providerSetting } = await supabaseAdmin.from('system_settings').select('value').eq('key', 'vtu_provider_config').maybeSingle();
     const providerConfig = normalizeVtuProviderConfig(providerSetting?.value);
     const networks = ['MTN', 'GLO', 'AIRTEL', 'T2MOBILE'];
@@ -419,7 +423,7 @@ export async function getConfiguredServices() {
         selectedAirtimeProviders.includes('billam') ? getBillamAirtimeNetworks() : Promise.resolve([]),
         selectedCableProviders.includes('billam') ? getBillamCablePlans() : Promise.resolve(null),
         selectedElectricityProviders.includes('billam') ? getBillamElectricityProviders() : Promise.resolve(null),
-        getBillamRechargePinPlans(),
+        options.includeRechargePinPlans === false || !providerConfig.enabledProviders.includes('billam') ? Promise.resolve(null) : getBillamRechargePinPlans(),
     ]);
     const inlomaxPlans = Array.isArray(data?.data?.dataPlans) ? data.data.dataPlans : [];
     const smeApiPlans = normalizeSmeApiDataPlans(smeApiDataPlans).map((plan: any) => ({ ...plan, provider: 'smeapi' }));
@@ -450,6 +454,19 @@ export async function getConfiguredServices() {
         data.data.billamAirtimeNetworks = billamAirtimeNetworks || [];
     } else if (data && typeof data === 'object') {
         data.data = { rechargePinPlans: rechargePinPlans || [], providerConfig, billamAirtimeNetworks: billamAirtimeNetworks || [] };
+    }
+    // The public catalogue can still serve independently configured suppliers when Inlomax is temporarily unavailable.
+    // Keep the default dashboard behavior unchanged; partial responses are opt-in for the public API only.
+    if (!inlomaxAvailable && options.allowPartialCatalog && data && typeof data === 'object') {
+        const partial = (data as any).data || {};
+        const hasAvailableServices = ['dataPlans', 'cablePlans', 'electricity', 'education', 'rechargePinPlans', 'billamAirtimeNetworks']
+            .some((key) => Array.isArray(partial[key]) && partial[key].length > 0);
+        if (hasAvailableServices) {
+            (data as any).status = 'success';
+            (data as any).message = 'Available supplier services fetched successfully';
+        } else {
+            delete (data as any).data;
+        }
     }
     return data;
 }
