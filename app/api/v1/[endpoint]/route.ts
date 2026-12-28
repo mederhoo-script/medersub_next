@@ -82,7 +82,7 @@ function reconciliationOutcome(provider: string, response: unknown): 'success' |
             : data.status || value.status || '',
     ).trim().toLowerCase();
     if (['success', 'successful', 'completed', 'complete'].includes(status)) return 'success';
-    if (['failed', 'failure', 'rejected', 'cancelled', 'canceled'].includes(status)) return 'failed';
+    if (['failed', 'failure', 'rejected', 'cancelled', 'canceled', 'expired', 'released'].includes(status)) return 'failed';
     return 'processing';
 }
 
@@ -554,6 +554,12 @@ export async function POST(request: Request, context: { params: Promise<{ endpoi
         if (!meterNum || !meterType || !amount) return failed('meterNum, meterType, and amount are required', 400);
         const route = resolvePublicApiService(catalog, 'ELECTRICITY', serviceID, network);
         if (!route) return failed('Service ID is invalid or its provider is not selected. Refresh GET /api/v1/services.', 400);
+        if (route.provider === 'billam') {
+            const minimum = Number(route.plan?.minAmount || 100);
+            const maximum = Number(route.plan?.maxAmount || 50000);
+            if (amount < minimum) return failed(`Billam's minimum electricity payment is ₦${minimum.toLocaleString('en-NG')}.`, 400);
+            if (amount > maximum) return failed(`Billam's maximum electricity payment is ₦${maximum.toLocaleString('en-NG')}.`, 400);
+        }
         const general = await getPublicApiGeneralSettings();
         const markup = providerProfit(catalog, route.provider)
             + Math.max(0, Number(general.public_api_electricity_markup) || 0);
