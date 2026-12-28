@@ -1,5 +1,5 @@
 import { randomBytes } from 'crypto';
-import { inlomax } from '@/lib/inlomax';
+import { inlomax, publicInlomax } from '@/lib/inlomax';
 import { supabaseAdmin } from '@/lib/supabase-admin';
 
 export type VtuServiceType = 'AIRTIME' | 'DATA' | 'CABLE' | 'ELECTRICITY' | 'EDUCATION' | 'RECHARGE_PIN';
@@ -26,6 +26,8 @@ type PurchaseInput = {
     portedNumber?: boolean;
     businessName?: string;
     phone?: string;
+    /** Use the API-safe Inlomax wrapper so transport failures remain pending. */
+    publicApi?: boolean;
 };
 
 const DEFAULT_CONFIG: VtuProviderConfig = {
@@ -153,6 +155,13 @@ export async function purchaseWithVtuProvider(provider: string, input: PurchaseI
     }
 
     if (provider === 'inlomax') {
+        if (input.publicApi) {
+            if (input.serviceType === 'AIRTIME') return publicInlomax.purchaseAirtime(input.mobileNumber, input.amount || 0, input.serviceID, input.requestId || generatedVtuReference(input.serviceType));
+            if (input.serviceType === 'DATA') return publicInlomax.purchaseData(input.mobileNumber, input.serviceID, input.requestId || generatedVtuReference(input.serviceType));
+            if (input.serviceType === 'CABLE') return publicInlomax.purchaseCable(input.mobileNumber, input.serviceID, input.requestId || generatedVtuReference(input.serviceType));
+            if (input.serviceType === 'ELECTRICITY') return publicInlomax.payElectricity(input.mobileNumber, input.serviceID, input.meterType || 1, input.amount || 0, input.requestId || generatedVtuReference(input.serviceType));
+            if (input.serviceType === 'EDUCATION') return publicInlomax.purchaseEducation(input.serviceID, input.quantity || 1, input.requestId || generatedVtuReference(input.serviceType));
+        }
         if (input.serviceType === 'AIRTIME') return inlomax.purchaseAirtime(input.mobileNumber, input.amount || 0, input.serviceID, input.requestId);
         if (input.serviceType === 'DATA') return inlomax.purchaseData(input.mobileNumber, input.serviceID, input.requestId || generatedVtuReference(input.serviceType));
         if (input.serviceType === 'CABLE') return inlomax.purchaseCable(input.mobileNumber, input.serviceID, input.requestId);
