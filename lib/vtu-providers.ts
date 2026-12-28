@@ -340,7 +340,12 @@ export async function getBillamAirtimeRate(network?: string) {
     const rate = rates.find((item: any) => normalizeNetworkName(item?.network || item?.name) === normalized);
     const discountPercent = Number(rate?.discount_percent);
     if (!rate || !Number.isFinite(discountPercent) || discountPercent < 0) return null;
-    return { ...calculateBillamAirtimeSplit(discountPercent), discountPercent };
+    return {
+        ...calculateBillamAirtimeSplit(discountPercent),
+        discountPercent,
+        minAmount: Number(rate.min_amount || 0),
+        maxAmount: Number(rate.max_amount || 0),
+    };
 }
 
 export async function getBillamCablePlans() {
