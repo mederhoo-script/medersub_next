@@ -82,7 +82,7 @@ function mapPublicPlans(value: unknown, defaultProvider?: string, includeNetwork
 
 /** Build a public-only catalogue. Supplier configuration and supplier-only fields never leave the server. */
 export async function getPublicApiCatalog(): Promise<PublicApiCatalog> {
-    const raw = (await getConfiguredServices({ allowPartialCatalog: true, includeRechargePinPlans: false })) as CatalogResponse;
+    const raw = (await getConfiguredServices({ allowPartialCatalog: true, includeRechargePinPlans: true })) as CatalogResponse;
     const providerConfig = normalizeVtuProviderConfig(raw?.data?.providerConfig);
     const rawData = raw?.data;
     if (rawData && typeof rawData === 'object') {
@@ -142,6 +142,14 @@ export async function getPublicApiCatalog(): Promise<PublicApiCatalog> {
         data.cablePlans = mapPublicPlans(data.cablePlans);
         data.electricity = mapPublicPlans(data.electricity);
         data.education = mapPublicPlans(data.education, 'inlomax');
+        data.rechargePinPlans = mapPublicPlans(data.rechargePinPlans, 'billam', true);
+        if (Array.isArray(data.rechargePinPlans)) {
+            const billamProfit = Math.max(0, Number(providerConfig.providerProfit?.billam) || 0);
+            data.rechargePinPlans = data.rechargePinPlans.map((plan: any) => {
+                const amount = Number(String(plan?.amount ?? '').replace(/,/g, ''));
+                return plan && Number.isFinite(amount) ? { ...plan, amount: Number((amount + billamProfit).toFixed(2)) } : plan;
+            });
+        }
         const airtimeNetworkIds: Record<string, string> = { MTN: '1', AIRTEL: '2', GLO: '3', T2MOBILE: '4' };
         data.airtimeServices = Object.entries(airtimeNetworkIds).flatMap(([network, id]) =>
             selectVtuProviders(providerConfig, 'AIRTIME', network).flatMap((provider) => {
@@ -149,9 +157,6 @@ export async function getPublicApiCatalog(): Promise<PublicApiCatalog> {
                 return code ? [{ network, name: network, serviceID: code + '_' + id }] : [];
             }),
         );
-        // Recharge PIN has no provider-selection route in the main platform configuration.
-        // Do not publish a hardcoded Billam route from the public API.
-        delete data.rechargePinPlans;
         delete data.providerConfig;
         delete data.billamAirtimeNetworks;
     }
@@ -177,7 +182,7 @@ function findPlan(plans: unknown, provider: string, serviceID: string, network?:
 /** Resolve a prefixed API ID only when that provider is currently selected for the same service/network. */
 export function resolvePublicApiService(
     catalog: PublicApiCatalog,
-    serviceType: Exclude<VtuServiceType, 'RECHARGE_PIN'>,
+    serviceType: VtuServiceType,
     publicServiceID: string,
     requestedNetwork?: string,
 ): PublicApiResolvedService | null {
@@ -239,6 +244,17 @@ export function resolvePublicApiService(
             network: network || undefined,
             plan,
         };
+    }
+
+    if (serviceType === 'RECHARGE_PIN') {
+        // The dashboard's existing Recharge PIN flow is Billam-only. Plans are
+        // exposed only when Billam is enabled and its live catalogue is available.
+        if (provider !== 'billam' || !catalog.providerConfig.enabledProviders.includes('billam')) return null;
+        const plan = findPlan(data.rechargePinPlans, provider, serviceID, requested, 'billam');
+        if (!plan) return null;
+        const network = normalizeNetworkName(String(plan.network || requested));
+        if (!network) return null;
+        return { provider, providerCode, serviceID, providerServiceID: String(plan.providerServiceID || plan.serviceID), network, plan };
     }
 
     if (serviceType === 'EDUCATION') {
