@@ -435,6 +435,9 @@ export default function SettingsPage() {
                                 <label className="block text-sm font-medium text-gray-700">Cable markup (₦)
                                     <input type="number" min="0" step="0.01" value={config.public_api_cable_markup ?? 0} onChange={(e) => setConfig({ ...config, public_api_cable_markup: Math.max(0, Number(e.target.value) || 0) })} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2" />
                                 </label>
+                                <label className="block text-sm font-medium text-gray-700">Recharge PIN extra profit per PIN (₦)
+                                    <input type="number" min="0" step="0.01" value={config.public_api_recharge_pin_markup ?? 0} onChange={(e) => setConfig({ ...config, public_api_recharge_pin_markup: Math.max(0, Number(e.target.value) || 0) })} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2" />
+                                </label>
                                 <label className="block text-sm font-medium text-gray-700">Electricity markup (₦)
                                     <input type="number" min="0" step="0.01" value={config.public_api_electricity_markup ?? 0} onChange={(e) => setConfig({ ...config, public_api_electricity_markup: Math.max(0, Number(e.target.value) || 0) })} className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2" />
                                 </label>
