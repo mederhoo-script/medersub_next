@@ -231,20 +231,25 @@ async function requestBillam(endpoint: string, options: { method?: 'GET' | 'POST
         signal: AbortSignal.timeout(20000),
     });
     const result = await response.json().catch(() => ({ success: false, error: 'Billam returned an invalid response.' }));
-    if (response.status === 202 || result?.status === 'pending' || result?.error === 'purchase_processing') {
-        return { status: 'pending', message: 'Your Billam order is being processed. Do not submit it again; check transaction history for updates.', data: result, httpStatus: response.status };
+    // Billam's reseller API nests the authoritative order state and order_uid
+    // under { order: { status, order_uid } }; the top-level success flag only
+    // confirms that the API request was accepted.
+    const order = result?.order && typeof result.order === 'object' ? result.order : result?.data?.order;
+    const providerStatus = String(order?.status || result?.status || '').trim().toLowerCase();
+    const pendingStatuses = ['pending', 'processing', 'queued'];
+    const failedStatuses = ['error', 'failed', 'fail', 'failure', 'rejected', 'cancelled', 'canceled', 'expired', 'released'];
+    if (response.status === 202 || pendingStatuses.includes(providerStatus) || result?.error === 'purchase_processing') {
+        return { status: 'pending', message: String(result?.message || 'Your Billam order is being processed. Do not submit it again; check transaction history for updates.'), data: result, httpStatus: response.status };
     }
-    const providerStatus = String(result?.status || '').trim().toLowerCase();
-    const explicitlyFailed = ['error', 'failed', 'fail', 'failure', 'rejected', 'cancelled', 'canceled'].includes(providerStatus);
-    if (!response.ok || result?.success === false || explicitlyFailed) {
+    if (!response.ok || result?.success === false || failedStatuses.includes(providerStatus)) {
         return {
             status: 'error',
-            message: String(result?.message || result?.error || result?.detail || `Billam request failed (HTTP ${response.status}).`),
+            message: String(result?.message || order?.message || result?.error || result?.detail || `Billam request failed (HTTP ${response.status}).`),
             data: result,
             httpStatus: response.status,
         };
     }
-    return { status: 'success', message: String(result?.message || 'Billam purchase completed.'), data: result, httpStatus: response.status };
+    return { status: 'success', message: String(result?.message || order?.message || 'Billam purchase completed.'), data: result, httpStatus: response.status };
 }
 
 export async function getBillamWallet() {
