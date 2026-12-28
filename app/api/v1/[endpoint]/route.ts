@@ -428,13 +428,21 @@ export async function POST(request: Request, context: { params: Promise<{ endpoi
 
         const general = await getPublicApiGeneralSettings();
         let discount = 0;
-        const markup = providerProfit(catalog, route.provider, 'airtime')
-            + Math.max(0, Number(general.public_api_airtime_markup) || 0);
+        const apiMarkup = Math.max(0, Number(general.public_api_airtime_markup) || 0);
+        let markup = apiMarkup;
         if (route.provider === 'billam') {
             const rate = await getBillamAirtimeRate(route.network);
             if (!rate) return failed('Billam airtime rates are unavailable right now.', 503);
+            const minimum = Number(rate.minAmount || 0);
+            const maximum = Number(rate.maxAmount || 0);
+            if (minimum > 0 && amount < minimum) return failed(`Billam's minimum ${route.network} airtime purchase is ₦${minimum.toLocaleString('en-NG')}.`, 400);
+            if (maximum > 0 && amount > maximum) return failed(`Billam's maximum ${route.network} airtime purchase is ₦${maximum.toLocaleString('en-NG')}.`, 400);
+            // Billam's supplier discount already contains the platform's share.
+            // The customer receives only customerDiscountPercent; do not add the
+            // generic provider airtime profit a second time.
             discount = amount * (Math.min(100, Math.max(0, Number(rate.customerDiscountPercent) || 0)) / 100);
         } else {
+            markup += providerProfit(catalog, route.provider, 'airtime');
             const isMtnOrAirtel = route.network === 'MTN' || route.network === 'AIRTEL';
             const defaultDiscount = isMtnOrAirtel ? 1 : 2;
             const configuredDiscount = isMtnOrAirtel
