@@ -105,7 +105,7 @@ async function executeWalletPurchase(input: {
     charge: number;
     endpoint: string;
     serviceType: string;
-    route: { provider: string; providerCode: string; serviceID: string; network?: string };
+    route: { provider: string; providerCode: string; serviceID: string; providerServiceID?: string; network?: string };
     meta: Record<string, unknown>;
     purchase: (providerRequestId: string) => Promise<unknown>;
 }) {
@@ -122,6 +122,12 @@ async function executeWalletPurchase(input: {
                 api_endpoint: input.endpoint,
                 api_service_id: input.meta.api_service_id,
                 api_provider_code: input.route.providerCode,
+                service_id: input.meta.api_service_id || null,
+                provider_service_id: input.meta.provider_service_id || input.route.providerServiceID || input.route.serviceID,
+                mobile: input.meta.mobile || input.meta.mobile_number || input.meta.iuc_number || input.meta.meter_number || null,
+                provider: input.route.provider,
+                provider_status: 'processing',
+                payment_source: 'wallet',
                 network: input.route.network || null,
             },
         });
@@ -192,6 +198,9 @@ async function executeWalletPurchase(input: {
             providerReference: supplierReference,
             meta: {
                 message,
+                provider_message: message,
+                provider_status: outcome,
+                provider_response: cleanData,
                 result_data: cleanData,
                 api_provider_code: input.route.providerCode,
             },
@@ -444,7 +453,7 @@ export async function POST(request: Request, context: { params: Promise<{ endpoi
             endpoint,
             serviceType: 'AIRTIME',
             route,
-            meta: { api_service_id: serviceID, mobile_number: mobileNumber, purchase_amount: amount },
+            meta: { api_service_id: serviceID, provider_service_id: route.serviceID, mobile: mobileNumber, mobile_number: mobileNumber, purchase_amount: amount },
             purchase: (providerRequestId) => purchaseWithVtuProvider(route.provider, {
                 serviceType: 'AIRTIME',
                 network: route.network,
@@ -477,6 +486,8 @@ export async function POST(request: Request, context: { params: Promise<{ endpoi
             route,
             meta: {
                 api_service_id: serviceID,
+                provider_service_id: route.providerServiceID || route.serviceID,
+                purchase_amount: basePrice,
                 service_type: 'DATA',
                 mobile: mobileNumber,
                 mobile_number: mobileNumber,
@@ -516,7 +527,7 @@ export async function POST(request: Request, context: { params: Promise<{ endpoi
             endpoint,
             serviceType: 'CABLE',
             route,
-            meta: { api_service_id: serviceID, iuc_number: iucNum, plan_name: plan?.cablePlan || null },
+            meta: { api_service_id: serviceID, provider_service_id: route.providerServiceID || route.serviceID, iuc_number: iucNum, purchase_amount: basePrice, plan_name: plan?.cablePlan || null },
             purchase: (providerRequestId) => purchaseWithVtuProvider(route.provider, {
                 serviceType: 'CABLE',
                 network: route.network || network,
@@ -549,7 +560,7 @@ export async function POST(request: Request, context: { params: Promise<{ endpoi
             endpoint,
             serviceType: 'ELECTRICITY',
             route,
-            meta: { api_service_id: serviceID, meter_number: meterNum, meter_type: meterType, purchase_amount: amount },
+            meta: { api_service_id: serviceID, provider_service_id: route.providerServiceID || route.serviceID, meter_number: meterNum, meter_type: meterType, purchase_amount: amount },
             purchase: (providerRequestId) => purchaseWithVtuProvider(route.provider, {
                 serviceType: 'ELECTRICITY',
                 network: route.network || network,
@@ -580,7 +591,7 @@ export async function POST(request: Request, context: { params: Promise<{ endpoi
             endpoint,
             serviceType: 'EDUCATION',
             route,
-            meta: { api_service_id: serviceID, quantity },
+            meta: { api_service_id: serviceID, provider_service_id: route.providerServiceID || route.serviceID, quantity, purchase_amount: unitPrice * quantity, plan_name: plan?.name || plan?.planName || plan?.service || null },
             purchase: (providerRequestId) => purchaseWithVtuProvider(route.provider, {
                 serviceType: 'EDUCATION',
                 serviceID: route.serviceID,
