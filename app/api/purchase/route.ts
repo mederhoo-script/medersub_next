@@ -336,9 +336,25 @@ export async function POST(req: Request) {
             const providerStatus = String(apiResponse.status || 'unknown').trim().toLowerCase() || 'unknown';
             const failedProviderStatuses = new Set(['fail', 'failed', 'failure', 'error', 'cancelled', 'canceled', 'expired', 'rejected']);
             const recordedStatus = failedProviderStatuses.has(providerStatus) ? 'failed' : 'pending';
-            const providerReference = apiResponse.data?.order_uid
+            const providerPayload = apiResponse.data?.data && typeof apiResponse.data.data === 'object'
+                ? apiResponse.data.data
+                : apiResponse.data;
+            const providerOrderUid = apiResponse.order_uid
+                || providerPayload?.order_uid
+                || apiResponse.data?.order_uid
+                || null;
+            const providerErrorCode = apiResponse.code
+                || providerPayload?.error
+                || apiResponse.data?.error
+                || null;
+            const providerRefunded = apiResponse.refunded === true
+                || providerPayload?.refunded === true
+                || apiResponse.data?.refunded === true;
+            const providerReference = providerOrderUid
+                || providerPayload?.reference
                 || apiResponse.data?.reference
                 || apiResponse.reference
+                || providerPayload?.ref
                 || apiResponse.data?.ref
                 || apiResponse.ref
                 || providerRequestReference
@@ -352,7 +368,7 @@ export async function POST(req: Request) {
                 status: recordedStatus,
                 reference: providerReference,
                 provider,
-                provider_ref: apiResponse.data?.order_uid || apiResponse.data?.reference || apiResponse.reference || providerRequestReference || null,
+                provider_ref: providerOrderUid || providerPayload?.reference || apiResponse.data?.reference || apiResponse.reference || providerRequestReference || null,
                 meta: {
                     service_type: serviceType,
                     service_id: serviceID,
@@ -360,7 +376,9 @@ export async function POST(req: Request) {
                     network,
                     provider: finalProvider,
                     provider_status: providerStatus,
-                    order_uid: apiResponse.data?.order_uid || null,
+                    order_uid: providerOrderUid,
+                    provider_error_code: providerErrorCode,
+                    provider_refunded: providerRefunded,
                     provider_message: providerResponseMessage(apiResponse, ''),
                     provider_response: apiResponse,
                     ...(serviceType === 'DATA' ? {
