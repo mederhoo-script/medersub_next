@@ -247,10 +247,27 @@ async function requestBillam(endpoint: string, options: { method?: 'GET' | 'POST
     const providerStatus = String(order?.status || result?.status || '').trim().toLowerCase();
     const pendingStatuses = ['pending', 'processing', 'queued'];
     const failedStatuses = ['error', 'failed', 'fail', 'failure', 'rejected', 'cancelled', 'canceled', 'expired', 'released'];
+    const providerErrorCode = String(result?.error || result?.data?.error || '').trim().toLowerCase();
+    const providerOrderUid = result?.order_uid || result?.data?.order_uid || order?.order_uid || null;
+    const providerRefunded = result?.refunded === true || result?.data?.refunded === true;
+
+    if (providerErrorCode === 'all_providers_unavailable') {
+        return {
+            status: 'error',
+            code: providerErrorCode,
+            refunded: providerRefunded,
+            order_uid: providerOrderUid,
+            message: providerRefunded
+                ? 'Billam could not complete this purchase because its upstream suppliers are temporarily unavailable. Billam reports that the order was refunded. Check your MederSub wallet and transaction history before trying again.'
+                : 'Billam could not complete this purchase because its upstream suppliers are temporarily unavailable. The refund is not confirmed yet. Check your transaction history and contact support before trying again.',
+            data: result,
+            httpStatus: response.status,
+        };
+    }
     if (response.status === 202 || pendingStatuses.includes(providerStatus) || result?.error === 'purchase_processing') {
         return { status: 'pending', message: String(result?.message || 'Your Billam order is being processed. Do not submit it again; check transaction history for updates.'), data: result, httpStatus: response.status };
     }
-    if (!response.ok || result?.success === false || failedStatuses.includes(providerStatus)) {
+    if (!response.ok || result?.success === false || result?.data?.success === false || failedStatuses.includes(providerStatus)) {
         return {
             status: 'error',
             message: String(result?.message || order?.message || result?.error || result?.detail || `Billam request failed (HTTP ${response.status}).`),
